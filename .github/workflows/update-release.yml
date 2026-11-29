@@ -28,7 +28,14 @@ jobs:
       - run: pip install requests
 
       - id: upd
-        run: python update_release.py ${{ inputs.date != '' && format('--date {0}', inputs.date) || '' }}
+        env:
+          RELEASE_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$RELEASE_DATE" ]; then
+            python update_release.py --date "$RELEASE_DATE"
+          else
+            python update_release.py
+          fi
 
       - if: steps.upd.outputs.updated == 'true'
         run: |

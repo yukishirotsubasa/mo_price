@@ -7,7 +7,6 @@
 ## Suggested Implementation Order
 
 ```text
-deploy1 -> security1
 config1 -> config2 -> config3
 pages3 -> pages4 -> pages9
 pages5 -> pages6 -> pages7 -> pages8
@@ -59,8 +58,8 @@ Cross-module validation、發布流程與 workflow 安全性。
 | Task | 狀態 | 優先級 | 依賴 | 交付物 |
 |---|---|---|---|---|
 | `test1` | 完成 | High | `pages1` | TypeScript and production build verification |
-| `deploy1` | 等待 | High | - | GitHub Pages 流程在 CI 建置 React 子站 |
-| `security1` | 等待 | High | - | update-release.yml 的 date 輸入不再內插進 shell |
+| `deploy1` | 完成 | High | - | GitHub Pages 流程在 CI 建置 React 子站 |
+| `security1` | 完成 | High | - | update-release.yml 的 date 輸入不再內插進 shell |
 | `config1` | 等待 | High | - | config/shared_lists.json 與舊版接線 |
 | `config2` | 等待 | High | `config1` | React 子站改讀共用清單並補齊 recycle 例外 |
 | `config3` | 等待 | Medium | `config2` | Firelord 鍛造分支設定收斂到共用清單 |
