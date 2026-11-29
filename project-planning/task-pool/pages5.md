@@ -30,7 +30,7 @@ Wiki Item 頁顯示的欄位與舊版完全相同，且兩版共用 `config/item
 ### 指令驗收
 
 1. `python -c "import json;c=json.load(open('config/item_base_config.json',encoding='utf-8'));print(len([x for x in c['fields'] if x['display'].get('inTable')]))"` — 輸出即應顯示的欄位數
-   改前實測（2026-11-29，`745cf2a`）：`36`
+   改前實測（2026-11-29，`88225b7`）：`36`
 2. `node node_modules/typescript/bin/tsc --noEmit` — 無錯誤
 3. `npm run build` — 建置成功
 

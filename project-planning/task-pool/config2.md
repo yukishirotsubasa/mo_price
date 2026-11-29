@@ -35,12 +35,12 @@
 ### 指令驗收
 
 1. `grep -rnE "const (itemIds|targetIds|targets|exceptionList) *=" react-src/src` — 預期無輸出
-   改前實測（2026-11-29，`745cf2a`；`react-src/` 尚未入版控，以工作樹為基準）：5 行
+   改前實測（2026-11-29，`88225b7`）：5 行
    - 會被改掉：`pages/Pages.tsx:437`（`itemIds`）、`pages/Pages.tsx:487`（`targetIds`）、`pages/Pages.tsx:558`（`targetIds`）、`pages/Pages.tsx:674`（`targets`）、`lib/calculations.ts:90`（`exceptionList`）
 2. `grep -rn "objectBase\[726\]" react-src/src` — 預期無輸出
-   改前實測（2026-11-29，`745cf2a`）：1 行，`pages/Pages.tsx:515`，本任務會改掉
+   改前實測（2026-11-29，`88225b7`）：1 行，`pages/Pages.tsx:515`，本任務會改掉
 3. `grep -rnE "includes\('(boss|rare|elite)'\)" react-src/src` — 預期無輸出
-   改前實測（2026-11-29，`745cf2a`）：3 行，`lib/calculations.ts:200`、`201`、`202`，三行都會被改掉
+   改前實測（2026-11-29，`88225b7`）：3 行，`lib/calculations.ts:200`、`201`、`202`，三行都會被改掉
 4. `node node_modules/typescript/bin/tsc --noEmit` — 無錯誤
 5. `npm run build` — 建置成功
 

@@ -50,13 +50,13 @@
 ### 指令驗收
 
 1. `grep -rhoE "const (itemIdsToFilter|targetIds|targetItems|exception_list) *=" js/ | wc -l` — 預期 `0`
-   改前實測（2026-11-29，`745cf2a`）：5
+   改前實測（2026-11-29，`88225b7`）：5
    - 會被改掉：`js/recycleCost.js:15`（`exception_list`）、`js/tableGenerators/firelordSet.js:46`（`targetItems`）、`js/tableGenerators/keyWorth.js:6`（`targetIds`）、`js/tableGenerators/openItemTable.js:4`（`itemIdsToFilter`）、`js/tableGenerators/presentTable.js:20`（`targetIds`）
 2. `grep -rn "objectBase\[726\]" js/` — 預期無輸出
-   改前實測（2026-11-29，`745cf2a`）：1 行，`js/tableGenerators/rareKeyWorth.js:7`，本任務會改掉
+   改前實測（2026-11-29，`88225b7`）：1 行，`js/tableGenerators/rareKeyWorth.js:7`，本任務會改掉
    樣式刻意只比對 `objectBase[726]` 這個程式形狀；同檔第 6、18、23、28 行的 `726` 分別在註解與錯誤訊息字串中，不在本條驗收範圍
 3. `grep -rn "sharedLists" js/` — 預期至少 7 行
-   改前實測（2026-11-29，`745cf2a`）：0 行
+   改前實測（2026-11-29，`88225b7`）：0 行
    - 本任務新增：`js/dataLoader.js` 的載入與回傳，以及 `recycleCost.js`、`openItemTable.js`、`keyWorth.js`、`rareKeyWorth.js`、`presentTable.js`、`firelordSet.js`、`monsterWorth.js` 各自的讀取
 4. `python -c "import json;d=json.load(open('config/shared_lists.json',encoding='utf-8'));print(len(d['openItem']['boxItemIds']),len(d['keyWorth']['objectIds']),len(d['present']['targetItemIds']),sum(len(r) for r in d['firelordSet']['targetItemRows']),len(d['recycle']['exceptionFormulaIds']),len(set(d['recycle']['exceptionFormulaIds'])))` — 預期輸出 `16 7 5 22 224 224`
    這六個數字取自改前舊版程式的實測：`openItemTable.js` 16 筆、`keyWorth.js` 7 筆、`presentTable.js` 5 筆、`firelordSet.js` 三列 8+6+8=22 筆、`recycleCost.js` 224 筆且無重複（2026-11-29 以 Python 解析原始陣列實測）

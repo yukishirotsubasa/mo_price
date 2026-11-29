@@ -31,17 +31,17 @@
 ### 指令驗收
 
 1. `git ls-files react/` — 預期無輸出（確認 `react/` 從未入版控，可直接 ignore）
-   改前實測（2026-11-29，`745cf2a`）：無輸出
+   改前實測（2026-11-29，`88225b7`）：無輸出
 2. `grep -n "react" .gitignore` — 預期出現 `/react/`
-   改前實測（2026-11-29，`745cf2a`）：0 行
+   改前實測（2026-11-29，`88225b7`）：0 行
    - 本任務新增：`.gitignore` 的 `/react/`
 3. `grep -rn "setup-node" .github/workflows/` — 預期 1 行，在 `deploy.yml`
-   改前實測（2026-11-29，`745cf2a`）：0 行
+   改前實測（2026-11-29，`88225b7`）：0 行
    - 本任務新增：`deploy.yml` 的 `uses: actions/setup-node@v4`
 4. `git check-ignore -v react/index.html` — 預期指出被 `.gitignore` 的 `/react/` 規則忽略
 5. `git status --short package-lock.json` — 預期無輸出（已入版控且無未提交變更）
 6. 本機完整重現 CI 的建置：`npm ci` 後 `npm run build` — 兩者皆成功，且 `react/index.html` 與 `react/assets/` 重新產生
-   注意：目前本機 `node_modules/` 缺 `@rollup/rollup-win32-x64-msvc`，直接 `npm run build` 會失敗，必須先跑 `npm ci`
+   注意：本機 `node_modules/` 曾缺 `@rollup/rollup-win32-x64-msvc` 而使 `npm run build` 失敗，已於 2026-11-29 以 `npm ci` 修復；本項仍必須先跑 `npm ci`，因為要重現的是 CI 的流程
 
 ### 人工驗收
 

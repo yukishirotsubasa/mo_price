@@ -28,7 +28,7 @@ Wiki npc、Wiki Pet、Monster Worth 三頁的欄位數與順序都與舊版相�
 ### 指令驗收
 
 1. `grep -rn "archery_block" react-src/src` — 預期 2 行（`WikiNpcPage`、`MonsterWorthPage` 各 1 行）
-   改前實測（2026-11-29，`745cf2a`；`react-src/` 尚未入版控，以工作樹為基準）：0 行
+   改前實測（2026-11-29，`88225b7`）：0 行
    - 本任務新增：`react-src/src/pages/Pages.tsx` 的 `WikiNpcPage` 與 `MonsterWorthPage` 各一處 `npc.temp?.archery_block` / `row.monster.temp?.archery_block`
 2. `node node_modules/typescript/bin/tsc --noEmit` — 無錯誤
 3. `npm run build` — 建置成功

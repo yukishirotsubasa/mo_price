@@ -29,8 +29,10 @@
 ### 指令驗收
 
 1. `npm ci && npm run build` — 皆成功（確認對照用的新版產物是當前原始碼建出來的）
-2. `python -c "import re;h=open('index.html',encoding='utf-8').read();print(len(re.findall(r'class=\"[^\"]*tab-button', h)))"` — 輸出舊版側欄 tab-button 數量，作為「24 個入口」的實測依據
-   改前實測（2026-11-29，`745cf2a` 工作樹）：舊版側欄共 23 個 `tab-button` 連結加 1 個 Version Comparison 根項，合計 24 個入口；本指令的輸出若與 24 不符，以輸出為準並在結論中說明
+2. `python -c "import re;h=re.sub(r'<!--.*?-->','',open('index.html',encoding='utf-8').read(),flags=re.S);print(len(re.findall(r'class=\"[^\"]*tab-button', h)))"` — 輸出舊版側欄實際啟用的入口數，作為「24 個入口」的實測依據
+   改前實測（2026-11-29，`88225b7`）：24 —— Version Comparison 根項 1 + Price 子選單 14（含「說明」）+ Wiki 子選單 9
+   樣式先剝除 HTML 註解再比對：Wiki 子選單裡 `data-tab="tab8"`（Enchanting）與 `data-tab="tab9"`（image_sheet）兩行已被 `<!-- -->` 停用，不剝除會多算這 2 個而得到 26
+   本指令的輸出若與 24 不符，以輸出為準並在結論中說明
 
 ### 人工驗收
 

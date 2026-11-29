@@ -29,7 +29,7 @@
 ### 指令驗收
 
 1. `grep -rn "Promise.all" react-src/src` — 預期只剩「允許殘留」所列的行
-   改前實測（2026-11-29，`745cf2a`；`react-src/` 尚未入版控，以工作樹為基準）：2 行
+   改前實測（2026-11-29，`88225b7`）：2 行
    - 會被改掉：`react-src/src/pages/Pages.tsx` › `VersionComparisonPage` 的 `await Promise.all([loadReleaseData(versionA, versionA), loadReleaseData(versionB, versionB)])`
    - 允許殘留：`react-src/src/lib/i18n.ts` › `loadRemoteTranslation` 的 `await Promise.all([` —— 並行抓兩支語言 JSON，與版本載入無關
 2. `node node_modules/typescript/bin/tsc --noEmit` — 無錯誤
@@ -39,7 +39,7 @@
 
 1. `npm run dev` → 開 `#/version-comparison` → Version A 選清單中最舊的版本、Version B 選最新的版本 → 按 Compare
    預期：New Item / Remove Item / Modified Item 三區塊標題的數字不全為 0
-   這一步的前提（最舊與最新版之間確實有差異）用 `python -c "import json;d=json.load(open('config/versions.json'));print(len(d))"` 確認版本數 ≥ 2；目前實測為 40 個版本
+   這一步的前提（最舊與最新版之間確實有差異）用 `python -c "import json;d=json.load(open('config/versions.json'));print(len(d))"` 確認版本數 ≥ 2；改前實測（2026-11-29，`88225b7`）：41 個版本。此數字每次發布資料都會增加，本步驟的前提只要求 ≥ 2
 2. 展開 Modified Item，點開任一列
    預期：同時看到該物品的舊版 params JSON 與新版 params JSON 兩塊，各自標示新舊；若畫面只出現 `params` 或 `name, params` 這種欄位名文字，視為未完成
 3. Version A 與 Version B 都選同一個版本 → 按 Compare

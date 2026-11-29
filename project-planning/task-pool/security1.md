@@ -26,11 +26,11 @@
 ### 指令驗收
 
 1. `grep -n "inputs.date" .github/workflows/update-release.yml` — 預期只剩「允許殘留」所列的行
-   改前實測（2026-11-29，`745cf2a`）：1 行
+   改前實測（2026-11-29，`88225b7`）：1 行
    - 會被改掉：第 31 行 `run: python update_release.py ${{ inputs.date != '' && format('--date {0}', inputs.date) || '' }}`
    - 允許殘留：改後在同一 step 的 `env:` 區塊會新增一行 `${{ inputs.date }}`（本任務新增）。判定標準是 `run:` 的指令字串內不得含 `${{`
 2. `grep -n 'run:.*\${{' .github/workflows/update-release.yml .github/workflows/deploy.yml` — 預期無輸出
-   改前實測（2026-11-29，`745cf2a`）：1 行，即上面第 31 行，本任務會改掉
+   改前實測（2026-11-29，`88225b7`）：1 行，即上面第 31 行，本任務會改掉
 3. `python -c "import yaml,sys;yaml.safe_load(open('.github/workflows/update-release.yml',encoding='utf-8'));print('yaml ok')"` — 輸出 `yaml ok`（改動後 YAML 仍可解析）
 
 ### 人工驗收
