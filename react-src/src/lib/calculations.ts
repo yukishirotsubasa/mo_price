@@ -1,4 +1,4 @@
-import type { CarpentryFormula, Formula, ItemBaseItem, ReleaseData } from '../types';
+import type { CarpentryFormula, Formula, ItemBaseItem, ReleaseData, SharedLists } from '../types';
 import { getItemSellPrice, getMaterialPrice, readPriceRows } from '../data/priceStore';
 
 export function flattenPattern(pattern: Formula['pattern']) {
@@ -85,17 +85,15 @@ export function carpentryCostRows(data: ReleaseData) {
   });
 }
 
-export function recycleRows(data: ReleaseData) {
+/**
+ * @param exceptionFormulaIds 不可分解的 FORGE_FORMULAS key，來自 config/shared_lists.json
+ */
+export function recycleRows(data: ReleaseData, exceptionFormulaIds: number[]) {
   const rows = readPriceRows();
-  const exceptionList = new Set([
-    186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 55, 73, 74, 58,
-    75, 76, 89, 90, 91, 94, 95, 96, 124, 125, 126, 120, 121, 122, 116, 117,
-    118, 155, 156, 157, 151, 152, 153, 159, 160, 161, 202, 203, 204, 206,
-    207, 208, 210, 211, 212, 214, 215, 216,
-  ]);
+  const exceptions = new Set(exceptionFormulaIds);
   return Object.entries(data.forgeFormulas).flatMap(([id, formula]) => {
     const item = data.itemBase[formula.item_id] ?? data.itemBase.find((entry) => entry.b_i === formula.item_id);
-    if (exceptionList.has(Number(id)) || formula.only_smelt || item?.params?.no_smelt) return [];
+    if (exceptions.has(Number(id)) || formula.only_smelt || item?.params?.no_smelt) return [];
     const materials = [...flattenPattern(formula.pattern).entries()];
     const materialWorth = materials.reduce(
       (sum, [itemId, count]) => sum + getItemSellPrice(itemId, data, rows) * count,
@@ -190,16 +188,24 @@ export function enchantRows(data: ReleaseData) {
   });
 }
 
-export function monsterWorthRows(data: ReleaseData, filters: { boss: boolean; rare: boolean; elite: boolean }) {
+/**
+ * @param hideNameKeywords boss / rare / elite 三個開關對應的名稱關鍵字，來自 config/shared_lists.json
+ */
+export function monsterWorthRows(
+  data: ReleaseData,
+  filters: { boss: boolean; rare: boolean; elite: boolean },
+  hideNameKeywords: string[],
+) {
   const rows = readPriceRows();
+  const [bossKeyword, rareKeyword, eliteKeyword] = hideNameKeywords;
   return data.npcBase
     .filter((monster) => {
       const drops = monster.params?.drops ?? [];
       if (!drops.length) return false;
       const name = monster.name.toLowerCase();
-      if (filters.boss && name.includes('boss')) return false;
-      if (filters.rare && name.includes('rare')) return false;
-      if (filters.elite && name.includes('elite')) return false;
+      if (filters.boss && name.includes(bossKeyword)) return false;
+      if (filters.rare && name.includes(rareKeyword)) return false;
+      if (filters.elite && name.includes(eliteKeyword)) return false;
       return true;
     })
     .map((monster) => {
@@ -288,13 +294,20 @@ function filterEnchantPlans(plans: FirelordPlan[]) {
   return [...bestByChance.values()].sort((a, b) => a.cost - b.cost);
 }
 
-function forgeRuleForMaterial(materialItemId: number) {
-  if (materialItemId === 608) return { formulaIds: [232, 233], defaultFormulaId: 232 };
-  if (materialItemId === 1048) return { formulaIds: [169, 170], defaultFormulaId: 169 };
-  return null;
+/** 鍛造分支設定來自 config/shared_lists.json；沒有設定該材料時回傳 null */
+function forgeRuleForMaterial(materialItemId: number, sharedLists: SharedLists) {
+  return sharedLists.firelordSet.forgeBranches[String(materialItemId)] ?? null;
 }
 
-export function buildFirelordRows(data: ReleaseData, startItemId: number, state: FirelordState) {
+/**
+ * @param sharedLists config/shared_lists.json 的內容，由呼叫端傳入（提供鍛造分支設定）
+ */
+export function buildFirelordRows(
+  data: ReleaseData,
+  startItemId: number,
+  state: FirelordState,
+  sharedLists: SharedLists,
+) {
   const priceRows = readPriceRows();
   const rows: FirelordRow[] = [];
   const appendedChainKeys = new Set<string>();
@@ -413,7 +426,7 @@ export function buildFirelordRows(data: ReleaseData, startItemId: number, state:
     chain.forEach((itemId) => {
       const row = addEnchantRow(itemId);
       if (!row) return;
-      const rule = forgeRuleForMaterial(row.productId);
+      const rule = forgeRuleForMaterial(row.productId, sharedLists);
       if (!rule) return;
       const forgeRow = addForgeRow(row.productId, rule.formulaIds, rule.defaultFormulaId);
       const resultItemId = forgeRow?.productId;

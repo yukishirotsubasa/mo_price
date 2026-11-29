@@ -91,3 +91,32 @@ export interface VersionMap {
   [version: string]: string;
 }
 
+/** config/shared_lists.json：新舊版共用的人工指定清單 */
+export interface SharedLists {
+  openItem: {
+    boxItemIds: number[];
+  };
+  keyWorth: {
+    objectIds: number[];
+    excludedLevels: number[];
+  };
+  rareKey: {
+    objectId: number;
+  };
+  present: {
+    targetItemIds: number[];
+  };
+  firelordSet: {
+    targetItemRows: number[][];
+    /** 附魔產物 item id -> 可用鍛造公式與預設公式 */
+    forgeBranches: Record<string, { formulaIds: number[]; defaultFormulaId: number }>;
+  };
+  recycle: {
+    /** FORGE_FORMULAS 的 key，不是 item id */
+    exceptionFormulaIds: number[];
+  };
+  monsterWorth: {
+    hideNameKeywords: string[];
+  };
+}
+

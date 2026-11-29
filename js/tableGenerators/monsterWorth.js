@@ -67,6 +67,9 @@ export function generateMonsterWorthTable(containerId, npcBase, generateTableHTM
     const hideRare = document.getElementById('hideRareToggle')?.checked || false;
     const hideElite = document.getElementById('hideEliteToggle')?.checked || false;
 
+    // 隱藏開關對應的名稱關鍵字取自 config/shared_lists.json
+    const [bossKeyword, rareKeyword, eliteKeyword] = window.allData.sharedLists.monsterWorth.hideNameKeywords;
+
     const filteredNpcBase = npcBase.filter(monster => {
         // 篩選沒有 drops 資料的對象
         if (!monster.params || !monster.params.drops || monster.params.drops.length === 0) {
@@ -76,13 +79,13 @@ export function generateMonsterWorthTable(containerId, npcBase, generateTableHTM
         const monsterNameLower = monster.name.toLowerCase(); // 直接使用 monster.name 並轉換為小寫
 
         // 應用過濾邏輯 (不區分大小寫)
-        if (hideBoss && monsterNameLower.includes('boss')) {
+        if (hideBoss && monsterNameLower.includes(bossKeyword)) {
             return false;
         }
-        if (hideRare && monsterNameLower.includes('rare')) {
+        if (hideRare && monsterNameLower.includes(rareKeyword)) {
             return false;
         }
-        if (hideElite && monsterNameLower.includes('elite')) {
+        if (hideElite && monsterNameLower.includes(eliteKeyword)) {
             return false;
         }
 

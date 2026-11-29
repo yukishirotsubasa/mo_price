@@ -3,8 +3,9 @@ import { getItemSellPrice, getItemDisplayContent } from '../utils.js';
 import i18n from '../i18n.js';
 
 export function generateRareKeyWorthTable(objectBase, itemBase, fletchingFormulas, arrowMaterialImg) {
-    // 直接使用對象 ID: 726
-    const targetObject = objectBase[726];
+    // 對象 ID 取自 config/shared_lists.json（原為硬編碼的 726）
+    const rareKeyObjectId = window.allData.sharedLists.rareKey.objectId;
+    const targetObject = objectBase[rareKeyObjectId];
     
     const container = document.getElementById('rare-key-page-content');
     container.innerHTML = ''; // Clear previous content

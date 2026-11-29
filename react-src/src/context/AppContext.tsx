@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { loadLatestReleaseData } from '../data/releaseData';
+import { loadLatestReleaseData, loadSharedLists } from '../data/releaseData';
 import { readPriceRows } from '../data/priceStore';
 import { createTranslator, loadRemoteTranslation } from '../lib/i18n';
-import type { PriceRow, ReleaseData } from '../types';
+import type { PriceRow, ReleaseData, SharedLists } from '../types';
 
 interface AppContextValue {
   data: ReleaseData | null;
+  sharedLists: SharedLists | null;
   loading: boolean;
   error: string | null;
   priceRows: PriceRow[];
@@ -21,6 +22,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<ReleaseData | null>(null);
+  const [sharedLists, setSharedLists] = useState<SharedLists | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [priceRows, setPriceRows] = useState<PriceRow[]>(() => readPriceRows());
@@ -40,10 +42,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    loadLatestReleaseData()
-      .then((nextData) => {
+    // 共用清單與 release 資料同階段載入，全站只發一次請求；
+    // 任一邊失敗都走同一條錯誤路徑，頁面不渲染
+    Promise.all([loadLatestReleaseData(), loadSharedLists()])
+      .then(([nextData, nextSharedLists]) => {
         if (!mounted) return;
         setData(nextData);
+        setSharedLists(nextSharedLists);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -64,6 +69,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         data,
+        sharedLists,
         loading,
         error,
         priceRows,

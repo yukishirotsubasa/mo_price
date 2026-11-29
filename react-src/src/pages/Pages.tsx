@@ -336,13 +336,13 @@ export function CarpentryCostPage() {
 }
 
 export function RecyclePage() {
-  const { data, t } = useAppContext();
-  if (!data) return null;
+  const { data, sharedLists, t } = useAppContext();
+  if (!data || !sharedLists) return null;
   return (
     <Page title={t('Recycle')}>
       <DataTable
         headers={['ID', t('Image'), t('level'), 'Materials', t('Chance'), t('price'), t('worth')]}
-        rows={recycleRows(data)}
+        rows={recycleRows(data, sharedLists.recycle.exceptionFormulaIds)}
         renderRow={(row) => [
           row.id,
           itemCell(data, t, row.itemId),
@@ -387,10 +387,10 @@ export function EnchantPage() {
 }
 
 export function MonsterWorthPage() {
-  const { data, t } = useAppContext();
+  const { data, sharedLists, t } = useAppContext();
   const [filters, setFilters] = useState({ boss: true, rare: true, elite: true });
-  if (!data) return null;
-  const rows = monsterWorthRows(data, filters);
+  if (!data || !sharedLists) return null;
+  const rows = monsterWorthRows(data, filters, sharedLists.monsterWorth.hideNameKeywords);
   return (
     <Page
       title={t('monster worth')}
@@ -433,10 +433,10 @@ export function MonsterWorthPage() {
 }
 
 export function OpenItemPage() {
-  const { data, t } = useAppContext();
-  const itemIds = [1396, 3853, 3854, 3849, 2030, 2031, 2032, 3333, 4129, 4130, 4131, 5401, 5412, 5587, 5606, 5607];
-  const [selected, setSelected] = useState(itemIds[0]);
-  if (!data) return null;
+  const { data, sharedLists, t } = useAppContext();
+  const boxItemIds = sharedLists?.openItem.boxItemIds ?? [];
+  const [selected, setSelected] = useState(boxItemIds[0]);
+  if (!data || !sharedLists) return null;
   const item = data.itemBase[selected] ?? data.itemBase.find((entry) => entry.b_i === selected);
   const returns = asArray<any>(item?.params?.results).flatMap((result) => asArray<any>(result.returns));
   const rows = sequenceChanceRows(returns).map(({ item: ret, actualChance, chance }) => ({
@@ -450,7 +450,7 @@ export function OpenItemPage() {
     <Page title="Open Item">
       <div className="stack">
         <div className="button-list">
-          {itemIds.filter((id) => data.itemBase[id]).map((id) => (
+          {boxItemIds.filter((id) => data.itemBase[id]).map((id) => (
             <button className={`button icon-button ${id === selected ? 'selected' : ''}`} key={id} type="button" onClick={() => setSelected(id)}>
               {itemCell(data, t, id)}
             </button>
@@ -483,10 +483,10 @@ function keyValueRows(data: ReleaseData, returns: any[]) {
 }
 
 export function KeyPage() {
-  const { data, t } = useAppContext();
-  const targetIds = [443, 444, 445, 657, 708, 709, 710];
-  const [selected, setSelected] = useState(targetIds[0]);
-  if (!data) return null;
+  const { data, sharedLists, t } = useAppContext();
+  const keyObjectIds = sharedLists?.keyWorth.objectIds ?? [];
+  const [selected, setSelected] = useState(keyObjectIds[0]);
+  if (!data || !sharedLists) return null;
   const object = data.objectBase.find((entry) => entry?.b_i === selected) ?? data.objectBase[selected];
   const returns = asArray<any>(object?.params?.results).flatMap((result) => asArray<any>(result.returns));
   const rows = keyValueRows(data, returns);
@@ -494,7 +494,7 @@ export function KeyPage() {
     <Page title="Key Worth">
       <div className="stack">
         <div className="button-list">
-          {targetIds.map((id) => (
+          {keyObjectIds.map((id) => (
             <button className={`button ${id === selected ? 'selected' : ''}`} type="button" key={id} onClick={() => setSelected(id)}>
               {t(String((data.objectBase.find((entry) => entry?.b_i === id) ?? data.objectBase[id])?.name ?? id))}
             </button>
@@ -511,8 +511,9 @@ export function KeyPage() {
 }
 
 export function RareKeyPage() {
-  const { data, t } = useAppContext();
-  const targetObject = data?.objectBase[726];
+  const { data, sharedLists, t } = useAppContext();
+  const rareKeyObjectId = sharedLists?.rareKey.objectId;
+  const targetObject = rareKeyObjectId === undefined ? undefined : data?.objectBase[rareKeyObjectId];
   const requirements = useMemo(() => {
     const map = new Map<number, any[]>();
     asArray<any>(targetObject?.params?.results).forEach((result) => {
@@ -527,7 +528,7 @@ export function RareKeyPage() {
   useEffect(() => {
     if (selected === undefined && first !== undefined) setSelected(first);
   }, [first, selected]);
-  if (!data) return null;
+  if (!data || !sharedLists) return null;
   const results = selected === undefined ? [] : requirements.get(selected) ?? [];
   const returns = results.flatMap((result) =>
     asArray<any>(result.returns).filter((ret) => asArray<any>(ret.consumes).some((consume) => consume.id === selected)),
@@ -554,10 +555,10 @@ export function RareKeyPage() {
 }
 
 export function PresentPage() {
-  const { data, t } = useAppContext();
-  const targetIds = [764, 765, 766, 1149, 1160];
-  const [selected, setSelected] = useState(targetIds[0]);
-  if (!data) return null;
+  const { data, sharedLists, t } = useAppContext();
+  const presentTargetIds = sharedLists?.present.targetItemIds ?? [];
+  const [selected, setSelected] = useState(presentTargetIds[0]);
+  if (!data || !sharedLists) return null;
   const maxPrice = data.items?.presents?.max_prices?.[selected];
   const minPrice = data.items?.presents?.min_prices?.[selected];
   const rows =
@@ -569,7 +570,7 @@ export function PresentPage() {
     <Page title={t('Present')}>
       <div className="stack">
         <div className="button-list">
-          {targetIds.map((itemId) => (
+          {presentTargetIds.map((itemId) => (
             <button className={`button icon-button ${itemId === selected ? 'selected' : ''}`} type="button" key={itemId} onClick={() => setSelected(itemId)}>
               {itemCell(data, t, itemId)}
             </button>
@@ -670,16 +671,17 @@ export function BreedingPage() {
 }
 
 export function FirelordSetPage() {
-  const { data, t } = useAppContext();
-  const targets = [356, 496, 495, 355, 357, 354, 1327, 353, 1833, 503, 504, 2709, 2674, 1043, 2427, 2443, 2459, 2475, 2528, 2301, 2397, 2412];
-  const [selected, setSelected] = useState(targets[0]);
+  const { data, sharedLists, t } = useAppContext();
+  // 二維設定攤平成按鈕順序；新版不需要複製舊版的換行
+  const targetItemIds = (sharedLists?.firelordSet.targetItemRows ?? []).flat();
+  const [selected, setSelected] = useState(targetItemIds[0]);
   const [firelordState, setFirelordState] = useState<FirelordState>({
     selectedPlans: {},
     useMarketPrice: {},
     selectedForgeFormula: {},
   });
-  if (!data) return null;
-  const firelordRows = buildFirelordRows(data, selected, firelordState);
+  if (!data || !sharedLists) return null;
+  const firelordRows = buildFirelordRows(data, selected, firelordState, sharedLists);
   const setSelectedPlan = (itemId: number, planIndex: number) => {
     setFirelordState((current) => ({
       ...current,
@@ -751,7 +753,7 @@ export function FirelordSetPage() {
     <Page title="Firelord Set">
       <div className="stack">
         <div className="button-list">
-          {targets.filter((id) => data.itemBase[id]).map((itemId) => (
+          {targetItemIds.filter((id) => data.itemBase[id]).map((itemId) => (
             <button
               className={`button icon-button ${itemId === selected ? 'selected' : ''}`}
               type="button"

@@ -4,6 +4,16 @@ import { getMaterialPrice, getItemSellPrice, formatNumberWithThousandsSeparator,
 import { getEnchantingPlans } from '../enchantCost.js';
 
 /**
+ * 查附魔產物對應的鍛造分支設定（來源：config/shared_lists.json 的 firelordSet.forgeBranches）
+ * @param {number} materialItemId - 材料（附魔產物）道具ID
+ * @returns {{formulaIds: number[], defaultFormulaId: number}|null} 沒有設定該材料時回傳 null
+ */
+function getForgeBranch(materialItemId) {
+    const branches = window.allData.sharedLists.firelordSet.forgeBranches;
+    return branches[materialItemId] ?? null;
+}
+
+/**
  * 生成 Firelord Set 表格數據
  * @param {string} containerId - 容器ID
  * @param {object} itemBase - 物品基礎數據
@@ -42,15 +52,8 @@ export function generateFirelordSetTableData(containerId, itemBase, generateTabl
         return;
     }
 
-    // 目標道具ID - 使用二維數組明確表示換行
-    const targetItems = [
-        // 第一行
-        [356, 496, 495, 355, 357, 354, 1327, 353],
-        // 第二行  
-        [1833, 503, 504, 2709, 2674, 1043],
-        // 第三行
-        [2427, 2443, 2459, 2475, 2528, 2301, 2397, 2412]
-    ];
+    // 目標道具ID - 二維數組明確表示換行，取自 config/shared_lists.json
+    const targetItemRows = window.allData.sharedLists.firelordSet.targetItemRows;
     
     // 獲取 imageSheet 數據
     const imageSheet = window.allData?.imageSheet || null;
@@ -61,11 +64,11 @@ export function generateFirelordSetTableData(containerId, itemBase, generateTabl
     window.firelordSetState.enchantingChances = enchantingChances;
     
     // 創建按鈕區域
-    createTargetItemButtons(buttonContainer, targetItems, itemBase, imageSheet, enchantingChances, generateTableHTML);
-    
+    createTargetItemButtons(buttonContainer, targetItemRows, itemBase, imageSheet, enchantingChances, generateTableHTML);
+
     // 初始化顯示第一個目標道具的表格
-    if (targetItems.length > 0 && targetItems[0].length > 0) {
-        generateEnchantChainTable(container, targetItems[0][0], itemBase, generateTableHTML, imageSheet, enchantingChances);
+    if (targetItemRows.length > 0 && targetItemRows[0].length > 0) {
+        generateEnchantChainTable(container, targetItemRows[0][0], itemBase, generateTableHTML, imageSheet, enchantingChances);
     }
 }
 
@@ -163,16 +166,17 @@ function generateEnchantChainTable(container, startItemId, itemBase, generateTab
         // 只顯示有enchant_id的項目，最後一個沒有enchant_id的不顯示
         if (!enchantTargetId) return;
         
-        // 特殊處理：當enchantTargetId為608時，插入鍛造公式選擇行
-        if (enchantTargetId === 608) {
-            // 先添加當前行（附魔到608的行）
+        // 特殊處理：附魔產物有鍛造分支設定時，插入鍛造公式選擇行
+        const forgeBranch = getForgeBranch(enchantTargetId);
+        if (forgeBranch) {
+            // 先添加當前行（附魔到該產物的行）
             addEnchantRow(itemId, data.length, item, params, enchantTargetId, enchantChain, itemBase, enchantingChances, imageSheet, data);
             
-            // 然後添加鍛造公式選擇行
-            addForgeFormulaRow(608, data, itemBase, imageSheet, [232, 233], 232);
+            // 然後添加鍛造公式選擇行，公式清單與預設值來自設定
+            addForgeFormulaRow(enchantTargetId, data, itemBase, imageSheet, forgeBranch.formulaIds, forgeBranch.defaultFormulaId);
             
             // 獲取選中的鍛造公式結果，繼續處理後續的enchant chain
-            const selectedFormulaId = window.firelordSetState.selectedForgeFormula.get(608) || 232; // 預設選擇公式232
+            const selectedFormulaId = window.firelordSetState.selectedForgeFormula.get(enchantTargetId) || forgeBranch.defaultFormulaId;
             const forgeFormulas = window.allData?.FORGE_FORMULAS;
             if (forgeFormulas && forgeFormulas[selectedFormulaId]) {
                 const resultItemId = forgeFormulas[selectedFormulaId].item_id;
@@ -188,39 +192,7 @@ function generateEnchantChainTable(container, startItemId, itemBase, generateTab
                     if (!resultEnchantTargetId) return;
                     
                     // 創建包含鍛造行的enchantChain，讓後續行能正確識別上一行是鍛造行
-                    const extendedEnchantChain = [...enchantChain, 608, resultItemId];
-                    addEnchantRow(resultItemId, data.length, resultItem, resultParams, resultEnchantTargetId, extendedEnchantChain, itemBase, enchantingChances, imageSheet, data);
-                });
-            }
-            return; // 跳過正常的處理流程
-        }
-        
-        // 特殊處理：當enchantTargetId為1048時，插入鍛造公式選擇行
-        if (enchantTargetId === 1048) {
-            // 先添加當前行（附魔到1048的行）
-            addEnchantRow(itemId, data.length, item, params, enchantTargetId, enchantChain, itemBase, enchantingChances, imageSheet, data);
-            
-            // 然後添加鍛造公式選擇行，使用公式[169,170]
-            addForgeFormulaRow(1048, data, itemBase, imageSheet, [169, 170], 169);
-            
-            // 獲取選中的鍛造公式結果，繼續處理後續的enchant chain
-            const selectedFormulaId = window.firelordSetState.selectedForgeFormula.get(1048) || 169; // 預設選擇公式169
-            const forgeFormulas = window.allData?.FORGE_FORMULAS;
-            if (forgeFormulas && forgeFormulas[selectedFormulaId]) {
-                const resultItemId = forgeFormulas[selectedFormulaId].item_id;
-                // 繼續處理鍛造結果的enchant chain
-                const resultEnchantChain = getEnchantChain(resultItemId, itemBase);
-                resultEnchantChain.forEach((resultItemId, resultIndex) => {
-                    const resultItem = itemBase[resultItemId];
-                    if (!resultItem) return;
-                    
-                    const resultParams = resultItem.params;
-                    const resultEnchantTargetId = resultParams?.enchant_id;
-                    
-                    if (!resultEnchantTargetId) return;
-                    
-                    // 創建包含鍛造行的enchantChain，讓後續行能正確識別上一行是鍛造行
-                    const extendedEnchantChain = [...enchantChain, 1048, resultItemId];
+                    const extendedEnchantChain = [...enchantChain, enchantTargetId, resultItemId];
                     addEnchantRow(resultItemId, data.length, resultItem, resultParams, resultEnchantTargetId, extendedEnchantChain, itemBase, enchantingChances, imageSheet, data);
                 });
             }
@@ -349,8 +321,9 @@ function calculateItemPrice(itemId, itemIndex, enchantChain, itemBase, enchantin
     }
     
     // 檢查上一行是否為鍛造行
-    if (previousItemId === 608 || previousItemId === 1048) {
-        const defaultFormulaId = previousItemId === 608 ? 232 : 169;
+    const previousForgeBranch = getForgeBranch(previousItemId);
+    if (previousForgeBranch) {
+        const defaultFormulaId = previousForgeBranch.defaultFormulaId;
         const selectedFormulaId = window.firelordSetState.selectedForgeFormula.get(previousItemId) || defaultFormulaId;
         const forgeFormulas = window.allData?.FORGE_FORMULAS;
         
@@ -508,15 +481,9 @@ function selectForgeFormula(materialItemId, formulaId) {
     window.firelordSetState.selectedForgeFormula.set(materialItemId, formulaId);
     
     // 同時更新selectedPlans，讓鍛造行的plan選擇與公式選擇同步
-    // 根據materialItemId確定相關的公式數組
-    let relevantFormulas;
-    if (materialItemId === 608) {
-        relevantFormulas = [232, 233];
-    } else if (materialItemId === 1048) {
-        relevantFormulas = [169, 170];
-    } else {
-        relevantFormulas = [232, 233]; // 預設值
-    }
+    // 根據materialItemId查設定取得相關的公式數組
+    const forgeBranch = getForgeBranch(materialItemId);
+    const relevantFormulas = forgeBranch ? forgeBranch.formulaIds : [];
     
     const planIndex = relevantFormulas.indexOf(formulaId);
     if (planIndex !== -1) {
@@ -815,10 +782,10 @@ function addEnchantRow(itemId, index, item, params, enchantTargetId, enchantChai
  * @param {Array} data - 數據數組
  * @param {object} itemBase - 物品基礎數據
  * @param {object} imageSheet - 圖片數據
- * @param {Array} formulaIds - 鍛造公式ID數組，預設為[232, 233]
- * @param {number} defaultFormulaId - 預設鍛造公式ID，預設為232
+ * @param {Array} formulaIds - 鍛造公式ID數組（必填，來自設定）
+ * @param {number} defaultFormulaId - 預設鍛造公式ID（必填，來自設定）
  */
-function addForgeFormulaRow(materialItemId, data, itemBase, imageSheet, formulaIds = [232, 233], defaultFormulaId = 232) {
+function addForgeFormulaRow(materialItemId, data, itemBase, imageSheet, formulaIds, defaultFormulaId) {
     const forgeFormulas = window.allData?.FORGE_FORMULAS;
     if (!forgeFormulas) return;
     

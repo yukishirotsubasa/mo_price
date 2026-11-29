@@ -16,8 +16,8 @@ export function generatePresentTable(items, itemBase, fletchingFormulas, arrowMa
         return;
     }
 
-    // target_id=[764,765,766,1149,1160]
-    const targetIds = [764, 765, 766, 1149, 1160];
+    // 目標 item id 清單取自 config/shared_lists.json
+    const presentTargetIds = window.allData.sharedLists.present.targetItemIds;
 
     // Part 1: 創建上方選項按鈕
     const buttonContainer = document.createElement('div');
@@ -30,7 +30,7 @@ export function generatePresentTable(items, itemBase, fletchingFormulas, arrowMa
     container.appendChild(tableContainer);
 
     // Part 3: 為每個 target_id 創建按鈕
-    targetIds.forEach(targetId => {
+    presentTargetIds.forEach(targetId => {
         const button = document.createElement('button');
         
         // 使用 item 圖片作為按鈕內容

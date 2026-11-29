@@ -3,8 +3,9 @@ import { getItemSellPrice, getItemDisplayContent } from '../utils.js';
 import i18n from '../i18n.js';
 
 export function generateKeyWorthTable(objectBase, itemBase, fletchingFormulas, arrowMaterialImg) {
-    const targetIds = [443, 444, 445, 657, 708, 709, 710];
-    const filteredObjectBase = objectBase.filter(obj => targetIds.includes(obj.b_i));
+    // 目標 object 清單取自 config/shared_lists.json
+    const keyObjectIds = window.allData.sharedLists.keyWorth.objectIds;
+    const filteredObjectBase = objectBase.filter(obj => keyObjectIds.includes(obj.b_i));
 
     const container = document.getElementById('key-page-content');
     container.innerHTML = ''; // Clear previous content
@@ -108,13 +109,16 @@ function displayKeyDetails(selectedObject, itemBase, tableContainer, valueTableC
         const valueHeaderRow = valueThead.insertRow();
         const valueDataRow = valueTable.createTBody().insertRow();
 
+        // 排除的 level 清單取自 config/shared_lists.json
+        const excludedLevels = window.allData.sharedLists.keyWorth.excludedLevels;
+
         // 依序處理每個 group，計算從該 group 開始到最後的所有物品的期望價值總和
         for (let i = 0; i < levelGroups.length; i++) {
-            // 排除 group[0].level 為 13 或 132 的 group
+            // 排除 group[0].level 落在 excludedLevels 的 group
             const group = levelGroups[i];
             if (group.length > 0) {
                 const level = group[0].level;
-                if (level === 13 || level === 132) continue;
+                if (excludedLevels.includes(level)) continue;
                 const th = document.createElement('th');
                 th.textContent = `Level ${level}`;
                 valueHeaderRow.appendChild(th);

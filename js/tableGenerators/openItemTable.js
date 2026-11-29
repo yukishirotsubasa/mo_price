@@ -1,7 +1,8 @@
 import { getItemDisplayContent } from '../utils.js'; // 導入新的顯示函數
 
 export default (() => {
-    const itemIdsToFilter = [1396, 3853, 3854, 3849, 2030, 2031, 2032, 3333, 4129, 4130, 4131, 5401,5412, 5587, 5606, 5607];
+    // 箱子 ID 清單取自 config/shared_lists.json，由 dataLoader 併入 window.allData
+    const getBoxItemIds = () => window.allData.sharedLists.openItem.boxItemIds;
     let currentItemBase = {};
     let currentI18n = null;
     let currentUtils = null;
@@ -147,8 +148,9 @@ export default (() => {
         openItemPageContent.innerHTML = ''; // Clear existing content
 
         // Filter item_base data
+        const boxItemIds = getBoxItemIds();
         const filteredItemBase = {};
-        itemIdsToFilter.forEach(id => {
+        boxItemIds.forEach(id => {
             if (currentItemBase[id]) {
                 filteredItemBase[id] = currentItemBase[id];
             }
@@ -164,7 +166,7 @@ export default (() => {
         openItemPageContent.appendChild(tableContainer);
 
         // Automatically select the first item and generate its table if available
-        const firstItemId = itemIdsToFilter.find(id => filteredItemBase[id]);
+        const firstItemId = boxItemIds.find(id => filteredItemBase[id]);
         if (firstItemId) {
             const firstButton = buttonArea.querySelector(`[data-item-id="${firstItemId}"]`);
             if (firstButton) {

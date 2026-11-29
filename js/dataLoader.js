@@ -14,6 +14,21 @@ let _items = null; // 新增 _items 變數
 let _monsterBook = null; // 新增 _monsterBook 變數
 let _fletchingFormulas = null;
 let _arrowMaterialImg = null;
+let _sharedLists = null;
+
+/**
+ * 載入 config/shared_lists.json（各頁面的人工指定清單）。
+ * 失敗時直接拋出，交由 loadData() 的錯誤處理顯示訊息；
+ * 不得回退成空清單，否則 Recycle 等頁會靜默列出錯誤資料。
+ * @returns {Promise<Object>} - shared_lists.json 的內容
+ */
+async function loadSharedLists() {
+    const response = await fetch('config/shared_lists.json');
+    if (!response.ok) {
+        throw new Error(`無法載入 shared_lists.json: ${response.status}`);
+    }
+    return await response.json();
+}
 
 /**
  * 從 versions.json 獲取最新版本的檔案路徑
@@ -45,6 +60,9 @@ export function loadData() {
         const jsFilePath = await getLatestVersionFilePath(); // 動態獲取最新版本的 JS 檔案路徑
 
         try {
+            // 共用清單設定：載入失敗要讓整個 loadData() reject
+            _sharedLists = await loadSharedLists();
+
             // 載入所有需要的變數
             _itemBase = await loadJsFileVariable(jsFilePath, 'item_base');
             _forgeFormulas = await loadJsFileVariable(jsFilePath, 'FORGE_FORMULAS');
@@ -81,7 +99,8 @@ export function loadData() {
                 items: _items,
                 monsterBook: _monsterBook,
                 fletchingFormulas: _fletchingFormulas,
-                arrowMaterialImg: _arrowMaterialImg
+                arrowMaterialImg: _arrowMaterialImg,
+                sharedLists: _sharedLists
             });
         } catch (error) {
             console.error("數據載入失敗:", error);
@@ -134,6 +153,10 @@ export function getItems() {
 
 export function getMonsterBook() {
     return _monsterBook;
+}
+
+export function getSharedLists() {
+    return _sharedLists;
 }
 
 /**

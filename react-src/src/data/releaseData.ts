@@ -1,4 +1,4 @@
-import type { ReleaseData, VersionMap } from '../types';
+import type { ReleaseData, SharedLists, VersionMap } from '../types';
 
 declare global {
   interface Window {
@@ -45,6 +45,19 @@ export async function loadVersions(): Promise<VersionMap> {
     throw new Error(`無法載入 versions.json: ${response.status}`);
   }
   return response.json() as Promise<VersionMap>;
+}
+
+/**
+ * 載入 config/shared_lists.json（新舊版共用的頁面清單）。
+ * 失敗時直接拋出，由 AppProvider 走與 release 資料相同的錯誤路徑；
+ * 不得回退成空清單，否則 Recycle 等頁會靜默列出錯誤資料。
+ */
+export async function loadSharedLists(): Promise<SharedLists> {
+  const response = await fetch(runtimePath('config/shared_lists.json'));
+  if (!response.ok) {
+    throw new Error(`無法載入 shared_lists.json: ${response.status}`);
+  }
+  return response.json() as Promise<SharedLists>;
 }
 
 export async function latestVersionPath(): Promise<{ path: string; label: string }> {
