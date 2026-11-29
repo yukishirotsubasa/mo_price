@@ -1,0 +1,1069 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { DataTable } from '../components/DataTable';
+import { ItemDisplay } from '../components/ItemDisplay';
+import { Accordion } from '../components/Accordion';
+import { Modal } from '../components/Modal';
+import { useAppContext } from '../context/AppContext';
+import {
+  buildFirelordRows,
+  carpentryAll,
+  carpentryCostRows,
+  enchantRows,
+  flattenPattern,
+  forgeCostRows,
+  monsterWorthRows,
+  recycleRows,
+  sequenceChanceRows,
+  type FirelordPlan,
+  type FirelordState,
+} from '../lib/calculations';
+import { asArray, formatNumber, percent } from '../lib/format';
+import {
+  deletePriceRow,
+  getItemSellPrice,
+  getMaterialPrice,
+  mergePriceRows,
+  parseCsv,
+  processRawData,
+  readLastSheetUrl,
+  rowsToCsv,
+  upsertPriceRow,
+  writeLastSheetUrl,
+  writePriceRows,
+} from '../data/priceStore';
+import { loadReleaseData, loadVersions, versionOptions } from '../data/releaseData';
+import type { DropEntry, ItemBaseItem, PriceRow, ReleaseData } from '../types';
+
+function Page({ title, tools, children }: { title: string; tools?: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{title}</h1>
+        </div>
+        {tools ? <div className="page-tools">{tools}</div> : null}
+      </div>
+      {children}
+    </>
+  );
+}
+
+function itemCell(data: ReleaseData, t: (key: string) => string, itemId: number, showId = false) {
+  return <ItemDisplay itemId={itemId} data={data} translate={t} showId={showId} />;
+}
+
+function materialList(data: ReleaseData, t: (key: string) => string, materials: Array<[number, number]>) {
+  return (
+    <div className="cell-list">
+      {materials.map(([itemId, count]) => (
+        <span key={`${itemId}-${count}`}>
+          {itemCell(data, t, itemId)} * {count}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function WikiItemPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = [...data.itemBase].filter(Boolean).sort((a, b) => (b.b_i ?? 0) - (a.b_i ?? 0));
+  return (
+    <Page title={t('Item')}>
+      <DataTable
+        headers={['ID', t('Image'), t('price'), 'Archery', 'Power', 'Aim', 'Armor', 'Magic', 'Speed']}
+        rows={rows}
+        renderRow={(item) => [
+          item.b_i,
+          itemCell(data, t, item.b_i),
+          formatNumber(item.params?.price ?? ''),
+          item.params?.archery ?? '',
+          item.params?.power ?? '',
+          item.params?.aim ?? '',
+          item.params?.armor ?? '',
+          item.params?.magic ?? '',
+          item.params?.speed ?? '',
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function WikiForgePage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = Object.entries(data.forgeFormulas);
+  return (
+    <Page title={t('forging')}>
+      <DataTable
+        headers={['ID', t('Image'), t('level'), 'Pattern', t('Chance'), 'Hidden', 'Only Smelt', 'Recycle Chance']}
+        rows={rows}
+        renderRow={([id, formula]) => [
+          id,
+          itemCell(data, t, formula.item_id),
+          formula.level ?? formula.fletching_level ?? formula.wizardry_level ?? '',
+          materialList(data, t, [...flattenPattern(formula.pattern).entries()]),
+          percent(formula.chance ?? 0),
+          formula.hidden ? 'yes' : '',
+          formula.only_smelt ? 'yes' : '',
+          formula.recycle_chance ? percent(formula.recycle_chance) : '',
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function WikiCarpentryPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = carpentryAll(data.carpentryFormulas);
+  return (
+    <Page title={t('carpentry')}>
+      <DataTable
+        headers={[t('Image'), 'Pattern', 'Craftable', t('level')]}
+        rows={rows}
+        renderRow={(row) => [
+          itemCell(data, t, row.item_id),
+          materialList(data, t, (row.consumes ?? []).map((m) => [m.id, m.count])),
+          row.craftable ? 'yes' : 'no',
+          row.level ?? '',
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function WikiNpcPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title={t('npc')}>
+      <DataTable
+        headers={['ID', t('Name'), 'Health', 'Accuracy', 'Strength', 'Defense', 'Magic', 'Drops']}
+        rows={data.npcBase}
+        renderRow={(npc) => [
+          npc.b_i,
+          t(npc.name),
+          npc.temp?.health ?? '',
+          npc.temp?.total_accuracy ?? '',
+          npc.temp?.total_strength ?? '',
+          npc.temp?.total_defense ?? '',
+          npc.temp?.magic ?? '',
+          <div className="cell-list">
+            {(npc.params?.drops ?? []).map((drop: DropEntry) => (
+              <span key={`${npc.b_i}-${drop.id}`}>
+                {itemCell(data, t, drop.id)} ({percent(drop.chance, 6)})
+              </span>
+            ))}
+          </div>,
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function WikiPetsPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title={t('Pet')}>
+      <DataTable
+        headers={['ID', t('Image'), 'Inventory', 'Breeding', 'Total Eat', 'Eats', 'Insurance', 'Likes', 'XP']}
+        rows={data.pets}
+        renderRow={(pet) => [
+          pet.b_i,
+          pet.params?.item_id ? itemCell(data, t, pet.params.item_id) : t(pet.name),
+          pet.params?.inventory_slots ?? '',
+          pet.params?.breeding_level ?? '',
+          pet.params ? (pet.params.happiness ?? 0) - (pet.params.eat_interval ?? 0) : '',
+          <div className="cell-list">
+            {Object.entries(pet.params?.eats ?? {}).map(([itemId, value]) => (
+              <span key={itemId}>
+                {itemCell(data, t, Number(itemId))} ({formatNumber(Number(value) * (pet.params?.eat_interval ?? 1), 2)})
+              </span>
+            ))}
+          </div>,
+          asArray<number>(pet.params?.insurance_cost).join(', '),
+          <div className="cell-list">
+            {asArray<any>(pet.params?.likes).map((like) => {
+              const liked = data.pets[like.pet_id];
+              return (
+                <span key={`${pet.b_i}-${like.pet_id}`}>
+                  {liked?.params?.item_id ? itemCell(data, t, liked.params.item_id) : `Pet ${like.pet_id}`} XP {like.xp}
+                </span>
+              );
+            })}
+          </div>,
+          pet.params?.xp_required ?? '',
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function SkillQuestPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = asArray<any>(data.skillQuest?.quests);
+  return (
+    <Page title={t('Skill Quest')}>
+      <DataTable
+        headers={['ID', 'Skill', t('Item'), 'Amount', 'QP', 'Reward']}
+        rows={rows}
+        renderRow={(quest) => [
+          quest.id,
+          quest.skill,
+          itemCell(data, t, quest.item_id),
+          quest.amount,
+          '', // quest.qp is no longer present in the source data.
+          itemCell(data, t, quest.reward_item), // quest.reward[3] now maps to quest.reward_item; quest.reward[0..2] are no longer present.
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function ObjectBasePage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title={t('objects')}>
+      <DataTable
+        headers={['ID', t('Name'), 'Params']}
+        rows={data.objectBase.filter(Boolean)}
+        renderRow={(object) => [object.b_i as ReactNode, t(String(object.name ?? '')), <pre className="pre">{JSON.stringify(object.params ?? {}, null, 2)}</pre>]}
+      />
+    </Page>
+  );
+}
+
+export function MonsterBookPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = Object.entries(data.monsterBook?.sacrifices ?? {}).map(([npcId, sacrifice]: [string, any]) => ({
+    npcId,
+    ...sacrifice,
+  }));
+  return (
+    <Page title="MonsterBook">
+      <DataTable
+        headers={[t('Name'), 'Kills', t('Item'), 'Count', t('drops')]}
+        rows={rows}
+        renderRow={(row) => {
+          const npc = data.npcBase.find((entry) => String(entry.b_i) === row.npcId);
+          return [
+            npc ? t(npc.name) : row.npcId,
+            row.kills,
+            itemCell(data, t, row.item_id),
+            row.sacrifices,
+            <div className="cell-list">
+              {(npc?.params?.drops ?? [])
+                .filter((drop) => drop.mon_book_only === true)
+                .map((drop) => (
+                  <span key={drop.id}>{itemCell(data, t, drop.id)}</span>
+                ))}
+            </div>,
+          ];
+        }}
+      />
+    </Page>
+  );
+}
+
+export function MonsterBookDebuffPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const scrolls = data.monsterBook?.scrolls ?? {};
+  return (
+    <Page title="Monster Book Debuff">
+      <div className="stack">
+        {Object.entries(scrolls)
+          .filter(([key, value]: [string, any]) => key !== 'item_ids' && Array.isArray(value?.item_ids))
+          .map(([debuffType, value]: [string, any]) => {
+            const rows: Array<{ itemId: number; min?: unknown; max?: unknown }> = value.item_ids
+              .map((itemId: number) => ({ itemId, ...(value[String(itemId)] ?? {}) }))
+              .filter((row: any) => row.min !== undefined || row.max !== undefined);
+            return (
+              <Accordion key={debuffType} title={t(debuffType)}>
+                <DataTable
+                  headers={[t('Item'), 'Min', 'Max']}
+                  rows={rows}
+                  renderRow={(row) => [itemCell(data, t, row.itemId), String(row.min ?? ''), String(row.max ?? '')]}
+                />
+              </Accordion>
+            );
+          })}
+      </div>
+    </Page>
+  );
+}
+
+export function ForgingCostPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title="Forging Cost">
+      <DataTable
+        headers={['ID', t('Image'), t('level'), 'Materials', 'Material Price', t('Chance'), t('cost'), 'Sell Price']}
+        rows={forgeCostRows(data)}
+        renderRow={(row) => [
+          row.id,
+          itemCell(data, t, row.itemId),
+          row.level,
+          materialList(data, t, row.materials),
+          formatNumber(row.materialPrice),
+          percent(row.chance),
+          formatNumber(row.cost, 2),
+          formatNumber(row.sellPrice),
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function CarpentryCostPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title="Carpentry Cost">
+      <DataTable
+        headers={[t('Image'), t('level'), 'Materials', t('cost'), 'Sell Price']}
+        rows={carpentryCostRows(data)}
+        renderRow={(row) => [itemCell(data, t, row.itemId), row.level, materialList(data, t, row.materials), formatNumber(row.cost), formatNumber(row.sellPrice)]}
+      />
+    </Page>
+  );
+}
+
+export function RecyclePage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title={t('Recycle')}>
+      <DataTable
+        headers={['ID', t('Image'), t('level'), 'Materials', t('Chance'), t('price'), t('worth')]}
+        rows={recycleRows(data)}
+        renderRow={(row) => [
+          row.id,
+          itemCell(data, t, row.itemId),
+          row.level,
+          materialList(data, t, row.materials),
+          percent(row.chance),
+          formatNumber(row.price),
+          formatNumber(row.worth, 2),
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function EnchantPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  return (
+    <Page title={t('Enchanting')}>
+      <DataTable
+        headers={['ID', t('Image'), t('level'), 'Bonus', t('price'), 'Best Plan', 'Product', 'Product Price']}
+        rows={enchantRows(data)}
+        renderRow={(row) => {
+          const best = row.plans[0];
+          return [
+            row.itemId,
+            itemCell(data, t, row.itemId),
+            row.level,
+            percent(row.bonus),
+            formatNumber(row.price),
+            <span>
+              {itemCell(data, t, best.combo[0])}
+              {best.combo[1] ? ` + Lucky Stone * ${best.combo[1]}` : ''} / {percent(best.chance)} / {formatNumber(best.expectedCost, 2)}
+            </span>,
+            itemCell(data, t, row.productId),
+            formatNumber(row.productPrice),
+          ];
+        }}
+      />
+    </Page>
+  );
+}
+
+export function MonsterWorthPage() {
+  const { data, t } = useAppContext();
+  const [filters, setFilters] = useState({ boss: true, rare: true, elite: true });
+  if (!data) return null;
+  const rows = monsterWorthRows(data, filters);
+  return (
+    <Page
+      title={t('monster worth')}
+      tools={
+        <>
+          {(['boss', 'rare', 'elite'] as const).map((key) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={filters[key]}
+                onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))}
+              />{' '}
+              hide {key}
+            </label>
+          ))}
+        </>
+      }
+    >
+      <DataTable
+        headers={[t('Name'), 'Health', 'Accuracy', 'Strength', 'Defense', t('drops'), t('worth')]}
+        rows={rows}
+        renderRow={(row) => [
+          t(row.monster.name),
+          row.monster.temp?.health ?? '',
+          row.monster.temp?.total_accuracy ?? '',
+          row.monster.temp?.total_strength ?? '',
+          row.monster.temp?.total_defense ?? '',
+          <div className="cell-list">
+            {row.drops.map((drop) => (
+              <span key={drop.itemId} className={drop.worth > row.worth * 0.1 ? 'significant' : ''}>
+                {itemCell(data, t, drop.itemId)} ({percent(drop.actualChance, 3)})
+              </span>
+            ))}
+          </div>,
+          formatNumber(row.worth, 2),
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function OpenItemPage() {
+  const { data, t } = useAppContext();
+  const itemIds = [1396, 3853, 3854, 3849, 2030, 2031, 2032, 3333, 4129, 4130, 4131, 5401, 5412, 5587, 5606, 5607];
+  const [selected, setSelected] = useState(itemIds[0]);
+  if (!data) return null;
+  const item = data.itemBase[selected] ?? data.itemBase.find((entry) => entry.b_i === selected);
+  const returns = asArray<any>(item?.params?.results).flatMap((result) => asArray<any>(result.returns));
+  const rows = sequenceChanceRows(returns).map(({ item: ret, actualChance, chance }) => ({
+    itemId: ret.id,
+    baseChance: chance,
+    actualChance,
+    price: getItemSellPrice(ret.id, data),
+  }));
+  const total = rows.reduce((sum, row) => sum + row.price * row.actualChance, 0);
+  return (
+    <Page title="Open Item">
+      <div className="stack">
+        <div className="button-list">
+          {itemIds.filter((id) => data.itemBase[id]).map((id) => (
+            <button className={`button icon-button ${id === selected ? 'selected' : ''}`} key={id} type="button" onClick={() => setSelected(id)}>
+              {itemCell(data, t, id)}
+            </button>
+          ))}
+        </div>
+        <DataTable
+          headers={[t('Image'), 'Base Chance', 'Real Chance', t('price')]}
+          rows={rows}
+          renderRow={(row) => [itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
+        />
+        <div className="notice">total: {formatNumber(total, 2)}</div>
+      </div>
+    </Page>
+  );
+}
+
+function keyValueRows(data: ReleaseData, returns: any[]) {
+  let cumulative = 1;
+  return returns.map((ret) => {
+    const actualChance = cumulative * Number(ret.base_chance ?? 0);
+    cumulative *= 1 - Number(ret.base_chance ?? 0);
+    return {
+      level: ret.level,
+      itemId: ret.id,
+      baseChance: Number(ret.base_chance ?? 0),
+      actualChance,
+      price: getItemSellPrice(ret.id, data),
+    };
+  });
+}
+
+export function KeyPage() {
+  const { data, t } = useAppContext();
+  const targetIds = [443, 444, 445, 657, 708, 709, 710];
+  const [selected, setSelected] = useState(targetIds[0]);
+  if (!data) return null;
+  const object = data.objectBase.find((entry) => entry?.b_i === selected) ?? data.objectBase[selected];
+  const returns = asArray<any>(object?.params?.results).flatMap((result) => asArray<any>(result.returns));
+  const rows = keyValueRows(data, returns);
+  return (
+    <Page title="Key Worth">
+      <div className="stack">
+        <div className="button-list">
+          {targetIds.map((id) => (
+            <button className={`button ${id === selected ? 'selected' : ''}`} type="button" key={id} onClick={() => setSelected(id)}>
+              {t(String((data.objectBase.find((entry) => entry?.b_i === id) ?? data.objectBase[id])?.name ?? id))}
+            </button>
+          ))}
+        </div>
+        <DataTable
+          headers={['HP', t('Image'), 'Base Chance', 'Real Chance', t('price')]}
+          rows={rows}
+          renderRow={(row) => [row.level, itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
+        />
+      </div>
+    </Page>
+  );
+}
+
+export function RareKeyPage() {
+  const { data, t } = useAppContext();
+  const targetObject = data?.objectBase[726];
+  const requirements = useMemo(() => {
+    const map = new Map<number, any[]>();
+    asArray<any>(targetObject?.params?.results).forEach((result) => {
+      asArray<number>(result.requires_one_from).forEach((itemId) => {
+        map.set(itemId, [...(map.get(itemId) ?? []), result]);
+      });
+    });
+    return map;
+  }, [targetObject]);
+  const first = [...requirements.keys()][0];
+  const [selected, setSelected] = useState<number | undefined>(first);
+  useEffect(() => {
+    if (selected === undefined && first !== undefined) setSelected(first);
+  }, [first, selected]);
+  if (!data) return null;
+  const results = selected === undefined ? [] : requirements.get(selected) ?? [];
+  const returns = results.flatMap((result) =>
+    asArray<any>(result.returns).filter((ret) => asArray<any>(ret.consumes).some((consume) => consume.id === selected)),
+  );
+  const rows = keyValueRows(data, returns);
+  return (
+    <Page title="Rare Key">
+      <div className="stack">
+        <div className="button-list">
+          {[...requirements.keys()].map((itemId) => (
+            <button className={`button icon-button ${itemId === selected ? 'selected' : ''}`} type="button" key={itemId} onClick={() => setSelected(itemId)}>
+              {itemCell(data, t, itemId)}
+            </button>
+          ))}
+        </div>
+        <DataTable
+          headers={['HP', t('Image'), 'Base Chance', 'Real Chance', t('price')]}
+          rows={rows}
+          renderRow={(row) => [row.level, itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
+        />
+      </div>
+    </Page>
+  );
+}
+
+export function PresentPage() {
+  const { data, t } = useAppContext();
+  const targetIds = [764, 765, 766, 1149, 1160];
+  const [selected, setSelected] = useState(targetIds[0]);
+  if (!data) return null;
+  const maxPrice = data.items?.presents?.max_prices?.[selected];
+  const minPrice = data.items?.presents?.min_prices?.[selected];
+  const rows =
+    maxPrice === undefined || minPrice === undefined
+      ? []
+      : data.itemBase.filter((item) => item.params?.price >= minPrice && item.params?.price <= maxPrice && item.params?.no_present !== true);
+  const avg = rows.reduce((sum, item) => sum + getItemSellPrice(item.b_i, data), 0) / Math.max(1, rows.length);
+  return (
+    <Page title={t('Present')}>
+      <div className="stack">
+        <div className="button-list">
+          {targetIds.map((itemId) => (
+            <button className={`button icon-button ${itemId === selected ? 'selected' : ''}`} type="button" key={itemId} onClick={() => setSelected(itemId)}>
+              {itemCell(data, t, itemId)}
+            </button>
+          ))}
+        </div>
+        <DataTable
+          headers={[t('Name'), 'Wiki Price', t('price')]}
+          rows={rows}
+          renderRow={(item) => [itemCell(data, t, item.b_i), formatNumber(item.params?.price), formatNumber(getItemSellPrice(item.b_i, data))]}
+        />
+        <div className="notice">avg: {formatNumber(avg, 2)}</div>
+      </div>
+    </Page>
+  );
+}
+
+export function MosMarketPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = data.itemPacks.filter((pack) => pack.enabled !== false && Number(pack.price_mos) > 0);
+  return (
+    <Page title="MOS Market">
+      <DataTable
+        headers={[t('Name'), t('Item'), 'MOS', t('price'), t('worth')]}
+        rows={rows}
+        renderRow={(pack) => {
+          const total = asArray<any>(pack.items).reduce((sum, item) => sum + getItemSellPrice(item.id, data) * Number(item.count ?? 1), 0);
+          return [
+            t(String(pack.name ?? '')),
+            <div className="cell-list">
+              {asArray<any>(pack.items).map((item) => (
+                <span key={`${pack.name}-${item.id}`}>
+                  {itemCell(data, t, item.id)} * {item.count}
+                </span>
+              ))}
+            </div>,
+            formatNumber(pack.price_mos),
+            formatNumber(total),
+            formatNumber(total / Number(pack.price_mos), 2),
+          ];
+        }}
+      />
+    </Page>
+  );
+}
+
+export function BreedingPage() {
+  const { data, t } = useAppContext();
+  if (!data) return null;
+  const rows = data.pets.flatMap((parent1) => {
+    return asArray<any>(parent1.params?.likes).flatMap((like) => {
+      const parent2 = data.pets[like.pet_id];
+      if (!parent2) return [];
+      const parent1Cost = Math.min(Number(parent1.params?.insurance_cost?.[0]) || 0, getMaterialPrice(parent1.params?.item_id, data.itemBase) * 0.25 || Infinity);
+      const parent2Cost = Math.min(Number(parent2.params?.insurance_cost?.[0]) || 0, getMaterialPrice(parent2.params?.item_id, data.itemBase) * 0.25 || Infinity);
+      const returns = sequenceChanceRows(asArray<any>(like.returns)).map(({ item, actualChance }) => {
+        const pet = data.pets[item.pet_id];
+        const price = pet?.params?.item_id ? getItemSellPrice(pet.params.item_id, data) : 0;
+        return { petId: item.pet_id, actualChance, price, value: actualChance * price };
+      });
+      return [
+        {
+          parent1,
+          parent2,
+          level: Math.max(Number(parent1.params?.breeding_level) || 0, Number(parent2.params?.breeding_level) || 0),
+          cost: parent1Cost + parent2Cost,
+          exp: like.xp ?? 0,
+          returns,
+        },
+      ];
+    });
+  });
+  return (
+    <Page title={t('Breeding')}>
+      <DataTable
+        headers={[t('level'), 'Parent 1', 'Parent 2', t('cost'), 'EXP', 'Returns']}
+        rows={rows}
+        renderRow={(row) => [
+          row.level,
+          row.parent1.params?.item_id ? itemCell(data, t, row.parent1.params.item_id) : t(row.parent1.name),
+          row.parent2.params?.item_id ? itemCell(data, t, row.parent2.params.item_id) : t(row.parent2.name),
+          formatNumber(row.cost),
+          row.exp,
+          <div className="cell-list">
+            {row.returns.map((ret) => {
+              const pet = data.pets[ret.petId];
+              return (
+                <span key={`${row.parent1.b_i}-${ret.petId}`}>
+                  {pet?.params?.item_id ? itemCell(data, t, pet.params.item_id) : `Pet ${ret.petId}`} {percent(ret.actualChance)} / {formatNumber(ret.value, 2)}
+                </span>
+              );
+            })}
+          </div>,
+        ]}
+      />
+    </Page>
+  );
+}
+
+export function FirelordSetPage() {
+  const { data, t } = useAppContext();
+  const targets = [356, 496, 495, 355, 357, 354, 1327, 353, 1833, 503, 504, 2709, 2674, 1043, 2427, 2443, 2459, 2475, 2528, 2301, 2397, 2412];
+  const [selected, setSelected] = useState(targets[0]);
+  const [firelordState, setFirelordState] = useState<FirelordState>({
+    selectedPlans: {},
+    useMarketPrice: {},
+    selectedForgeFormula: {},
+  });
+  if (!data) return null;
+  const firelordRows = buildFirelordRows(data, selected, firelordState);
+  const setSelectedPlan = (itemId: number, planIndex: number) => {
+    setFirelordState((current) => ({
+      ...current,
+      selectedPlans: { ...current.selectedPlans, [itemId]: planIndex },
+    }));
+  };
+  const setMarketToggle = (itemId: number, useMarketPrice: boolean) => {
+    setFirelordState((current) => ({
+      ...current,
+      useMarketPrice: { ...current.useMarketPrice, [itemId]: useMarketPrice },
+    }));
+  };
+  const setForgeFormula = (materialItemId: number, formulaId: number, planIndex: number) => {
+    setFirelordState((current) => ({
+      ...current,
+      selectedPlans: { ...current.selectedPlans, [materialItemId]: planIndex },
+      selectedForgeFormula: { ...current.selectedForgeFormula, [materialItemId]: formulaId },
+    }));
+  };
+
+  const renderPlanLabel = (plan: FirelordPlan) => {
+    if (plan.kind === 'forge') {
+      return (
+        <span>
+          Formula {plan.formulaId} / {plan.resultItemId ? itemCell(data, t, plan.resultItemId) : ''}
+        </span>
+      );
+    }
+    if (!plan.combo) return '';
+    return (
+      <span>
+        {itemCell(data, t, plan.combo[0])}
+        {plan.combo[1] ? <> + {itemCell(data, t, 593)} * {plan.combo[1]}</> : null}
+      </span>
+    );
+  };
+
+  const renderPlanOptions = (row: (typeof firelordRows)[number]) => {
+    if (!row.plans.length) return <span className="muted">No plans</span>;
+    return (
+      <div className="cell-list">
+        {row.plans.map((plan, planIndex) => {
+          const selectedPlan = planIndex === row.selectedPlanIndex;
+          return (
+            <button
+              className={`button ${selectedPlan ? 'selected' : ''}`}
+              key={`${row.id}-${plan.kind}-${planIndex}`}
+              type="button"
+              onClick={() => {
+                if (plan.kind === 'forge' && plan.formulaId) setForgeFormula(row.id, plan.formulaId, planIndex);
+                else setSelectedPlan(row.id, planIndex);
+              }}
+            >
+              <span className="cell-list">
+                <span>{renderPlanLabel(plan)}</span>
+                {plan.kind === 'forge' && plan.materials ? <span>{materialList(data, t, plan.materials)}</span> : null}
+                <span>
+                  {percent(plan.chance)} / {formatNumber(plan.cost, 2)}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <Page title="Firelord Set">
+      <div className="stack">
+        <div className="button-list">
+          {targets.filter((id) => data.itemBase[id]).map((itemId) => (
+            <button
+              className={`button icon-button ${itemId === selected ? 'selected' : ''}`}
+              type="button"
+              key={itemId}
+              onClick={() => setSelected(itemId)}
+            >
+              {itemCell(data, t, itemId)}
+            </button>
+          ))}
+        </div>
+        <DataTable
+          headers={['Market', t('Image'), t('level'), 'Bonus', t('price'), 'Plan', 'Product Price', 'Product', 'Product ID']}
+          rows={firelordRows}
+          renderRow={(row) => {
+            return [
+              row.canUseMarketPrice ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={row.useMarketPrice}
+                    onChange={(event) => setMarketToggle(row.id, event.target.checked)}
+                  />{' '}
+                  {formatNumber(row.marketPrice)}
+                </label>
+              ) : (
+                formatNumber(row.marketPrice)
+              ),
+              itemCell(data, t, row.itemId),
+              row.level,
+              percent(row.bonus),
+              formatNumber(row.price),
+              renderPlanOptions(row),
+              formatNumber(row.productPrice),
+              itemCell(data, t, row.productId),
+              row.productId,
+            ];
+          }}
+        />
+      </div>
+    </Page>
+  );
+}
+
+async function loadGoogleSheetRows(urlOrId: string): Promise<PriceRow[]> {
+  const spreadsheetId = urlOrId.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)?.[1] ?? urlOrId;
+  if (!spreadsheetId) throw new Error('無效 Google Sheet URL 或 ID');
+  if (!(window as any).google?.visualization) {
+    await new Promise<void>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>('script[data-google-charts="true"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://www.gstatic.com/charts/loader.js';
+      script.dataset.googleCharts = 'true';
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Google Charts loader 載入失敗'));
+      document.head.appendChild(script);
+    });
+  }
+  const google = (window as any).google;
+  await new Promise<void>((resolve) => {
+    google.charts.load('current', { packages: ['corechart', 'table'] });
+    google.charts.setOnLoadCallback(resolve);
+  });
+  return new Promise((resolve, reject) => {
+    const query = new google.visualization.Query(
+      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?sheet=${encodeURIComponent('Sheet1')}`,
+    );
+    query.send((response: any) => {
+      if (response.isError()) {
+        reject(new Error(response.getMessage()));
+        return;
+      }
+      const table = response.getDataTable();
+      const raw: unknown[][] = [];
+      for (let rowIndex = 0; rowIndex < table.getNumberOfRows(); rowIndex += 1) {
+        raw.push([0, 1, 2, 3].map((col) => table.getValue(rowIndex, col)));
+      }
+      resolve(processRawData(raw));
+    });
+  });
+}
+
+export function MarketPricePage() {
+  const { data, t, priceRows, setPriceRows } = useAppContext();
+  const [url, setUrl] = useState(readLastSheetUrl);
+  const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [conflictRows, setConflictRows] = useState<PriceRow[] | null>(null);
+  if (!data) return null;
+
+  const applyRows = (rows: PriceRow[], useNewConflicts = true) => {
+    const next = priceRows.length ? mergePriceRows(rows, priceRows, useNewConflicts) : rows;
+    writePriceRows(next);
+    setPriceRows(next);
+  };
+
+  const searchItems = data.itemBase.filter((item) => {
+    const term = search.trim().toLowerCase();
+    if (!term) return false;
+    return String(item.b_i) === term || item.name.toLowerCase().includes(term) || t(item.name).toLowerCase().includes(term);
+  });
+
+  const searchMonsters = data.npcBase.filter((monster) => {
+    const term = search.trim().toLowerCase();
+    return term && (String(monster.b_i) === term || monster.name.toLowerCase().includes(term) || t(monster.name).toLowerCase().includes(term)) && monster.params?.drops?.length;
+  });
+
+  const editRow = (itemId: number, col: 1 | 2 | 3, value: number) => {
+    const existing = priceRows.find((row) => row[0] === itemId) ?? [itemId, 0, 0, 0];
+    const next: PriceRow = [...existing] as PriceRow;
+    next[col] = value;
+    setPriceRows(upsertPriceRow(priceRows, next));
+  };
+
+  const editorIds = [
+    ...new Set([
+      ...searchItems.map((item) => item.b_i),
+      ...searchMonsters.flatMap((monster) => monster.params?.drops?.map((drop) => drop.id) ?? []),
+    ]),
+  ];
+
+  return (
+    <Page title={t('Market Price Integration')}>
+      <div className="stack">
+        <div className="panel panel-pad stack">
+          <div className="control-row">
+            <input className="input" value={url} placeholder="Google Sheet URL / ID" onChange={(event) => setUrl(event.target.value)} />
+            <button
+              className="button primary"
+              type="button"
+              onClick={async () => {
+                setStatus('loading...');
+                try {
+                  const rows = await loadGoogleSheetRows(url.trim());
+                  writeLastSheetUrl(url.trim());
+                  setConflictRows(rows);
+                  setStatus(`loaded ${rows.length} rows`);
+                } catch (err) {
+                  setStatus(err instanceof Error ? err.message : String(err));
+                }
+              }}
+            >
+              Load Sheet
+            </button>
+            <button
+              className="button"
+              type="button"
+              onClick={() => {
+                const blob = new Blob([rowsToCsv(priceRows)], { type: 'text/csv;charset=utf-8' });
+                const anchor = document.createElement('a');
+                anchor.href = URL.createObjectURL(blob);
+                anchor.download = 'market_prices.csv';
+                anchor.click();
+                URL.revokeObjectURL(anchor.href);
+              }}
+            >
+              Export CSV
+            </button>
+            <label className="button">
+              Import CSV
+              <input
+                type="file"
+                accept=".csv"
+                hidden
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setConflictRows(parseCsv(await file.text()));
+                  event.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+          {status ? <div className="muted">{status}</div> : null}
+          <div className="control-row">
+            <input className="input" value={search} placeholder="item / monster id or name" onChange={(event) => setSearch(event.target.value)} />
+          </div>
+          {editorIds.length ? (
+            <DataTable
+              headers={['ID', t('Image'), 'Market Buy', 'Market Sell', 'Custom', '']}
+              rows={editorIds}
+              renderRow={(itemId) => {
+                const row = priceRows.find((entry) => entry[0] === itemId) ?? [itemId, 0, 0, 0];
+                return [
+                  itemId,
+                  itemCell(data, t, itemId),
+                  <input className="input" type="number" value={row[1]} onChange={(event) => editRow(itemId, 1, Number(event.target.value))} />,
+                  <input className="input" type="number" value={row[2]} onChange={(event) => editRow(itemId, 2, Number(event.target.value))} />,
+                  <input className="input" type="number" value={row[3]} onChange={(event) => editRow(itemId, 3, Number(event.target.value))} />,
+                  <button className="button danger" type="button" onClick={() => setPriceRows(deletePriceRow(priceRows, itemId))}>
+                    Delete
+                  </button>,
+                ];
+              }}
+            />
+          ) : null}
+        </div>
+        <DataTable
+          headers={['ID', t('Image'), 'Wiki', 'Market Buy', 'Market Sell', 'Custom']}
+          rows={priceRows}
+          renderRow={(row) => {
+            const item = data.itemBase.find((entry) => entry.b_i === row[0]);
+            return [row[0], itemCell(data, t, row[0]), formatNumber(item?.params?.price ?? ''), formatNumber(row[1]), formatNumber(row[2]), formatNumber(row[3])];
+          }}
+        />
+      </div>
+      {conflictRows ? (
+        <Modal
+          title="資料衝突"
+          actions={
+            <>
+              <button className="button primary" type="button" onClick={() => { applyRows(conflictRows, true); setConflictRows(null); }}>
+                全部套用新的
+              </button>
+              <button className="button" type="button" onClick={() => { applyRows(conflictRows, false); setConflictRows(null); }}>
+                全部保留舊的
+              </button>
+            </>
+          }
+        >
+          <p>偵測到匯入資料 {conflictRows.length} 筆，請選擇合併策略。</p>
+        </Modal>
+      ) : null}
+    </Page>
+  );
+}
+
+function compareItemBase(a: ItemBaseItem[], b: ItemBaseItem[]) {
+  const mapA = new Map(a.map((item) => [item.b_i, item]));
+  const mapB = new Map(b.map((item) => [item.b_i, item]));
+  const added = b.filter((item) => !mapA.has(item.b_i));
+  const removed = a.filter((item) => !mapB.has(item.b_i));
+  const modified = b.flatMap((itemB) => {
+    const itemA = mapA.get(itemB.b_i);
+    if (!itemA) return [];
+    const changes: string[] = [];
+    if (itemA.name !== itemB.name) changes.push('name');
+    if (JSON.stringify(itemA.params ?? {}) !== JSON.stringify(itemB.params ?? {})) changes.push('params');
+    return changes.length ? [{ id: itemB.b_i, itemA, itemB, changes }] : [];
+  });
+  return { added, removed, modified };
+}
+
+export function VersionComparisonPage() {
+  const { data, t } = useAppContext();
+  const [options, setOptions] = useState<ReturnType<typeof versionOptions>>([]);
+  const [versionA, setVersionA] = useState('');
+  const [versionB, setVersionB] = useState('');
+  const [result, setResult] = useState<ReturnType<typeof compareItemBase> | null>(null);
+  const [status, setStatus] = useState('');
+  useEffect(() => {
+    loadVersions().then((versions) => {
+      const next = versionOptions(versions);
+      setOptions(next);
+      setVersionA(next[1]?.path ?? next[0]?.path ?? '');
+      setVersionB(next[0]?.path ?? '');
+    });
+  }, []);
+  if (!data) return null;
+  return (
+    <Page title={t('Version Comparison')}>
+      <div className="stack">
+        <div className="control-row">
+          <select className="select" value={versionA} onChange={(event) => setVersionA(event.target.value)}>
+            {options.map((option) => (
+              <option key={`a-${option.path}`} value={option.path}>{option.label}</option>
+            ))}
+          </select>
+          <select className="select" value={versionB} onChange={(event) => setVersionB(event.target.value)}>
+            {options.map((option) => (
+              <option key={`b-${option.path}`} value={option.path}>{option.label}</option>
+            ))}
+          </select>
+          <button
+            className="button primary"
+            type="button"
+            onClick={async () => {
+              setStatus('loading...');
+              const [a, b] = await Promise.all([loadReleaseData(versionA, versionA), loadReleaseData(versionB, versionB)]);
+              setResult(compareItemBase(a.itemBase, b.itemBase));
+              setStatus('');
+            }}
+          >
+            Compare
+          </button>
+          {status ? <span className="muted">{status}</span> : null}
+        </div>
+        {result ? (
+          <div className="stack">
+            <Accordion title={`New Item (${result.added.length})`} defaultOpen>
+              <DataTable
+                headers={['ID', t('Image'), 'Params']}
+                rows={[...result.added].sort((a, b) => b.b_i - a.b_i)}
+                renderRow={(item) => [item.b_i, itemCell(data, t, item.b_i), <pre className="pre">{JSON.stringify(item.params ?? {}, null, 2)}</pre>]}
+              />
+            </Accordion>
+            <Accordion title={`Remove Item (${result.removed.length})`}>
+              <DataTable headers={['ID', t('Name')]} rows={result.removed} renderRow={(item) => [item.b_i, t(item.name)]} />
+            </Accordion>
+            <Accordion title={`Modified Item (${result.modified.length})`}>
+              <DataTable
+                headers={['ID', t('Name'), 'Changes']}
+                rows={result.modified}
+                renderRow={(item) => [item.id, t(item.itemB.name), <pre className="pre">{item.changes.join(', ')}</pre>]}
+              />
+            </Accordion>
+          </div>
+        ) : null}
+      </div>
+    </Page>
+  );
+}

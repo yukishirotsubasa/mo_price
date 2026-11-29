@@ -1,0 +1,112 @@
+import type { ReleaseData, VersionMap } from '../types';
+
+declare global {
+  interface Window {
+    item_base?: unknown;
+    FORGE_FORMULAS?: unknown;
+    CARPENTRY_FORMULAS?: unknown;
+    npc_base?: unknown;
+    pets?: unknown;
+    SkillQuest?: unknown;
+    object_base?: unknown;
+    Forge?: unknown;
+    IMAGE_SHEET?: unknown;
+    Items?: unknown;
+    MonsterBook?: unknown;
+    FLETCHING_FORMULAS?: unknown;
+    ARROW_MATERIAL_IMG?: unknown;
+    ItemPacks?: unknown;
+  }
+}
+
+const runtimePrefix = '../';
+
+function runtimePath(path: string) {
+  if (/^https?:\/\//.test(path) || path.startsWith('/')) return path;
+  return `${runtimePrefix}${path}`;
+}
+
+function displayVersionDate(date: string) {
+  return date.replace(/(\d{4})_(\d{2})(\d{2})/, '$1-$2-$3');
+}
+
+function requireGlobal<T>(name: keyof Window, fallback?: T): T {
+  const value = window[name] as T | undefined;
+  if (value === undefined || value === null) {
+    if (fallback !== undefined) return fallback;
+    throw new Error(`releaseJs global ${String(name)} not found`);
+  }
+  return value;
+}
+
+export async function loadVersions(): Promise<VersionMap> {
+  const response = await fetch(runtimePath('config/versions.json'));
+  if (!response.ok) {
+    throw new Error(`無法載入 versions.json: ${response.status}`);
+  }
+  return response.json() as Promise<VersionMap>;
+}
+
+export async function latestVersionPath(): Promise<{ path: string; label: string }> {
+  const versions = await loadVersions();
+  const sorted = Object.entries(versions).sort(([a], [b]) => Number(b) - Number(a));
+  const [version, date] = sorted[0] ?? [];
+  if (!version || !date) throw new Error('versions.json 沒有可用版本');
+  return {
+    path: `releaseJs/release_${date}.js`,
+    label: `${displayVersionDate(date)} - ${version}`,
+  };
+}
+
+export function versionOptions(versions: VersionMap) {
+  return Object.entries(versions)
+    .sort(([a], [b]) => Number(b) - Number(a))
+    .map(([version, date]) => ({
+      version,
+      date,
+      label: `${displayVersionDate(date)} - ${version}`,
+      path: `releaseJs/release_${date}.js`,
+    }));
+}
+
+export async function loadReleaseData(versionPath: string, versionLabel = versionPath): Promise<ReleaseData> {
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = runtimePath(versionPath);
+    script.async = true;
+    script.onload = () => {
+      document.head.removeChild(script);
+      resolve();
+    };
+    script.onerror = () => {
+      document.head.removeChild(script);
+      reject(new Error(`載入 releaseJs 失敗: ${versionPath}`));
+    };
+    document.head.appendChild(script);
+  });
+
+  return {
+    versionPath,
+    versionLabel,
+    itemBase: requireGlobal('item_base', []) as ReleaseData['itemBase'],
+    forgeFormulas: requireGlobal('FORGE_FORMULAS', {}) as ReleaseData['forgeFormulas'],
+    carpentryFormulas: requireGlobal('CARPENTRY_FORMULAS', {}) as ReleaseData['carpentryFormulas'],
+    npcBase: requireGlobal('npc_base', []) as ReleaseData['npcBase'],
+    pets: requireGlobal('pets', []) as ReleaseData['pets'],
+    skillQuest: requireGlobal('SkillQuest', {}) as ReleaseData['skillQuest'],
+    objectBase: requireGlobal('object_base', []) as ReleaseData['objectBase'],
+    forge: requireGlobal('Forge', {}) as ReleaseData['forge'],
+    imageSheet: requireGlobal('IMAGE_SHEET', {}) as ReleaseData['imageSheet'],
+    items: requireGlobal('Items', {}) as ReleaseData['items'],
+    monsterBook: requireGlobal('MonsterBook', {}) as ReleaseData['monsterBook'],
+    fletchingFormulas: requireGlobal('FLETCHING_FORMULAS', {}) as ReleaseData['fletchingFormulas'],
+    arrowMaterialImg: requireGlobal('ARROW_MATERIAL_IMG', {}) as ReleaseData['arrowMaterialImg'],
+    itemPacks: requireGlobal('ItemPacks', []) as ReleaseData['itemPacks'],
+  };
+}
+
+export async function loadLatestReleaseData() {
+  const latest = await latestVersionPath();
+  return loadReleaseData(latest.path, latest.label);
+}
+
