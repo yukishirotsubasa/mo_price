@@ -43,7 +43,7 @@ export function generateMonsterWorthTable(containerId, npcBase, generateTableHTM
             const dropWorth = itemSellPrice * actualChance;
             // 判斷是否為重要掉落：大於最終 totalWorth 的 10%
             const isSignificantDrop = dropWorth > (finalTotalWorth * 0.1);
-            const dropText = `${dropName} (${(actualChance * 100).toFixed(2).replace(/\.?0+$/, '')}%)`;
+            const dropText = `${dropName} (${(actualChance * 100).toFixed(3).replace(/\.?0+$/, '')}%)`;
             return isSignificantDrop ? `<span style="color: red;">${dropText}</span>` : dropText;
         }).join(', ');
         
