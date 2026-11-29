@@ -41,7 +41,7 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 |---|---|---|---|---|
 | `pages1` | 完成 | High | `releasedata1` | React routes for main wiki, calculator, market, and comparison pages |
 | `pages2` | 完成 | Medium | `pages1` | Full Firelord Set parity for market toggle and forge branch interactions |
-| `pages3` | 等待 | High | `pages1` | 版本比較頁序列載入、全域清理與修改明細 |
+| `pages3` | 待確認 | High | `pages1` | 版本比較頁序列載入、全域清理與修改明細 |
 | `pages4` | 等待 | High | `pages1` | Breeding 頁含食物成本、組合去重與 9 欄 |
 | `pages5` | 等待 | Medium | `pages1` | Wiki Item 欄位改由 item_base_config.json 驅動 |
 | `pages6` | 等待 | Medium | `pages1` | npc / Pet / Monster Worth 補齊缺少欄位 |
