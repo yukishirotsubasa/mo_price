@@ -21,7 +21,7 @@ Owns Vite/React/TypeScript setup, static build output, hash routing, app shell, 
 | Task | 狀態 | 優先級 | 依賴 | 交付物 |
 |---|---|---|---|---|
 | `reactstatic1` | 完成 | High | - | React static subsite scaffold and legacy navigation entry |
-| `i18n1` | 等待 | Medium | `reactstatic1` | 語言清單與 UI 翻譯改與舊版同源 |
+| `i18n1` | 完成 | Medium | `reactstatic1` | 語言清單與 UI 翻譯改與舊版同源 |
 
 ### Release Data / Pricing Module
 
@@ -44,9 +44,9 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `pages5` | 完成 | Medium | `pages1` | Wiki Item 欄位改由 item_base_config.json 驅動 |
 | `pages6` | 完成 | Medium | `pages1` | npc / Pet / Monster Worth 補齊缺少欄位 |
 | `pages7` | 完成 | Medium | `pages1` | Enchanting 頁 prod id 欄與方案切換 |
-| `pages8` | 完成 | Medium | `pages1` | Key Worth 與 Rare Key 期望值彙總表 |
+| `pages8` | 待確認 | Medium | `pages1` | Key Worth 與 Rare Key 期望值彙總表 |
 | `pages9` | 完成 | Medium | `pages1` | Skill Quest 10 欄與難度／技能篩選 |
-| `pages10` | 等待 | Low | `pages1` | 說明頁路由與中英文切換 |
+| `pages10` | 完成 | Low | `pages1` | 說明頁路由與中英文切換 |
 | `pages11` | 完成 | Medium | `pages3` | 版本比較頁 New / Remove 兩區塊欄位與舊版一致 |
 
 ### Maintenance / Other
@@ -61,7 +61,7 @@ Cross-module validation、發布流程與 workflow 安全性。
 | `config1` | 完成 | High | - | config/shared_lists.json 與舊版接線 |
 | `config2` | 完成 | High | `config1` | React 子站改讀共用清單並補齊 recycle 例外 |
 | `config3` | 完成 | Medium | `config2` | Firelord 鍛造分支設定收斂到共用清單 |
-| `test2` | 等待 | High | `config2`, `config3`, `pages3`, `pages4`, `pages5`, `pages6`, `pages7`, `pages8`, `pages9`, `pages10`, `pages11`, `i18n1` | 上傳前新舊版整站對照結論 |
+| `test2` | 完成 | High | `config2`, `config3`, `pages3`, `pages4`, `pages5`, `pages6`, `pages7`, `pages8`, `pages9`, `pages10`, `pages11`, `i18n1` | 上傳前新舊版整站對照結論 |
 
 ---
 

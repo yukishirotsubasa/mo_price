@@ -4,6 +4,7 @@ import {
   BreedingPage,
   CarpentryCostPage,
   EnchantPage,
+  ExplanationPage,
   FirelordSetPage,
   ForgingCostPage,
   KeyPage,
@@ -33,6 +34,8 @@ interface RouteItem {
 }
 
 const priceRoutes: RouteItem[] = [
+  // 舊版側欄 Price 群組第一項就是「說明」，順序與之對齊
+  { path: 'explanation', label: '說明', element: <ExplanationPage /> },
   { path: 'market', label: 'Market Price Integration', element: <MarketPricePage /> },
   { path: 'forging-cost', label: 'Forging', element: <ForgingCostPage /> },
   { path: 'carpentry-cost', label: 'Carpentry', element: <CarpentryCostPage /> },
@@ -64,7 +67,9 @@ const rootRoute: RouteItem = { path: 'version-comparison', label: 'Version Compa
 const allRoutes = [rootRoute, ...priceRoutes, ...wikiRoutes];
 
 function Sidebar({ route }: { route: string }) {
-  const { t, language, setLanguage, theme, setTheme, data } = useAppContext();
+  const { t, languages, language, setLanguage, theme, setTheme, data } = useAppContext();
+  // 清單還沒回來時先放目前語言一項，避免下拉在載入期間顯示空值
+  const languageOptions = languages.length > 0 ? languages : [{ code: language, name: language }];
   const renderGroup = (title: string, routes: RouteItem[]) => (
     <div className="route-group">
       <p className="route-group-title">{t(title)}</p>
@@ -88,9 +93,11 @@ function Sidebar({ route }: { route: string }) {
       </div>
       <div className="top-actions">
         <select className="select" value={language} onChange={(event) => setLanguage(event.target.value)}>
-          <option value="en">English</option>
-          <option value="zh-tw">繁體中文</option>
-          <option value="zh">简体中文</option>
+          {languageOptions.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.name}
+            </option>
+          ))}
         </select>
         <button className="button" type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? 'Light' : 'Dark'}

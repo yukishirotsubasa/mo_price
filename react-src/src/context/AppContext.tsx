@@ -1,7 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadLatestReleaseData, loadSharedLists } from '../data/releaseData';
 import { readPriceRows } from '../data/priceStore';
-import { createTranslator, loadRemoteTranslation } from '../lib/i18n';
+import {
+  createTranslator,
+  loadLanguageOptions,
+  loadRemoteTranslation,
+  loadUiTranslation,
+  resolveLanguage,
+  type LanguageOption,
+} from '../lib/i18n';
 import type { PriceRow, ReleaseData, SharedLists } from '../types';
 
 interface AppContextValue {
@@ -11,6 +18,7 @@ interface AppContextValue {
   error: string | null;
   priceRows: PriceRow[];
   setPriceRows: (rows: PriceRow[]) => void;
+  languages: LanguageOption[];
   language: string;
   setLanguage: (language: string) => void;
   t: (key: string) => string;
@@ -26,9 +34,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [priceRows, setPriceRows] = useState<PriceRow[]>(() => readPriceRows());
+  const [languages, setLanguages] = useState<LanguageOption[]>([]);
   const [language, setLanguage] = useState(() => localStorage.getItem('selectedLanguage') ?? 'en');
   const [remoteTranslations, setRemoteTranslations] = useState<Record<string, string>>({});
+  const [uiTranslations, setUiTranslations] = useState<Record<string, string>>({});
   const [theme, setThemeState] = useState(() => localStorage.getItem('theme') ?? 'light');
+  // 清單載入前就要記下「原本有沒有存過語言」：下面的 persist effect 會在清單回來前
+  // 先把初始值寫進 localStorage，屆時已分不出首次造訪與舊的選擇
+  const storedLanguageOnMount = useRef(localStorage.getItem('selectedLanguage'));
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -38,7 +51,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem('selectedLanguage', language);
     loadRemoteTranslation(language).then(setRemoteTranslations);
+    loadUiTranslation(language).then(setUiTranslations);
   }, [language]);
+
+  useEffect(() => {
+    let mounted = true;
+    loadLanguageOptions().then((options) => {
+      if (!mounted) return;
+      setLanguages(options);
+      // 存過但已不在清單中的語言會讓下拉顯示空值，統一退回 en 並寫回 localStorage
+      setLanguage(resolveLanguage(storedLanguageOnMount.current, options.map((option) => option.code)));
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -63,7 +90,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const t = useMemo(() => createTranslator(language, remoteTranslations), [language, remoteTranslations]);
+  const t = useMemo(
+    () => createTranslator(language, remoteTranslations, uiTranslations),
+    [language, remoteTranslations, uiTranslations],
+  );
 
   return (
     <AppContext.Provider
@@ -74,6 +104,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         error,
         priceRows,
         setPriceRows,
+        languages,
         language,
         setLanguage,
         t,

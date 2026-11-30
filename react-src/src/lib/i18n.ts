@@ -1,38 +1,90 @@
-const localUi: Record<string, Record<string, string>> = {
-  'zh-tw': {
-    Price: '價格',
-    Wiki: 'Wiki',
-    'Version Comparison': '版本比較',
-    'Market Price Integration': '市場價格整合',
-    'monster worth': '怪物價值',
-    Item: '物品',
-    forging: '鍛造',
-    carpentry: '木工',
-    npc: 'NPC',
-    Pet: '寵物',
-    objects: '物件',
-    'Skill Quest': '技能任務',
-    Present: '禮物',
-    Breeding: '繁殖',
-    Recycle: '分解',
-    Enchanting: '附魔',
-    Name: '名稱',
-    Image: '圖片',
-    price: '價格',
-    worth: '價值',
-    cost: '成本',
-    Chance: '機率',
-    drops: '掉落',
-    level: '等級',
-  },
-};
+export interface LanguageOption {
+  code: string;
+  name: string;
+}
 
-export function createTranslator(lang: string, remoteTranslations: Record<string, string>) {
+/** 語言清單端點與舊版 `js/i18n.js` › `loadLanguages` 同一個，兩版下拉才會逐項相同。 */
+const LANGUAGES_URL = 'https://rpg-us2.mo.ee/languages';
+
+/** 清單抓不到時只留 en：下拉不能空，頁面仍要能用英文 key 顯示。 */
+const FALLBACK_LANGUAGES: LanguageOption[] = [{ code: 'en', name: 'English' }];
+
+/**
+ * 取得可選語言清單。回傳物件的 key 是語言代碼、`value.name` 是語言名稱。
+ * 任何失敗（網路錯誤、非 200、回傳不是物件、空物件）都退回單一 `en`，不拋出。
+ */
+export async function loadLanguageOptions(): Promise<LanguageOption[]> {
+  try {
+    const response = await fetch(LANGUAGES_URL);
+    if (!response.ok) return FALLBACK_LANGUAGES;
+    const raw: unknown = await response.json();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return FALLBACK_LANGUAGES;
+    const options = Object.entries(raw as Record<string, { name?: string } | null>).map(([code, value]) => ({
+      code,
+      name: value?.name ?? code,
+    }));
+    return options.length > 0 ? options : FALLBACK_LANGUAGES;
+  } catch {
+    return FALLBACK_LANGUAGES;
+  }
+}
+
+/**
+ * 載入 UI 字串翻譯，來源是兩版共用的 `translations/ui_translations_{lang}.json`。
+ * `en` 直接用 key，不發請求；缺檔或解析失敗回空物件，查找時自動落回原 key。
+ */
+export async function loadUiTranslation(lang: string): Promise<Record<string, string>> {
+  if (lang === 'en') return {};
+  try {
+    const response = await fetch(`../translations/ui_translations_${lang}.json`);
+    if (!response.ok) return {};
+    const raw: unknown = await response.json();
+    if (!raw || typeof raw !== 'object') return {};
+    return raw as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * 翻譯查找順序與舊版一致：遠端 mo.ee 翻譯優先，沒有才查共用 UI 翻譯檔，再沒有才回原 key。
+ * 舊版 `js/managers/TranslationManager.js` 的 `if (!i18n.translations[langCode][key])`
+ * 就是「檔案翻譯只補遠端沒有的 key」這個優先序。
+ */
+export function createTranslator(
+  lang: string,
+  remoteTranslations: Record<string, string>,
+  uiTranslations: Record<string, string> = {},
+) {
   return (key: string) => {
     if (!key) return '';
     if (lang === 'en') return key;
-    return remoteTranslations[key] ?? localUi[lang]?.[key] ?? key;
+    return remoteTranslations[key] ?? uiTranslations[key] ?? key;
   };
+}
+
+/**
+ * 首次造訪的瀏覽器語言推測，照舊版 `js/i18n.js` › `init`：
+ * 先試 `navigator.language` 全小寫，再試其 `-` 前段，都不在清單中才用 `en`。
+ */
+export function guessBrowserLanguage(availableCodes: string[]): string {
+  const browserLang = navigator.language;
+  if (browserLang) {
+    const lower = browserLang.toLowerCase();
+    if (availableCodes.includes(lower)) return lower;
+    const prefix = lower.split('-')[0];
+    if (availableCodes.includes(prefix)) return prefix;
+  }
+  return 'en';
+}
+
+/**
+ * 決定清單載入後該選中的語言。
+ * 已存過的語言不在清單中就退回 `en`（否則下拉會顯示空值）；沒存過才做瀏覽器推測。
+ */
+export function resolveLanguage(stored: string | null, availableCodes: string[]): string {
+  if (stored) return availableCodes.includes(stored) ? stored : 'en';
+  return guessBrowserLanguage(availableCodes);
 }
 
 export async function loadRemoteTranslation(lang: string) {
@@ -53,4 +105,3 @@ export async function loadRemoteTranslation(lang: string) {
     return {};
   }
 }
-
