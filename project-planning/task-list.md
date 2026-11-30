@@ -7,7 +7,6 @@
 ## Suggested Implementation Order
 
 ```text
-pages5 -> pages6 -> pages7 -> pages8
 i18n1 -> pages10 -> test2
 ```
 
@@ -42,10 +41,10 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `pages2` | 完成 | Medium | `pages1` | Full Firelord Set parity for market toggle and forge branch interactions |
 | `pages3` | 完成 | High | `pages1` | 版本比較頁序列載入、全域清理與修改明細 |
 | `pages4` | 完成 | High | `pages1` | Breeding 頁含食物成本、組合去重與 9 欄 |
-| `pages5` | 等待 | Medium | `pages1` | Wiki Item 欄位改由 item_base_config.json 驅動 |
-| `pages6` | 等待 | Medium | `pages1` | npc / Pet / Monster Worth 補齊缺少欄位 |
-| `pages7` | 等待 | Medium | `pages1` | Enchanting 頁 prod id 欄與方案切換 |
-| `pages8` | 等待 | Medium | `pages1` | Key Worth 與 Rare Key 期望值彙總表 |
+| `pages5` | 完成 | Medium | `pages1` | Wiki Item 欄位改由 item_base_config.json 驅動 |
+| `pages6` | 完成 | Medium | `pages1` | npc / Pet / Monster Worth 補齊缺少欄位 |
+| `pages7` | 完成 | Medium | `pages1` | Enchanting 頁 prod id 欄與方案切換 |
+| `pages8` | 完成 | Medium | `pages1` | Key Worth 與 Rare Key 期望值彙總表 |
 | `pages9` | 完成 | Medium | `pages1` | Skill Quest 10 欄與難度／技能篩選 |
 | `pages10` | 等待 | Low | `pages1` | 說明頁路由與中英文切換 |
 | `pages11` | 完成 | Medium | `pages3` | 版本比較頁 New / Remove 兩區塊欄位與舊版一致 |

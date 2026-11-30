@@ -12,6 +12,7 @@ import {
   enchantRows,
   flattenPattern,
   forgeCostRows,
+  keyWorthSummaryColumns,
   monsterWorthRows,
   recycleRows,
   sequenceChanceRows,
@@ -64,26 +65,104 @@ function materialList(data: ReleaseData, t: (key: string) => string, materials: 
   );
 }
 
+/** config/item_base_config.json › fields[]；新舊版共用同一份設定，欄位清單不得硬編在程式裡 */
+interface ItemFieldConfig {
+  keyPath: string;
+  label: string;
+  display: { inTable?: boolean; order: number; type?: string };
+}
+
+/**
+ * 取 Wiki Item 頁的欄位定義：只留 display.inTable 為 true，依 display.order 遞增。
+ * 失敗時回傳 error 讓頁面顯示訊息，不回退成硬編欄位 —— 否則會靜默顯示與舊版不同的表格。
+ */
+function useItemBaseFields() {
+  const [fields, setFields] = useState<ItemFieldConfig[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    fetch('../config/item_base_config.json')
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<{ fields?: ItemFieldConfig[] }>;
+      })
+      .then((config) => {
+        if (!mounted) return;
+        setFields(
+          (config.fields ?? [])
+            .filter((field) => field.display?.inTable)
+            .sort((a, b) => a.display.order - b.display.order),
+        );
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!mounted) return;
+        setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  return { fields, error };
+}
+
+/** 比照舊版 itemTable.js › getNestedValue：缺值一律成空字串，`xxx[]` 取陣列並以 `, ` 串接 */
+function nestedFieldValue(item: ItemBaseItem, keyPath: string): unknown {
+  return keyPath.split('.').reduce<any>((current, key) => {
+    if (key.endsWith('[]')) {
+      const actualKey = key.slice(0, -2);
+      return current && current[actualKey] ? current[actualKey].join(', ') : '';
+    }
+    return current && current[key] !== undefined && current[key] !== null ? current[key] : '';
+  }, item as any);
+}
+
+/** 比照舊版 itemTable.js › formatCellValue；空字串留白 */
+function formatFieldValue(value: unknown, type: string | undefined, t: (key: string) => string): ReactNode {
+  if (value === '') return '';
+  switch (type) {
+    case 'image':
+      return <img src={String(value)} alt="Icon" style={{ width: 32, height: 32 }} />;
+    case 'boolean':
+      return value ? t('yes') : t('no');
+    case 'number':
+      return typeof value === 'number' ? formatNumber(value) : String(value);
+    default:
+      return String(value);
+  }
+}
+
 export function WikiItemPage() {
   const { data, t } = useAppContext();
+  const { fields, error } = useItemBaseFields();
   if (!data) return null;
+  if (error) {
+    return (
+      <Page title={t('Item')}>
+        <div className="notice">{`載入 config/item_base_config.json 失敗：${error}`}</div>
+      </Page>
+    );
+  }
+  if (!fields) {
+    return (
+      <Page title={t('Item')}>
+        <div className="notice">Loading...</div>
+      </Page>
+    );
+  }
   const rows = [...data.itemBase].filter(Boolean).sort((a, b) => (b.b_i ?? 0) - (a.b_i ?? 0));
   return (
     <Page title={t('Item')}>
       <DataTable
-        headers={['ID', t('Image'), t('price'), 'Archery', 'Power', 'Aim', 'Armor', 'Magic', 'Speed']}
+        headers={fields.map((field) => t(field.label) || field.label)}
         rows={rows}
-        renderRow={(item) => [
-          item.b_i,
-          itemCell(data, t, item.b_i),
-          formatNumber(item.params?.price ?? ''),
-          item.params?.archery ?? '',
-          item.params?.power ?? '',
-          item.params?.aim ?? '',
-          item.params?.armor ?? '',
-          item.params?.magic ?? '',
-          item.params?.speed ?? '',
-        ]}
+        renderRow={(item) =>
+          fields.map((field) =>
+            field.keyPath === 'name'
+              ? itemCell(data, t, item.b_i)
+              : formatFieldValue(nestedFieldValue(item, field.keyPath), field.display.type, t),
+          )
+        }
       />
     </Page>
   );
@@ -139,7 +218,19 @@ export function WikiNpcPage() {
   return (
     <Page title={t('npc')}>
       <DataTable
-        headers={['ID', t('Name'), 'Health', 'Accuracy', 'Strength', 'Defense', 'Magic', 'Drops']}
+        headers={[
+          'ID',
+          t('Name'),
+          'Health',
+          'Accuracy',
+          'Strength',
+          'Defense',
+          'Magic',
+          'Melee Block',
+          'Magic Block',
+          'Archery Block',
+          'Drops',
+        ]}
         rows={data.npcBase}
         renderRow={(npc) => [
           npc.b_i,
@@ -149,6 +240,10 @@ export function WikiNpcPage() {
           npc.temp?.total_strength ?? '',
           npc.temp?.total_defense ?? '',
           npc.temp?.magic ?? '',
+          // 三個 block 欄比照舊版 npcTable.js：falsy（含 0）一律留白
+          npc.temp?.melee_block || '',
+          npc.temp?.magic_block || '',
+          npc.temp?.archery_block || '',
           <div className="cell-list">
             {(npc.params?.drops ?? []).map((drop: DropEntry) => (
               <span key={`${npc.b_i}-${drop.id}`}>
@@ -168,7 +263,19 @@ export function WikiPetsPage() {
   return (
     <Page title={t('Pet')}>
       <DataTable
-        headers={['ID', t('Image'), 'Inventory', 'Breeding', 'Total Eat', 'Eats', 'Insurance', 'Likes', 'XP']}
+        headers={[
+          'ID',
+          t('Image'),
+          'Inventory',
+          'Breeding',
+          'Total Eat',
+          'Eats',
+          'Insurance',
+          'item id',
+          t('level'),
+          'Likes',
+          'XP',
+        ]}
         rows={data.pets}
         renderRow={(pet) => [
           pet.b_i,
@@ -184,6 +291,8 @@ export function WikiPetsPage() {
             ))}
           </div>,
           asArray<number>(pet.params?.insurance_cost).join(', '),
+          pet.params?.item_id ?? '',
+          pet.params?.level ?? '',
           <div className="cell-list">
             {asArray<any>(pet.params?.likes).map((like) => {
               const liked = data.pets[like.pet_id];
@@ -412,26 +521,70 @@ export function RecyclePage() {
 
 export function EnchantPage() {
   const { data, t } = useAppContext();
+  // 選中的方案以 itemId 為鍵分開記錄，所以切換一列不會動到其他列；未選過的列預設第一個（期望成本最低）
+  const [selectedPlans, setSelectedPlans] = useState<Record<number, number>>({});
   if (!data) return null;
+  const luckyStoneId = 593;
   return (
     <Page title={t('Enchanting')}>
       <DataTable
-        headers={['ID', t('Image'), t('level'), 'Bonus', t('price'), 'Best Plan', 'Product', 'Product Price']}
+        headers={[
+          'ID',
+          t('Image'),
+          t('level'),
+          'Bonus',
+          t('price'),
+          t('plan'),
+          'Product',
+          'Product Price',
+          'prod id',
+        ]}
         rows={enchantRows(data)}
         renderRow={(row) => {
-          const best = row.plans[0];
+          const selectedIndex = row.plans[selectedPlans[row.itemId] ?? 0] ? selectedPlans[row.itemId] ?? 0 : 0;
+          const selected = row.plans[selectedIndex];
+          const planLabel = (plan: (typeof row.plans)[number]) => (
+            <span>
+              {itemCell(data, t, plan.combo[0])}
+              {plan.combo[1] ? (
+                <>
+                  {' + '}
+                  {itemCell(data, t, luckyStoneId)} * {plan.combo[1]}
+                </>
+              ) : null}
+            </span>
+          );
           return [
             row.itemId,
             itemCell(data, t, row.itemId),
             row.level,
             percent(row.bonus),
             formatNumber(row.price),
-            <span>
-              {itemCell(data, t, best.combo[0])}
-              {best.combo[1] ? ` + Lucky Stone * ${best.combo[1]}` : ''} / {percent(best.chance)} / {formatNumber(best.expectedCost, 2)}
-            </span>,
+            <div className="cell-list">
+              <span>
+                {planLabel(selected)} / {percent(selected.chance)} / {formatNumber(selected.expectedCost, 2)}
+              </span>
+              <div className="cell-list">
+                {row.plans.map((plan, planIndex) => (
+                  <button
+                    className={`button ${planIndex === selectedIndex ? 'selected' : ''}`}
+                    key={`${row.itemId}-${planIndex}`}
+                    type="button"
+                    onClick={() => setSelectedPlans((current) => ({ ...current, [row.itemId]: planIndex }))}
+                  >
+                    <span className="cell-list">
+                      {planLabel(plan)}
+                      <span>
+                        {percent(plan.chance)} / {formatNumber(plan.expectedCost, 2)}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>,
             itemCell(data, t, row.productId),
             formatNumber(row.productPrice),
+            row.productId,
           ];
         }}
       />
@@ -463,7 +616,19 @@ export function MonsterWorthPage() {
       }
     >
       <DataTable
-        headers={[t('Name'), 'Health', 'Accuracy', 'Strength', 'Defense', t('drops'), t('worth')]}
+        headers={[
+          t('Name'),
+          'Health',
+          'Accuracy',
+          'Strength',
+          'Defense',
+          t('magic'),
+          'Melee Block',
+          'Magic Block',
+          'Archery Block',
+          t('drops'),
+          t('worth'),
+        ]}
         rows={rows}
         renderRow={(row) => [
           t(row.monster.name),
@@ -471,6 +636,11 @@ export function MonsterWorthPage() {
           row.monster.temp?.total_accuracy ?? '',
           row.monster.temp?.total_strength ?? '',
           row.monster.temp?.total_defense ?? '',
+          // magic 與三個 block 欄比照舊版 monsterWorth.js：falsy（含 0）一律留白
+          row.monster.temp?.magic || '',
+          row.monster.temp?.melee_block || '',
+          row.monster.temp?.magic_block || '',
+          row.monster.temp?.archery_block || '',
           <div className="cell-list">
             {row.drops.map((drop) => (
               <span key={drop.itemId} className={drop.worth > row.worth * 0.1 ? 'significant' : ''}>
@@ -535,6 +705,21 @@ function keyValueRows(data: ReleaseData, returns: any[]) {
   });
 }
 
+/**
+ * 期望值彙總表：一列數值，欄序與分組順序相同，放在明細表之前（舊版 valueTableContainer 的位置）。
+ * 欄位由 keyWorthSummaryColumns 算好，這裡只負責呈現。
+ */
+function keyWorthSummary(columns: ReturnType<typeof keyWorthSummaryColumns>) {
+  if (!columns.length) return null;
+  return (
+    <DataTable
+      headers={columns.map((column) => `Level ${String(column.level)}`)}
+      rows={[columns]}
+      renderRow={(row) => row.map((column) => column.total.toFixed(2))}
+    />
+  );
+}
+
 export function KeyPage() {
   const { data, sharedLists, t } = useAppContext();
   const keyObjectIds = sharedLists?.keyWorth.objectIds ?? [];
@@ -543,6 +728,8 @@ export function KeyPage() {
   const object = data.objectBase.find((entry) => entry?.b_i === selected) ?? data.objectBase[selected];
   const returns = asArray<any>(object?.params?.results).flatMap((result) => asArray<any>(result.returns));
   const rows = keyValueRows(data, returns);
+  // Key Worth 排除 shared_lists.json 的 excludedLevels（13 / 132），Rare Key 不排除：舊版兩頁既有的差異
+  const summaryColumns = keyWorthSummaryColumns(data, returns, sharedLists.keyWorth.excludedLevels);
   return (
     <Page title="Key Worth">
       <div className="stack">
@@ -553,6 +740,7 @@ export function KeyPage() {
             </button>
           ))}
         </div>
+        {keyWorthSummary(summaryColumns)}
         <DataTable
           headers={['HP', t('Image'), 'Base Chance', 'Real Chance', t('price')]}
           rows={rows}
@@ -597,6 +785,7 @@ export function RareKeyPage() {
             </button>
           ))}
         </div>
+        {keyWorthSummary(keyWorthSummaryColumns(data, returns))}
         <DataTable
           headers={['HP', t('Image'), 'Base Chance', 'Real Chance', t('price')]}
           rows={rows}

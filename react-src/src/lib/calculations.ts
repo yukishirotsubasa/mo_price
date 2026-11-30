@@ -584,3 +584,61 @@ export function buildFirelordRows(
   appendChain(startItemId);
   return rows;
 }
+
+/** key 明細的一筆 return；只有彙總表用到的欄位 */
+interface KeyReturn {
+  id: number | string;
+  level?: unknown;
+  base_chance?: unknown;
+}
+
+/**
+ * 依 level 把 returns 連續分組：相鄰且 level 相同者同組，level 一變就開新組。
+ * 比照舊版 keyWorth.js 的 levelGroups 建法 —— 不是按 level 值彙總，
+ * 同一個 level 被別的 level 隔開時會各自成組。
+ */
+export function keyLevelGroups<T extends { level?: unknown }>(returns: T[]): T[][] {
+  const groups: T[][] = [];
+  let current: T[] = [];
+  let previousLevel: unknown = null;
+  returns.forEach((ret, index) => {
+    if (index > 0 && ret.level !== previousLevel) {
+      groups.push(current);
+      current = [];
+    }
+    current.push(ret);
+    previousLevel = ret.level;
+  });
+  if (current.length) groups.push(current);
+  return groups;
+}
+
+/**
+ * Key Worth / Rare Key 的彙總欄：第 i 欄是「第 i 組到最後一組」攤平後，
+ * 重新從 cumulative = 1 連乘算出的期望價值總和。
+ * @param excludedLevels 該組第一筆 level 命中就不產生欄位（Key Worth 用，Rare Key 傳空陣列）
+ */
+export function keyWorthSummaryColumns(
+  data: Pick<ReleaseData, 'itemBase' | 'npcBase'>,
+  returns: KeyReturn[],
+  excludedLevels: number[] = [],
+  rows = readPriceRows(),
+) {
+  const groups = keyLevelGroups(returns);
+  const columns: Array<{ level: unknown; total: number }> = [];
+  groups.forEach((group, index) => {
+    if (!group.length) return;
+    const level = group[0].level;
+    if (excludedLevels.includes(Number(level))) return;
+    let cumulative = 1;
+    let total = 0;
+    groups.slice(index).flat().forEach((ret) => {
+      const baseChance = Number(ret.base_chance ?? 0);
+      const realChance = cumulative * baseChance;
+      cumulative *= 1 - baseChance;
+      total += realChance * getItemSellPrice(ret.id, data, rows);
+    });
+    columns.push({ level, total });
+  });
+  return columns;
+}
