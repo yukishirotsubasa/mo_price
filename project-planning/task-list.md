@@ -7,7 +7,7 @@
 ## Suggested Implementation Order
 
 ```text
-i18n1 -> pages10 -> test2
+pages8
 ```
 
 ---
