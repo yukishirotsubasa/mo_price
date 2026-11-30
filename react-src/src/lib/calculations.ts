@@ -1,5 +1,6 @@
-import type { CarpentryFormula, Formula, ItemBaseItem, ReleaseData, SharedLists } from '../types';
+import type { CarpentryFormula, Formula, ItemBaseItem, PetItem, ReleaseData, SharedLists } from '../types';
 import { getItemSellPrice, getMaterialPrice, readPriceRows } from '../data/priceStore';
+import { asArray } from './format';
 
 export function flattenPattern(pattern: Formula['pattern']) {
   const counts = new Map<number, number>();
@@ -232,6 +233,152 @@ export function enchantChain(startItemId: number, itemBase: ItemBaseItem[]) {
     if (!current) break;
   }
   return chain;
+}
+
+export interface BreedingFoodCost {
+  itemId: number | null;
+  quantity: number;
+  unitCost: number;
+  totalCost: number;
+}
+
+export interface BreedingPlanReturn {
+  petId: number;
+  actualChance: number;
+  itemPrice: number;
+  expectedValue: number;
+}
+
+export interface BreedingPlan {
+  adjustment: number;
+  returns: BreedingPlanReturn[];
+  totalValue: number;
+}
+
+export interface BreedingRow {
+  key: string;
+  parent1: PetItem;
+  parent2: PetItem;
+  level: number;
+  cost: number;
+  exp: number;
+  oneBar: string;
+  full: string;
+  comp: string;
+  plans: BreedingPlan[];
+  bestPlanIndex: number;
+}
+
+/**
+ * 比照舊版 breedingCost.js › calculateCheapestFoodCost：
+ * 每種食物算出餵飽所需數量，只看數量 > 0 的，取 unitCost * quantity 最小的那一種。
+ */
+export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem[]): BreedingFoodCost {
+  const eats = (parent.params?.eats ?? {}) as Record<string, unknown>;
+  const eatInterval = Number(parent.params?.eat_interval) || 1;
+  const happiness = Number(parent.params?.happiness) || 0;
+  let cheapest: BreedingFoodCost = { itemId: null, quantity: 0, unitCost: 0, totalCost: 0 };
+  let minTotalCost = Infinity;
+  Object.entries(eats).forEach(([itemId, eatValue]) => {
+    const quantity = Math.ceil((happiness - eatInterval) / (Number(eatValue) * eatInterval));
+    if (!(quantity > 0)) return;
+    const unitCost = getMaterialPrice(Number(itemId), itemBase);
+    const totalCost = unitCost * quantity;
+    if (totalCost < minTotalCost) {
+      minTotalCost = totalCost;
+      cheapest = { itemId: Number(itemId), quantity, unitCost, totalCost };
+    }
+  });
+  return cheapest;
+}
+
+/**
+ * 父代基本成本：保險價與道具價 25% 取小。
+ * 沒有 `item_id` 時道具價那一項是 0（舊版行為），不是 Infinity。
+ */
+function breedingParentBaseCost(parent: PetItem, itemBase: ItemBaseItem[]) {
+  const insuranceCost = Number(parent.params?.insurance_cost?.[0]) || 0;
+  const itemPrice = parent.params?.item_id ? getMaterialPrice(parent.params.item_id, itemBase) * 0.25 : 0;
+  return Math.min(insuranceCost, itemPrice);
+}
+
+/** 比照舊版 getMaxAdjustment：各筆 return 的 max_chance - base_chance 最大值，單位為百分點。 */
+export function maxBreedingAdjustment(returns: Array<Record<string, any>>) {
+  return returns.reduce(
+    (max, entry) => Math.max(max, (Number(entry.max_chance) || 0) * 100 - (Number(entry.base_chance) || 0) * 100),
+    0,
+  );
+}
+
+/** 每個 adjustment（0 到 getMaxAdjustment）各一個方案，機率連乘前面各筆的失敗率。 */
+export function breedingPlans(like: Record<string, any>, data: ReleaseData): BreedingPlan[] {
+  const returns = asArray<Record<string, any>>(like.returns);
+  if (!returns.length) return [];
+  const maxAdjustment = maxBreedingAdjustment(returns);
+  const plans: BreedingPlan[] = [];
+  for (let adjustment = 0; adjustment <= maxAdjustment; adjustment += 1) {
+    let cumulativeFailureRate = 1;
+    let totalValue = 0;
+    const planReturns = returns.map((entry) => {
+      const baseChance = Number(entry.base_chance) || 0;
+      const maxChance = Number(entry.max_chance) || 0;
+      const adjustedChance = Math.min(baseChance + adjustment / 100, maxChance);
+      const actualChance = cumulativeFailureRate * adjustedChance;
+      cumulativeFailureRate *= 1 - adjustedChance;
+      const pet = data.pets[entry.pet_id];
+      const itemPrice = pet?.params?.item_id ? getItemSellPrice(pet.params.item_id, data) : 0;
+      const expectedValue = actualChance * itemPrice;
+      totalValue += expectedValue;
+      return { petId: Number(entry.pet_id), actualChance, itemPrice, expectedValue };
+    });
+    plans.push({ adjustment, returns: planReturns, totalValue });
+  }
+  return plans;
+}
+
+/**
+ * 比照舊版 generateBreedingCombinations：外層走過的 parent1 的 `b_i` 記入快取，
+ * 之後任何 `like.pet_id` 已在快取中的組合跳過，因此 A|B 與 B|A 只留一列。
+ */
+export function breedingRows(data: ReleaseData): BreedingRow[] {
+  const rows: BreedingRow[] = [];
+  const completedCache = new Set<number>();
+  data.pets.forEach((parent1) => {
+    const likes = asArray<Record<string, any>>(parent1?.params?.likes);
+    likes.forEach((like) => {
+      const parent2 = data.pets[like.pet_id];
+      if (!parent2 || completedCache.has(Number(like.pet_id))) return;
+      const plans = breedingPlans(like, data);
+      let bestPlanIndex = 0;
+      plans.forEach((plan, index) => {
+        if (plan.totalValue > plans[bestPlanIndex].totalValue) bestPlanIndex = index;
+      });
+      const eatInterval1 = Number(parent1.params?.eat_interval) || 0;
+      const eatInterval2 = Number(parent2.params?.eat_interval) || 0;
+      const happiness1 = Number(parent1.params?.happiness) || 0;
+      const happiness2 = Number(parent2.params?.happiness) || 0;
+      rows.push({
+        key: `${parent1.b_i}-${like.pet_id}`,
+        parent1,
+        parent2,
+        level: Math.max(Number(parent1.params?.breeding_level) || 0, Number(parent2.params?.breeding_level) || 0),
+        cost:
+          breedingParentBaseCost(parent1, data.itemBase) +
+          cheapestBreedingFoodCost(parent1, data.itemBase).totalCost +
+          breedingParentBaseCost(parent2, data.itemBase) +
+          cheapestBreedingFoodCost(parent2, data.itemBase).totalCost,
+        exp: Number(like.xp) || 0,
+        oneBar: `${eatInterval1} | ${eatInterval2} (min)`,
+        full: `${happiness1 - eatInterval1} | ${happiness2 - eatInterval2} (min)`,
+        comp: `${happiness1} | ${happiness2} (min)`,
+        plans,
+        bestPlanIndex,
+      });
+    });
+    if (likes.length) completedCache.add(parent1.b_i);
+  });
+  rows.sort((a, b) => a.level - b.level);
+  return rows;
 }
 
 export interface FirelordState {

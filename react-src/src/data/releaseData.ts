@@ -19,6 +19,34 @@ declare global {
   }
 }
 
+/**
+ * `release_*.js` 會寫入的全部 window 全域。
+ * 每支版本檔寫同一組名字，少寫某個變數時舊值會留在 window 上，
+ * 因此注入前必須把整組清掉，否則比較結果會混進前一版的資料。
+ */
+const releaseGlobalNames = [
+  'item_base',
+  'FORGE_FORMULAS',
+  'CARPENTRY_FORMULAS',
+  'npc_base',
+  'pets',
+  'SkillQuest',
+  'object_base',
+  'Forge',
+  'IMAGE_SHEET',
+  'Items',
+  'MonsterBook',
+  'FLETCHING_FORMULAS',
+  'ARROW_MATERIAL_IMG',
+  'ItemPacks',
+] as const;
+
+function clearReleaseGlobals() {
+  for (const name of releaseGlobalNames) {
+    Reflect.deleteProperty(window, name);
+  }
+}
+
 const runtimePrefix = '../';
 
 function runtimePath(path: string) {
@@ -83,6 +111,7 @@ export function versionOptions(versions: VersionMap) {
 }
 
 export async function loadReleaseData(versionPath: string, versionLabel = versionPath): Promise<ReleaseData> {
+  clearReleaseGlobals();
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = runtimePath(versionPath);

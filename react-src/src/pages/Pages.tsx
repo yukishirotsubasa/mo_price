@@ -5,6 +5,7 @@ import { Accordion } from '../components/Accordion';
 import { Modal } from '../components/Modal';
 import { useAppContext } from '../context/AppContext';
 import {
+  breedingRows,
   buildFirelordRows,
   carpentryAll,
   carpentryCostRows,
@@ -21,7 +22,6 @@ import { asArray, formatNumber, percent } from '../lib/format';
 import {
   deletePriceRow,
   getItemSellPrice,
-  getMaterialPrice,
   mergePriceRows,
   parseCsv,
   processRawData,
@@ -203,22 +203,75 @@ export function WikiPetsPage() {
 
 export function SkillQuestPage() {
   const { data, t } = useAppContext();
+  const [difficulty, setDifficulty] = useState('0');
+  const [skill, setSkill] = useState('');
   if (!data) return null;
-  const rows = asArray<any>(data.skillQuest?.quests);
+  const skillQuest = (data.skillQuest ?? {}) as Record<string, any>;
+  const quests = asArray<any>(skillQuest.quests);
+  // GRADE_TO_NAME / ITEM_MULTIPLIER 可能不在資料裡，比照舊版退回預設清單與 multiplier 1
+  const gradeOptions = (skillQuest.GRADE_TO_NAME ?? { 0: 'Common', 1: 'Rare', 2: 'Legendary' }) as Record<string, string>;
+  const itemMultiplier = Number(skillQuest.ITEM_MULTIPLIER?.[difficulty]) || 1;
+  const uniqueSkills = [...new Set(quests.map((quest) => String(quest.skill)))];
+  const rows = skill ? quests.filter((quest) => String(quest.skill) === skill) : quests;
   return (
     <Page title={t('Skill Quest')}>
-      <DataTable
-        headers={['ID', 'Skill', t('Item'), 'Amount', 'QP', 'Reward']}
-        rows={rows}
-        renderRow={(quest) => [
-          quest.id,
-          quest.skill,
-          itemCell(data, t, quest.item_id),
-          quest.amount,
-          '', // quest.qp is no longer present in the source data.
-          itemCell(data, t, quest.reward_item), // quest.reward[3] now maps to quest.reward_item; quest.reward[0..2] are no longer present.
-        ]}
-      />
+      <div className="stack">
+        <div className="control-row">
+          <label>{t('Difficulty')}:</label>
+          <div className="button-list">
+            {Object.entries(gradeOptions).map(([grade, name]) => (
+              <button
+                className={`button ${grade === difficulty ? 'selected' : ''}`}
+                key={grade}
+                type="button"
+                onClick={() => setDifficulty(grade)}
+              >
+                {t(name)}
+              </button>
+            ))}
+          </div>
+          <label htmlFor="skill-select">{t('Skills')}:</label>
+          <select
+            className="select"
+            id="skill-select"
+            value={skill}
+            onChange={(event) => setSkill(event.target.value)}
+          >
+            <option value="">{t('All')}</option>
+            {uniqueSkills.map((name) => (
+              <option key={name} value={name}>{t(name)}</option>
+            ))}
+          </select>
+        </div>
+        <DataTable
+          headers={[
+            t('Id'),
+            t('Skills'),
+            t('request point'),
+            t('Requires'),
+            t('Count'),
+            t('experience'),
+            t('coins'),
+            t('mos'),
+            t('Reward'),
+            t('Points'),
+          ]}
+          rows={rows}
+          renderRow={(quest, index) => [
+            index + 1,
+            t(String(quest.skill ?? '')),
+            quest.min_qp,
+            itemCell(data, t, quest.item_id),
+            Math.round(Number(quest.amount) * itemMultiplier),
+            // experience / coins / mos / Points 在新版資料需要另算，舊版同樣留白，維持空字串
+            '',
+            '',
+            '',
+            quest.reward_item ? itemCell(data, t, quest.reward_item) : t('none'),
+            '',
+          ]}
+        />
+      </div>
     </Page>
   );
 }
@@ -619,51 +672,67 @@ export function MosMarketPage() {
 
 export function BreedingPage() {
   const { data, t } = useAppContext();
+  // 每列各自記住選到的 adjustment；未選過的用該列期望值最高的方案（舊版預設顯示 bestPlan）
+  const [selectedPlans, setSelectedPlans] = useState<Record<string, number>>({});
+  const rows = useMemo(() => (data ? breedingRows(data) : []), [data]);
   if (!data) return null;
-  const rows = data.pets.flatMap((parent1) => {
-    return asArray<any>(parent1.params?.likes).flatMap((like) => {
-      const parent2 = data.pets[like.pet_id];
-      if (!parent2) return [];
-      const parent1Cost = Math.min(Number(parent1.params?.insurance_cost?.[0]) || 0, getMaterialPrice(parent1.params?.item_id, data.itemBase) * 0.25 || Infinity);
-      const parent2Cost = Math.min(Number(parent2.params?.insurance_cost?.[0]) || 0, getMaterialPrice(parent2.params?.item_id, data.itemBase) * 0.25 || Infinity);
-      const returns = sequenceChanceRows(asArray<any>(like.returns)).map(({ item, actualChance }) => {
-        const pet = data.pets[item.pet_id];
-        const price = pet?.params?.item_id ? getItemSellPrice(pet.params.item_id, data) : 0;
-        return { petId: item.pet_id, actualChance, price, value: actualChance * price };
-      });
-      return [
-        {
-          parent1,
-          parent2,
-          level: Math.max(Number(parent1.params?.breeding_level) || 0, Number(parent2.params?.breeding_level) || 0),
-          cost: parent1Cost + parent2Cost,
-          exp: like.xp ?? 0,
-          returns,
-        },
-      ];
-    });
-  });
+  const parentCell = (parent: (typeof rows)[number]['parent1']) =>
+    parent.params?.item_id ? itemCell(data, t, parent.params.item_id) : t(parent.name);
+  const renderPlans = (row: (typeof rows)[number]) => {
+    if (!row.plans.length) return <span className="muted">{t('no available plans')}</span>;
+    const selectedIndex = selectedPlans[row.key] ?? row.bestPlanIndex;
+    return (
+      <div className="cell-list">
+        {row.plans.map((plan, planIndex) => (
+          <button
+            className={`button ${planIndex === selectedIndex ? 'selected' : ''}`}
+            key={`${row.key}-${plan.adjustment}`}
+            type="button"
+            onClick={() => setSelectedPlans((current) => ({ ...current, [row.key]: planIndex }))}
+          >
+            <span className="cell-list">
+              <span>+{plan.adjustment}</span>
+              {plan.returns.map((ret, returnIndex) => {
+                const pet = data.pets[ret.petId];
+                return (
+                  <span key={`${row.key}-${plan.adjustment}-${ret.petId}-${returnIndex}`}>
+                    {pet?.params?.item_id ? itemCell(data, t, pet.params.item_id) : `Pet ${ret.petId}`}{' '}
+                    {percent(ret.actualChance)} / {formatNumber(ret.expectedValue, 2)}
+                  </span>
+                );
+              })}
+              <span>= {formatNumber(plan.totalValue, 2)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  };
   return (
     <Page title={t('Breeding')}>
       <DataTable
-        headers={[t('level'), 'Parent 1', 'Parent 2', t('cost'), 'EXP', 'Returns']}
+        headers={[
+          t('level'),
+          'Parent 1',
+          'Parent 2',
+          t('plan'),
+          t('cost'),
+          t('one bar'),
+          t('Full'),
+          t('comp'),
+          t('experience'),
+        ]}
         rows={rows}
         renderRow={(row) => [
           row.level,
-          row.parent1.params?.item_id ? itemCell(data, t, row.parent1.params.item_id) : t(row.parent1.name),
-          row.parent2.params?.item_id ? itemCell(data, t, row.parent2.params.item_id) : t(row.parent2.name),
+          parentCell(row.parent1),
+          parentCell(row.parent2),
+          renderPlans(row),
           formatNumber(row.cost),
+          row.oneBar,
+          row.full,
+          row.comp,
           row.exp,
-          <div className="cell-list">
-            {row.returns.map((ret) => {
-              const pet = data.pets[ret.petId];
-              return (
-                <span key={`${row.parent1.b_i}-${ret.petId}`}>
-                  {pet?.params?.item_id ? itemCell(data, t, pet.params.item_id) : `Pet ${ret.petId}`} {percent(ret.actualChance)} / {formatNumber(ret.value, 2)}
-                </span>
-              );
-            })}
-          </div>,
         ]}
       />
     </Page>
@@ -984,6 +1053,56 @@ export function MarketPricePage() {
   );
 }
 
+/**
+ * 比照舊版 VersionComparisonManager › renderAddedItemsTable：
+ * 只有 `params.pet` 有值才查 `pets[params.pet].params.inventory_slots`，
+ * 取不到就留空字串。`pets` 來自 app 啟動載入的最新版，不是被比較的那兩版。
+ */
+function inventorySlotsOf(data: ReleaseData, item: ItemBaseItem) {
+  const petIndex = item.params?.pet;
+  if (petIndex === undefined || petIndex === null) return '';
+  const slots = data.pets?.[petIndex as number]?.params?.inventory_slots;
+  return slots === undefined || slots === null ? '' : String(slots);
+}
+
+type ItemChanges = {
+  name?: { old: string | undefined; new: string | undefined };
+  params?: { old: ItemBaseItem['params']; new: ItemBaseItem['params'] };
+};
+
+function ModifiedDetails({ changes }: { changes: ItemChanges }) {
+  return (
+    <div className="modified-details">
+      {changes.name ? (
+        <div>
+          <strong>Name:</strong> <span className="old-value">{changes.name.old || 'N/A'}</span>
+          {' → '}
+          <span className="new-value">{changes.name.new || 'N/A'}</span>
+        </div>
+      ) : null}
+      {changes.params ? (
+        <>
+          <div><strong>Params:</strong></div>
+          <div className="params-comparison">
+            <div className="old-params">
+              <strong>version old:</strong>
+              <pre className="pre">
+                {changes.params.old ? JSON.stringify(changes.params.old, null, 2) : 'N/A'}
+              </pre>
+            </div>
+            <div className="new-params">
+              <strong>version new:</strong>
+              <pre className="pre">
+                {changes.params.new ? JSON.stringify(changes.params.new, null, 2) : 'N/A'}
+              </pre>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function compareItemBase(a: ItemBaseItem[], b: ItemBaseItem[]) {
   const mapA = new Map(a.map((item) => [item.b_i, item]));
   const mapB = new Map(b.map((item) => [item.b_i, item]));
@@ -992,10 +1111,15 @@ function compareItemBase(a: ItemBaseItem[], b: ItemBaseItem[]) {
   const modified = b.flatMap((itemB) => {
     const itemA = mapA.get(itemB.b_i);
     if (!itemA) return [];
-    const changes: string[] = [];
-    if (itemA.name !== itemB.name) changes.push('name');
-    if (JSON.stringify(itemA.params ?? {}) !== JSON.stringify(itemB.params ?? {})) changes.push('params');
-    return changes.length ? [{ id: itemB.b_i, itemA, itemB, changes }] : [];
+    // 比照舊版 VersionComparisonManager：每個變動欄位同時留舊值與新值，
+    // 只記欄位名的話畫面無法顯示修改明細。
+    const changes: ItemChanges = {};
+    if (itemA.name !== itemB.name) changes.name = { old: itemA.name, new: itemB.name };
+    if (JSON.stringify(itemA.params ?? {}) !== JSON.stringify(itemB.params ?? {})) {
+      changes.params = { old: itemA.params, new: itemB.params };
+    }
+    const changed = Object.keys(changes).length > 0;
+    return changed ? [{ id: itemB.b_i, itemA, itemB, changes }] : [];
   });
   return { added, removed, modified };
 }
@@ -1035,7 +1159,10 @@ export function VersionComparisonPage() {
             type="button"
             onClick={async () => {
               setStatus('loading...');
-              const [a, b] = await Promise.all([loadReleaseData(versionA, versionA), loadReleaseData(versionB, versionB)]);
+              // 必須序列載入：兩支 release_*.js 寫同一組 window 全域，
+              // 並行時後執行者會覆蓋前者，結果變成同一版自我比對。
+              const a = await loadReleaseData(versionA, versionA);
+              const b = await loadReleaseData(versionB, versionB);
               setResult(compareItemBase(a.itemBase, b.itemBase));
               setStatus('');
             }}
@@ -1048,19 +1175,33 @@ export function VersionComparisonPage() {
           <div className="stack">
             <Accordion title={`New Item (${result.added.length})`} defaultOpen>
               <DataTable
-                headers={['ID', t('Image'), 'Params']}
+                headers={['ID', t('Name'), t('Image'), t('Inventory Slots'), 'Params']}
                 rows={[...result.added].sort((a, b) => b.b_i - a.b_i)}
-                renderRow={(item) => [item.b_i, itemCell(data, t, item.b_i), <pre className="pre">{JSON.stringify(item.params ?? {}, null, 2)}</pre>]}
+                renderRow={(item) => [
+                  item.b_i,
+                  t(item.name || 'unknown_item'),
+                  itemCell(data, t, item.b_i),
+                  inventorySlotsOf(data, item),
+                  <pre className="pre">{JSON.stringify(item.params ?? {}, null, 2)}</pre>,
+                ]}
               />
             </Accordion>
             <Accordion title={`Remove Item (${result.removed.length})`}>
-              <DataTable headers={['ID', t('Name')]} rows={result.removed} renderRow={(item) => [item.b_i, t(item.name)]} />
+              <DataTable
+                headers={['ID', t('Image')]}
+                rows={result.removed}
+                renderRow={(item) => [item.b_i, itemCell(data, t, item.b_i)]}
+              />
             </Accordion>
             <Accordion title={`Modified Item (${result.modified.length})`}>
               <DataTable
                 headers={['ID', t('Name'), 'Changes']}
                 rows={result.modified}
-                renderRow={(item) => [item.id, t(item.itemB.name), <pre className="pre">{item.changes.join(', ')}</pre>]}
+                renderRow={(item) => [
+                  item.id,
+                  t(item.itemB.name || item.itemA.name || 'N/A'),
+                  <ModifiedDetails changes={item.changes} />,
+                ]}
               />
             </Accordion>
           </div>
