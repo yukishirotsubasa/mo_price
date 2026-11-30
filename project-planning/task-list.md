@@ -6,9 +6,7 @@
 
 ## Suggested Implementation Order
 
-```text
-pages8
-```
+目前沒有未結案任務。
 
 ---
 
@@ -44,7 +42,7 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `pages5` | 完成 | Medium | `pages1` | Wiki Item 欄位改由 item_base_config.json 驅動 |
 | `pages6` | 完成 | Medium | `pages1` | npc / Pet / Monster Worth 補齊缺少欄位 |
 | `pages7` | 完成 | Medium | `pages1` | Enchanting 頁 prod id 欄與方案切換 |
-| `pages8` | 待確認 | Medium | `pages1` | Key Worth 與 Rare Key 期望值彙總表 |
+| `pages8` | 完成 | Medium | `pages1` | Key Worth 與 Rare Key 期望值彙總表 |
 | `pages9` | 完成 | Medium | `pages1` | Skill Quest 10 欄與難度／技能篩選 |
 | `pages10` | 完成 | Low | `pages1` | 說明頁路由與中英文切換 |
 | `pages11` | 完成 | Medium | `pages3` | 版本比較頁 New / Remove 兩區塊欄位與舊版一致 |

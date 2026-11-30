@@ -14,8 +14,8 @@ export function DataTable<T>({ headers, rows, renderRow, emptyText = 'No data' }
       <table>
         <thead>
           <tr>
-            {headers.map((header) => (
-              <th key={header}>{header}</th>
+            {headers.map((header, headerIndex) => (
+              <th key={headerIndex}>{header}</th>
             ))}
           </tr>
         </thead>
