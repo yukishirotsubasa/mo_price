@@ -24,6 +24,7 @@ import { asArray, formatNumber, percent } from '../lib/format';
 import {
   deletePriceRow,
   getItemSellPrice,
+  getMaterialPrice,
   mergePriceRows,
   parseCsv,
   processRawData,
@@ -902,8 +903,33 @@ export function BreedingPage() {
   const [selectedPlans, setSelectedPlans] = useState<Record<string, number>>({});
   const rows = useMemo(() => (data ? breedingRows(data) : []), [data]);
   if (!data) return null;
-  const parentCell = (parent: (typeof rows)[number]['parent1']) =>
-    parent.params?.item_id ? itemCell(data, t, parent.params.item_id) : t(parent.name);
+  // 比照舊版 generateParentInfo：寵物圖片 / 保險成本（便宜時加 ✓）/ 食物與每條消耗量
+  const parentCell = (parent: (typeof rows)[number]['parent1']) => {
+    const itemId = parent.params?.item_id;
+    const insurance = (parent.params?.insurance_cost ?? [0, 0]) as number[];
+    const itemPrice = itemId ? getMaterialPrice(itemId, data.itemBase) : 0;
+    const cheap = insurance[0] < itemPrice * 0.25;
+    const eatInterval = Number(parent.params?.eat_interval) || 1;
+    const eats = Object.entries((parent.params?.eats ?? {}) as Record<string, number>);
+    return (
+      <div className="parent-info">
+        <div className="pet-name">{itemId ? itemCell(data, t, itemId) : t(parent.name || 'Unknown Pet')}</div>
+        <div className="insurance-cost">
+          {cheap ? '✓ ' : ''}
+          {insurance[0]} coins / {insurance[1]} mos
+        </div>
+        {eats.length ? (
+          <div className="food-list">
+            {eats.map(([foodId, value]) => (
+              <span className="food-item" key={foodId}>
+                {itemCell(data, t, Number(foodId))}({(Number(value) * eatInterval).toFixed(2)})
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
   const renderPlans = (row: (typeof rows)[number]) => {
     if (!row.plans.length) return <span className="muted">{t('no available plans')}</span>;
     return (
@@ -950,7 +976,17 @@ export function BreedingPage() {
           parentCell(row.parent1),
           parentCell(row.parent2),
           renderPlans(row),
-          formatNumber(row.cost),
+          // 比照舊版 cost-formula：每項一行（✓ 表示取保險價），最後一行 =總和
+          <div className="cost-formula">
+            {row.costParts.map((part, partIndex) => (
+              <div className="cost-line" key={partIndex}>
+                {part.kind === 'base'
+                  ? `${part.insurance ? '✓ ' : ''}${formatNumber(part.value)}`
+                  : `${formatNumber(part.unitCost)}*${part.quantity}`}
+              </div>
+            ))}
+            <div className="cost-result">={formatNumber(row.cost)}</div>
+          </div>,
           row.oneBar,
           row.full,
           row.comp,
@@ -994,13 +1030,6 @@ export function FirelordSetPage() {
   };
 
   const renderPlanLabel = (plan: FirelordPlan) => {
-    if (plan.kind === 'forge') {
-      return (
-        <span>
-          Formula {plan.formulaId} / {plan.resultItemId ? itemCell(data, t, plan.resultItemId) : ''}
-        </span>
-      );
-    }
     if (!plan.combo) return '';
     return (
       <span>
@@ -1012,20 +1041,51 @@ export function FirelordSetPage() {
 
   const renderPlanOptions = (row: (typeof firelordRows)[number]) => {
     if (!row.plans.length) return <span className="muted">No plans</span>;
+    if (row.kind === 'forge') {
+      // 比照舊版 addForgeFormulaRow：Materials / cost / Result 三欄（沒有 chance），所有公式直接列出，點選切換
+      return (
+        <table className="plan-table">
+          <thead>
+            <tr>
+              <th>{t('Materials')}</th>
+              <th>{t('cost')}</th>
+              <th>{t('Result')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {row.plans.map((plan, planIndex) => (
+              <tr
+                className={`forge-formula-option ${planIndex === row.selectedPlanIndex ? 'is-selected' : ''}`}
+                key={`${row.id}-${plan.formulaId}`}
+                onClick={() => plan.formulaId && setForgeFormula(row.id, plan.formulaId, planIndex)}
+              >
+                <td>
+                  {(plan.materials ?? []).map(([materialId, count], materialIndex) => (
+                    <span key={materialId}>
+                      {materialIndex > 0 ? ' + ' : ''}
+                      {itemCell(data, t, materialId)}*{count}
+                    </span>
+                  ))}
+                </td>
+                <td>{formatNumber(plan.cost, 2)}</td>
+                <td>{plan.resultItemId ? itemCell(data, t, plan.resultItemId) : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
     return (
       <PlanAccordion
         key={row.id}
         plans={row.plans}
         selectedIndex={row.selectedPlanIndex}
         onSelect={(planIndex) => {
-          const plan = row.plans[planIndex];
-          if (plan.kind === 'forge' && plan.formulaId) setForgeFormula(row.id, plan.formulaId, planIndex);
-          else setSelectedPlan(row.id, planIndex);
+          setSelectedPlan(row.id, planIndex);
         }}
         renderPlan={(plan) => (
           <span className="cell-list">
             <span>{renderPlanLabel(plan)}</span>
-            {plan.kind === 'forge' && plan.materials ? <span>{materialList(data, t, plan.materials)}</span> : null}
             <span>
               {percent(plan.chance)} / {formatNumber(plan.cost, 2)}
             </span>

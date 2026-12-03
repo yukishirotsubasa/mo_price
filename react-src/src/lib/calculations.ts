@@ -262,12 +262,18 @@ export interface BreedingPlan {
   totalValue: number;
 }
 
+/** 舊版成本算式的一項：base = 保險價與道具價 25% 取小（insurance 為取到保險價），food = 單價*數量 */
+export type BreedingCostPart =
+  | { kind: 'base'; value: number; insurance: boolean }
+  | { kind: 'food'; unitCost: number; quantity: number };
+
 export interface BreedingRow {
   key: string;
   parent1: PetItem;
   parent2: PetItem;
   level: number;
   cost: number;
+  costParts: BreedingCostPart[];
   exp: number;
   oneBar: string;
   full: string;
@@ -306,7 +312,21 @@ export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem
 function breedingParentBaseCost(parent: PetItem, itemBase: ItemBaseItem[]) {
   const insuranceCost = Number(parent.params?.insurance_cost?.[0]) || 0;
   const itemPrice = parent.params?.item_id ? getMaterialPrice(parent.params.item_id, itemBase) * 0.25 : 0;
-  return Math.min(insuranceCost, itemPrice);
+  return { value: Math.min(insuranceCost, itemPrice), insurance: insuranceCost < itemPrice };
+}
+
+/** 比照舊版成本算式的項目順序：parent1 基本成本、parent1 食物（>0 才列）、parent2 同 */
+function breedingCostParts(parents: PetItem[], itemBase: ItemBaseItem[]) {
+  const parts: BreedingCostPart[] = [];
+  let total = 0;
+  parents.forEach((parent) => {
+    const base = breedingParentBaseCost(parent, itemBase);
+    const food = cheapestBreedingFoodCost(parent, itemBase);
+    parts.push({ kind: 'base', value: base.value, insurance: base.insurance });
+    if (food.totalCost > 0) parts.push({ kind: 'food', unitCost: food.unitCost, quantity: food.quantity });
+    total += base.value + food.totalCost;
+  });
+  return { parts, total };
 }
 
 /** 比照舊版 getMaxAdjustment：各筆 return 的 max_chance - base_chance 最大值，單位為百分點。 */
@@ -358,6 +378,7 @@ export function breedingRows(data: ReleaseData): BreedingRow[] {
       // 比照舊版 generatePlanInfo：依 totalValue 由高到低排序，最佳方案在最上方（同值維持原順序）
       const plans = [...breedingPlans(like, data)].sort((a, b) => b.totalValue - a.totalValue);
       const bestPlanIndex = 0;
+      const { parts: costParts, total: cost } = breedingCostParts([parent1, parent2], data.itemBase);
       const eatInterval1 = Number(parent1.params?.eat_interval) || 0;
       const eatInterval2 = Number(parent2.params?.eat_interval) || 0;
       const happiness1 = Number(parent1.params?.happiness) || 0;
@@ -367,11 +388,8 @@ export function breedingRows(data: ReleaseData): BreedingRow[] {
         parent1,
         parent2,
         level: Math.max(Number(parent1.params?.breeding_level) || 0, Number(parent2.params?.breeding_level) || 0),
-        cost:
-          breedingParentBaseCost(parent1, data.itemBase) +
-          cheapestBreedingFoodCost(parent1, data.itemBase).totalCost +
-          breedingParentBaseCost(parent2, data.itemBase) +
-          cheapestBreedingFoodCost(parent2, data.itemBase).totalCost,
+        cost,
+        costParts,
         exp: Number(like.xp) || 0,
         oneBar: `${eatInterval1} | ${eatInterval2} (min)`,
         full: `${happiness1 - eatInterval1} | ${happiness2 - eatInterval2} (min)`,
