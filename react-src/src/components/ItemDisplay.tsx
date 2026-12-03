@@ -1,8 +1,32 @@
 import type { CSSProperties } from 'react';
 import type { ImageSheetInfo, ItemBaseItem, ReleaseData } from '../types';
 
+// 每個 itemBase 陣列只建一次 b_i → item 索引；原本每格 Array.find 為 O(n)，Item 頁 5612 列會被放大
+const itemIndexCache = new WeakMap<ItemBaseItem[], Map<number, ItemBaseItem>>();
+
 function findItem(itemBase: ItemBaseItem[], itemId: number) {
-  return itemBase.find((item) => item?.b_i === itemId) ?? itemBase[itemId];
+  let index = itemIndexCache.get(itemBase);
+  if (!index) {
+    index = new Map();
+    for (const item of itemBase) {
+      if (item && !index.has(item.b_i)) index.set(item.b_i, item);
+    }
+    itemIndexCache.set(itemBase, index);
+  }
+  return index.get(itemId) ?? itemBase[itemId];
+}
+
+/** 供表格搜尋／排序取用的純文字 */
+export function itemDisplayText(
+  itemId: number,
+  data: Pick<ReleaseData, 'itemBase'>,
+  translate: (key: string) => string,
+  showId = false,
+) {
+  const item = findItem(data.itemBase, itemId);
+  if (!item) return `[${itemId}]`;
+  // 與隱藏的 item-search-text 同源：翻譯名稱 + 原始英文名，兩種語言都搜得到
+  return `${translate(item.name)} ${item.name}${showId ? ` #${itemId}` : ''}`;
 }
 
 function resolveSheet(data: Pick<ReleaseData, 'imageSheet'>, key: string | number | undefined): ImageSheetInfo | null {

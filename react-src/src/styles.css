@@ -51,6 +51,7 @@ button, input, select { font: inherit; }
 .nav-link:hover, .nav-link.active { background: var(--panel-2); border-color: var(--line); }
 .nav-link.active { color: var(--accent); font-weight: 700; }
 .main { min-width: 0; padding: 18px 22px 40px; }
+.main:focus { outline: none; }
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .page-head h1 { margin: 0; font-size: 24px; }
 .page-tools, .control-row, .button-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -84,6 +85,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent)
 /* monster-worth 的 drops 欄：加寬並橫向換行，比照舊版逗號串接的呈現 */
 .nowrap { white-space: nowrap; }
 .drops-cell { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 480px; }
+.drops-cell.wide { min-width: 720px; }
 .cell-list, .stack { display: grid; gap: 8px; }
 .significant { color: var(--danger); font-weight: 700; }
 .accordion-title { width: 100%; display: flex; justify-content: space-between; padding: 10px 12px; background: var(--panel-2); border: 0; color: var(--text); cursor: pointer; font-weight: 750; }
@@ -145,3 +147,28 @@ tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent)
 .forge-formula-option:hover { background: var(--panel-2); }
 .forge-formula-option.is-selected { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-weight: 700; }
 .forge-formula-option.is-selected td:first-child { border-left: 4px solid var(--accent); }
+
+/* DataTable：工具列、排序、欄位開關、凍結首欄、虛擬捲動 */
+.table-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.table-search { flex: 1 1 220px; max-width: 360px; }
+.table-count { font-variant-numeric: tabular-nums; }
+.table-wrap.with-toolbar { max-height: calc(100vh - 200px); }
+.col-menu { position: relative; }
+.col-menu summary { display: inline-flex; align-items: center; list-style: none; }
+.col-menu summary::-webkit-details-marker { display: none; }
+.col-menu-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: grid; gap: 4px; max-height: 320px; min-width: 180px; overflow: auto; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+.col-menu-list label { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.th-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
+.th-sort:hover, .th-sort:focus-visible { color: var(--accent); }
+.sort-mark { font-size: 0.7em; min-width: 1em; }
+th.freeze, td.freeze { position: sticky; left: 0; box-shadow: inset -1px 0 0 var(--line); }
+td.freeze { z-index: 1; background: var(--panel); }
+thead th.freeze { z-index: 3; background: var(--panel-2); }
+tbody tr:hover td.freeze { background: var(--panel-2); }
+table.is-virtual tbody td { height: 44px; padding-top: 0; padding-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; vertical-align: middle; }
+.virtual-spacer td { padding: 0; border: 0; }
+.virtual-spacer:hover { background: transparent; }
+
+/* 不只靠紅色：加符號，色盲／灰階也看得出重點 */
+.significant::before { content: '▲ '; font-size: 0.8em; }
+table.is-virtual thead th { white-space: nowrap; }

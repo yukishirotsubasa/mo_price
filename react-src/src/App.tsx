@@ -1,32 +1,30 @@
-import { useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AppProvider, useAppContext } from './context/AppContext';
 import { useHashRoute } from './hooks/useHashRoute';
-import {
-  BreedingPage,
-  CarpentryCostPage,
-  EnchantPage,
-  ExplanationPage,
-  FirelordSetPage,
-  ForgingCostPage,
-  KeyPage,
-  MarketPricePage,
-  MonsterBookDebuffPage,
-  MonsterBookPage,
-  MonsterWorthPage,
-  MosMarketPage,
-  ObjectBasePage,
-  OpenItemPage,
-  PresentPage,
-  RareKeyPage,
-  RecyclePage,
-  SkillQuestPage,
-  VersionComparisonPage,
-  WikiCarpentryPage,
-  WikiForgePage,
-  WikiItemPage,
-  WikiNpcPage,
-  WikiPetsPage,
-} from './pages/Pages';
+const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
+const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
+const EnchantPage = lazy(() => import('./pages/EnchantPage').then((m) => ({ default: m.EnchantPage })));
+const ExplanationPage = lazy(() => import('./pages/ExplanationPage').then((m) => ({ default: m.ExplanationPage })));
+const FirelordSetPage = lazy(() => import('./pages/FirelordSetPage').then((m) => ({ default: m.FirelordSetPage })));
+const ForgingCostPage = lazy(() => import('./pages/ForgingCostPage').then((m) => ({ default: m.ForgingCostPage })));
+const KeyPage = lazy(() => import('./pages/KeyPage').then((m) => ({ default: m.KeyPage })));
+const MarketPricePage = lazy(() => import('./pages/MarketPricePage').then((m) => ({ default: m.MarketPricePage })));
+const MonsterBookDebuffPage = lazy(() => import('./pages/MonsterBookDebuffPage').then((m) => ({ default: m.MonsterBookDebuffPage })));
+const MonsterBookPage = lazy(() => import('./pages/MonsterBookPage').then((m) => ({ default: m.MonsterBookPage })));
+const MonsterWorthPage = lazy(() => import('./pages/MonsterWorthPage').then((m) => ({ default: m.MonsterWorthPage })));
+const MosMarketPage = lazy(() => import('./pages/MosMarketPage').then((m) => ({ default: m.MosMarketPage })));
+const ObjectBasePage = lazy(() => import('./pages/ObjectBasePage').then((m) => ({ default: m.ObjectBasePage })));
+const OpenItemPage = lazy(() => import('./pages/OpenItemPage').then((m) => ({ default: m.OpenItemPage })));
+const PresentPage = lazy(() => import('./pages/PresentPage').then((m) => ({ default: m.PresentPage })));
+const RareKeyPage = lazy(() => import('./pages/RareKeyPage').then((m) => ({ default: m.RareKeyPage })));
+const RecyclePage = lazy(() => import('./pages/RecyclePage').then((m) => ({ default: m.RecyclePage })));
+const SkillQuestPage = lazy(() => import('./pages/SkillQuestPage').then((m) => ({ default: m.SkillQuestPage })));
+const VersionComparisonPage = lazy(() => import('./pages/VersionComparisonPage').then((m) => ({ default: m.VersionComparisonPage })));
+const WikiCarpentryPage = lazy(() => import('./pages/WikiCarpentryPage').then((m) => ({ default: m.WikiCarpentryPage })));
+const WikiForgePage = lazy(() => import('./pages/WikiForgePage').then((m) => ({ default: m.WikiForgePage })));
+const WikiItemPage = lazy(() => import('./pages/WikiItemPage').then((m) => ({ default: m.WikiItemPage })));
+const WikiNpcPage = lazy(() => import('./pages/WikiNpcPage').then((m) => ({ default: m.WikiNpcPage })));
+const WikiPetsPage = lazy(() => import('./pages/WikiPetsPage').then((m) => ({ default: m.WikiPetsPage })));
 
 interface RouteItem {
   path: string;
@@ -139,16 +137,31 @@ function Sidebar({ route }: { route: string }) {
 
 function AppContent() {
   const route = useHashRoute(rootRoute.path);
-  const { loading, error } = useAppContext();
+  const { loading, error, t } = useAppContext();
   const current = allRoutes.find((item) => item.path === route) ?? rootRoute;
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRoute = useRef(true);
+  const title = `${t(current.label)} - MO Price`;
+
+  // 換頁時更新分頁標題；首次載入不搶焦點，之後換頁把焦點移到內容區，鍵盤／螢幕閱讀器使用者才知道頁面已切換
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+  useEffect(() => {
+    if (firstRoute.current) {
+      firstRoute.current = false;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
+  }, [current.path]);
 
   return (
     <div className="app-shell">
       <Sidebar route={current.path} />
-      <main className="main">
+      <main className="main" ref={mainRef} tabIndex={-1}>
         {loading ? <div className="notice">Loading release data...</div> : null}
         {error ? <div className="notice">Error: {error}</div> : null}
-        {!loading && !error ? current.element : null}
+        {!loading && !error ? <Suspense fallback={<div className="notice">Loading...</div>}>{current.element}</Suspense> : null}
       </main>
     </div>
   );
