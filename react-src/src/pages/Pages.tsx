@@ -679,7 +679,7 @@ export function MonsterWorthPage() {
         ]}
         rows={rows}
         renderRow={(row) => [
-          t(row.monster.name),
+          <span className="nowrap">{t(row.monster.name)}</span>,
           row.monster.temp?.health ?? '',
           row.monster.temp?.total_accuracy ?? '',
           row.monster.temp?.total_strength ?? '',
@@ -689,7 +689,7 @@ export function MonsterWorthPage() {
           row.monster.temp?.melee_block || '',
           row.monster.temp?.magic_block || '',
           row.monster.temp?.archery_block || '',
-          <div className="cell-list">
+          <div className="drops-cell">
             {row.drops.map((drop) => (
               <span key={drop.itemId} className={drop.worth > row.worth * 0.1 ? 'significant' : ''}>
                 {itemCell(data, t, drop.itemId)} ({percent(drop.actualChance, 3)})

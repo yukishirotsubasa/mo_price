@@ -54,7 +54,7 @@ export function ItemDisplay({
   showId?: boolean;
 }) {
   const item = findItem(data.itemBase, itemId);
-  if (!item) return <span className="muted">[{itemId}]</span>;
+  if (!item) return <span className="item-fallback" title={translate('unknown_item')}>[{itemId}]</span>;
   const name = translate(item.name);
   let style: CSSProperties | null = null;
   const sheet = resolveSheet(data, item.img?.sheet);
@@ -71,13 +71,21 @@ export function ItemDisplay({
     style = arrowStyle(itemId, data);
   }
 
-  return (
-    <span className="item-chip" title={`${name} (${item.name})`}>
-      {style ? <span className="item-image" style={style} /> : null}
-      <span className="item-name">
+  // 與舊版一致：有圖時只顯示圖片，名稱走原生 title tooltip；
+  // 名稱文字以視覺隱藏的 item-search-text 保留（供瀏覽器 Ctrl+F 搜尋）。
+  // 無圖時退回顯示名稱的 fallback 小標籤。
+  if (!style) {
+    return (
+      <span className="item-fallback" title={name}>
         {name}
         {showId ? ` #${itemId}` : ''}
       </span>
+    );
+  }
+  return (
+    <span className="item-container">
+      <span className="item-image" title={name} data-item-id={itemId} style={style} />
+      <span className="item-search-text">{`${name} ${item.name}${showId ? ` #${itemId}` : ''}`}</span>
     </span>
   );
 }

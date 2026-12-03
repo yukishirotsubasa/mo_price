@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AppProvider, useAppContext } from './context/AppContext';
 import { useHashRoute } from './hooks/useHashRoute';
 import {
@@ -70,27 +71,40 @@ function Sidebar({ route }: { route: string }) {
   const { t, languages, language, setLanguage, theme, setTheme, data } = useAppContext();
   // 清單還沒回來時先放目前語言一項，避免下拉在載入期間顯示空值
   const languageOptions = languages.length > 0 ? languages : [{ code: language, name: language }];
-  const renderGroup = (title: string, routes: RouteItem[]) => (
-    <div className="route-group">
-      <p className="route-group-title">{t(title)}</p>
-      <div className="nav-list">
-        {routes.map((item) => (
-          <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
-            {t(item.label)}
-          </a>
-        ))}
+  // 與舊版一致：群組預設摺疊，點標題展開／收合。
+  // 例外：直接以網址進入群組內頁面時，該群組初始為展開，避免目前頁面藏在摺疊選單裡。
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
+    price: priceRoutes.some((item) => item.path === route),
+    wiki: wikiRoutes.some((item) => item.path === route),
+  }));
+  const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  const renderGroup = (id: string, title: string, routes: RouteItem[]) => {
+    const open = !!openGroups[id];
+    return (
+      <div className="route-group">
+        <button
+          className={`route-group-toggle ${open ? 'open' : ''}`}
+          type="button"
+          aria-expanded={open}
+          onClick={() => toggleGroup(id)}
+        >
+          {t(title)}
+        </button>
+        {open ? (
+          <div className="nav-list">
+            {routes.map((item) => (
+              <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
+                {t(item.label)}
+              </a>
+            ))}
+          </div>
+        ) : null}
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <aside className="sidebar">
-      <div className="brand">
-        <div>
-          <div className="brand-title">MO Price</div>
-          <div className="brand-subtitle">React static</div>
-        </div>
-      </div>
       <div className="top-actions">
         <select className="select" value={language} onChange={(event) => setLanguage(event.target.value)}>
           {languageOptions.map((option) => (
@@ -99,19 +113,23 @@ function Sidebar({ route }: { route: string }) {
             </option>
           ))}
         </select>
-        <button className="button" type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-          {theme === 'dark' ? 'Light' : 'Dark'}
+        {/* 與舊版一致：亮色顯示月亮、暗色顯示太陽，表示點擊後會切到的主題 */}
+        <button
+          className="theme-toggle"
+          type="button"
+          aria-label="Toggle theme"
+          title="Switch between light and dark theme"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >
+          {theme === 'dark' ? '☀️' : '🌙'}
         </button>
       </div>
       <a className={`nav-link ${route === rootRoute.path ? 'active' : ''}`} href={`#/${rootRoute.path}`}>
         {t(rootRoute.label)}
       </a>
-      {renderGroup('Price Calculator', priceRoutes)}
-      {renderGroup('Wiki', wikiRoutes)}
-      <div className="route-group">
-        <p className="route-group-title">Legacy</p>
-        <a className="nav-link" href="../index.html">Legacy Version</a>
-      </div>
+      {renderGroup('price', 'Price Calculator', priceRoutes)}
+      {renderGroup('wiki', 'Wiki', wikiRoutes)}
+      <a className="nav-link old-site-link" href="../index.html">old website</a>
       <div className="route-group meta">
         <div>{data?.versionLabel ?? ''}</div>
       </div>

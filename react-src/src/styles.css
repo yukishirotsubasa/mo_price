@@ -33,16 +33,20 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); }
 button, input, select { font: inherit; }
-.app-shell { min-height: 100vh; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 16px; background: var(--panel); border-right: 1px solid var(--line); }
-.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.brand-title { font-size: 18px; font-weight: 750; }
-.brand-subtitle, .meta, .muted { color: var(--muted); }
-.brand-subtitle { margin-top: 3px; font-size: 12px; }
-.top-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.meta, .muted { color: var(--muted); }
+.top-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.top-actions .select { flex: 1; min-width: 0; }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 36px; height: 36px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); transition: all 0.3s ease; }
+.theme-toggle:hover { border-color: var(--accent); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); transform: translateY(-1px); }
+.old-site-link { margin-top: 14px; }
 .route-group { margin-top: 14px; }
-.route-group-title { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
-.nav-list { display: grid; gap: 5px; }
+.route-group-toggle { position: relative; display: block; width: 100%; padding: 8px 30px 8px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-weight: 700; }
+.route-group-toggle:hover { background: var(--panel-2); border-color: var(--line); }
+.route-group-toggle::after { content: '▼'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.7em; transition: transform 0.3s ease; }
+.route-group-toggle.open::after { transform: translateY(-50%) rotate(180deg); }
+.nav-list { display: grid; gap: 5px; margin: 5px 0 0 12px; }
 .nav-link { display: block; padding: 8px 10px; border: 1px solid transparent; border-radius: 6px; color: var(--text); text-decoration: none; }
 .nav-link:hover, .nav-link.active { background: var(--panel-2); border-color: var(--line); }
 .nav-link.active { color: var(--accent); font-weight: 700; }
@@ -68,9 +72,17 @@ th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); border-right: 1
 th:last-child, td:last-child { border-right: 0; }
 thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); font-weight: 750; }
 tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent); }
-.item-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.item-image { flex: 0 0 auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; background-repeat: no-repeat; }
-.item-name { white-space: nowrap; }
+/* 物品圖片：對齊舊版 components.css（圖片 + 原生 title tooltip，名稱僅供搜尋） */
+.item-container { display: inline-block; position: relative; vertical-align: middle; }
+.item-image { display: inline-block; vertical-align: middle; margin: 1px; border: 1px solid #ddd; background-repeat: no-repeat; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.item-image:hover { border-color: #007bff; box-shadow: 0 0 3px rgba(0, 123, 255, 0.5); }
+.item-search-text { position: absolute; left: 1px; top: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.item-fallback { display: inline-block; padding: 2px 4px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 2px; font-size: 11px; color: #6c757d; vertical-align: middle; cursor: help; }
+.item-fallback:hover { background: #e9ecef; border-color: #adb5bd; }
+[data-theme="dark"] .item-fallback { background: var(--panel-2); border-color: var(--line); color: var(--muted); }
+/* monster-worth 的 drops 欄：加寬並橫向換行，比照舊版逗號串接的呈現 */
+.nowrap { white-space: nowrap; }
+.drops-cell { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 480px; }
 .cell-list, .stack { display: grid; gap: 8px; }
 .significant { color: var(--danger); font-weight: 700; }
 .accordion-title { width: 100%; display: flex; justify-content: space-between; padding: 10px 12px; background: var(--panel-2); border: 0; color: var(--text); cursor: pointer; font-weight: 750; }
