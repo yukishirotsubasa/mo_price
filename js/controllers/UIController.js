@@ -18,8 +18,9 @@ export class UIController {
         const selectors = {
             // 主選單元素
             newToggle: '.sidebar-menu .has-submenu:nth-child(1) > .submenu-toggle',
-            priceToggle: '.sidebar-menu .has-submenu:nth-child(2) > .submenu-toggle',
-            wikiToggle: '.sidebar-menu .has-submenu:nth-child(3) > .submenu-toggle',
+            // 用 id 而非 :nth-child：側欄最上方放了新版入口之後，位置會跑掉
+            priceToggle: '#price-group-toggle',
+            wikiToggle: '#wiki-group-toggle',
             
             // Tab按鈕元素
             explanationTabButton: '.tab-button[data-tab="explanation-page"]',
