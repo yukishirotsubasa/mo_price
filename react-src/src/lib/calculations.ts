@@ -355,11 +355,9 @@ export function breedingRows(data: ReleaseData): BreedingRow[] {
     likes.forEach((like) => {
       const parent2 = data.pets[like.pet_id];
       if (!parent2 || completedCache.has(Number(like.pet_id))) return;
-      const plans = breedingPlans(like, data);
-      let bestPlanIndex = 0;
-      plans.forEach((plan, index) => {
-        if (plan.totalValue > plans[bestPlanIndex].totalValue) bestPlanIndex = index;
-      });
+      // 比照舊版 generatePlanInfo：依 totalValue 由高到低排序，最佳方案在最上方（同值維持原順序）
+      const plans = [...breedingPlans(like, data)].sort((a, b) => b.totalValue - a.totalValue);
+      const bestPlanIndex = 0;
       const eatInterval1 = Number(parent1.params?.eat_interval) || 0;
       const eatInterval2 = Number(parent2.params?.eat_interval) || 0;
       const happiness1 = Number(parent1.params?.happiness) || 0;

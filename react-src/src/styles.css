@@ -113,3 +113,15 @@ tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent)
 
 /* 合計／平均：舊版放在表格最後一列靠右，新版移到表格下方，同樣靠右對齊 */
 .table-total { padding: 8px 14px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 方案欄手風琴（enchanting-cost / firelord-set / breeding）：預設摺疊，外層只顯示選中方案 */
+.plan-accordion { display: grid; gap: 6px; min-width: 240px; }
+.plan-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.plan-summary.expandable { cursor: pointer; }
+.plan-summary.expandable:hover { background: var(--panel-2); border-color: var(--accent); }
+.plan-content { min-width: 0; }
+.plan-arrow { flex: 0 0 auto; color: var(--muted); font-size: 0.7em; }
+.plan-options { display: grid; gap: 5px; }
+.plan-option { display: block; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); text-align: left; cursor: pointer; }
+.plan-option:hover { background: var(--panel-2); }
+.plan-option.is-selected { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-weight: 700; }

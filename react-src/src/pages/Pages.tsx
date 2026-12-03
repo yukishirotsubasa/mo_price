@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DataTable } from '../components/DataTable';
 import { ItemDisplay } from '../components/ItemDisplay';
 import { Accordion } from '../components/Accordion';
+import { PlanAccordion } from '../components/PlanAccordion';
 import { Modal } from '../components/Modal';
 import { useAppContext } from '../context/AppContext';
 import {
@@ -590,7 +591,6 @@ export function EnchantPage() {
         rows={enchantRows(data)}
         renderRow={(row) => {
           const selectedIndex = row.plans[selectedPlans[row.itemId] ?? 0] ? selectedPlans[row.itemId] ?? 0 : 0;
-          const selected = row.plans[selectedIndex];
           const planLabel = (plan: (typeof row.plans)[number]) => (
             <span>
               {itemCell(data, t, plan.combo[0])}
@@ -608,28 +608,17 @@ export function EnchantPage() {
             row.level,
             percent(row.bonus),
             formatNumber(row.price),
-            <div className="cell-list">
-              <span>
-                {planLabel(selected)} / {percent(selected.chance)} / {formatNumber(selected.expectedCost, 2)}
-              </span>
-              <div className="cell-list">
-                {row.plans.map((plan, planIndex) => (
-                  <button
-                    className={`button ${planIndex === selectedIndex ? 'selected' : ''}`}
-                    key={`${row.itemId}-${planIndex}`}
-                    type="button"
-                    onClick={() => setSelectedPlans((current) => ({ ...current, [row.itemId]: planIndex }))}
-                  >
-                    <span className="cell-list">
-                      {planLabel(plan)}
-                      <span>
-                        {percent(plan.chance)} / {formatNumber(plan.expectedCost, 2)}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>,
+            <PlanAccordion
+              key={row.itemId}
+              plans={row.plans}
+              selectedIndex={selectedIndex}
+              onSelect={(planIndex) => setSelectedPlans((current) => ({ ...current, [row.itemId]: planIndex }))}
+              renderPlan={(plan) => (
+                <span>
+                  {planLabel(plan)} / {percent(plan.chance)} / {formatNumber(plan.expectedCost, 2)}
+                </span>
+              )}
+            />,
             formatNumber(row.productPrice),
             itemCell(data, t, row.productId),
             row.productId,
@@ -917,32 +906,28 @@ export function BreedingPage() {
     parent.params?.item_id ? itemCell(data, t, parent.params.item_id) : t(parent.name);
   const renderPlans = (row: (typeof rows)[number]) => {
     if (!row.plans.length) return <span className="muted">{t('no available plans')}</span>;
-    const selectedIndex = selectedPlans[row.key] ?? row.bestPlanIndex;
     return (
-      <div className="cell-list">
-        {row.plans.map((plan, planIndex) => (
-          <button
-            className={`button ${planIndex === selectedIndex ? 'selected' : ''}`}
-            key={`${row.key}-${plan.adjustment}`}
-            type="button"
-            onClick={() => setSelectedPlans((current) => ({ ...current, [row.key]: planIndex }))}
-          >
-            <span className="cell-list">
-              <span>+{plan.adjustment}</span>
-              {plan.returns.map((ret, returnIndex) => {
-                const pet = data.pets[ret.petId];
-                return (
-                  <span key={`${row.key}-${plan.adjustment}-${ret.petId}-${returnIndex}`}>
-                    {pet?.params?.item_id ? itemCell(data, t, pet.params.item_id) : `Pet ${ret.petId}`}{' '}
-                    {percent(ret.actualChance)} / {formatNumber(ret.expectedValue, 2)}
-                  </span>
-                );
-              })}
-              <span>= {formatNumber(plan.totalValue, 2)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      <PlanAccordion
+        key={row.key}
+        plans={row.plans}
+        selectedIndex={selectedPlans[row.key] ?? row.bestPlanIndex}
+        onSelect={(planIndex) => setSelectedPlans((current) => ({ ...current, [row.key]: planIndex }))}
+        renderPlan={(plan) => (
+          <span className="cell-list">
+            <span>+{plan.adjustment}</span>
+            {plan.returns.map((ret, returnIndex) => {
+              const pet = data.pets[ret.petId];
+              return (
+                <span key={`${row.key}-${plan.adjustment}-${ret.petId}-${returnIndex}`}>
+                  {pet?.params?.item_id ? itemCell(data, t, pet.params.item_id) : `Pet ${ret.petId}`}{' '}
+                  {percent(ret.actualChance)} / {formatNumber(ret.expectedValue, 2)}
+                </span>
+              );
+            })}
+            <span>= {formatNumber(plan.totalValue, 2)}</span>
+          </span>
+        )}
+      />
     );
   };
   return (
@@ -1028,30 +1013,25 @@ export function FirelordSetPage() {
   const renderPlanOptions = (row: (typeof firelordRows)[number]) => {
     if (!row.plans.length) return <span className="muted">No plans</span>;
     return (
-      <div className="cell-list">
-        {row.plans.map((plan, planIndex) => {
-          const selectedPlan = planIndex === row.selectedPlanIndex;
-          return (
-            <button
-              className={`button ${selectedPlan ? 'selected' : ''}`}
-              key={`${row.id}-${plan.kind}-${planIndex}`}
-              type="button"
-              onClick={() => {
-                if (plan.kind === 'forge' && plan.formulaId) setForgeFormula(row.id, plan.formulaId, planIndex);
-                else setSelectedPlan(row.id, planIndex);
-              }}
-            >
-              <span className="cell-list">
-                <span>{renderPlanLabel(plan)}</span>
-                {plan.kind === 'forge' && plan.materials ? <span>{materialList(data, t, plan.materials)}</span> : null}
-                <span>
-                  {percent(plan.chance)} / {formatNumber(plan.cost, 2)}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <PlanAccordion
+        key={row.id}
+        plans={row.plans}
+        selectedIndex={row.selectedPlanIndex}
+        onSelect={(planIndex) => {
+          const plan = row.plans[planIndex];
+          if (plan.kind === 'forge' && plan.formulaId) setForgeFormula(row.id, plan.formulaId, planIndex);
+          else setSelectedPlan(row.id, planIndex);
+        }}
+        renderPlan={(plan) => (
+          <span className="cell-list">
+            <span>{renderPlanLabel(plan)}</span>
+            {plan.kind === 'forge' && plan.materials ? <span>{materialList(data, t, plan.materials)}</span> : null}
+            <span>
+              {percent(plan.chance)} / {formatNumber(plan.cost, 2)}
+            </span>
+          </span>
+        )}
+      />
     );
   };
 
