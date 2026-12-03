@@ -175,7 +175,7 @@ export function WikiForgePage() {
   return (
     <Page title={t('forging')}>
       <DataTable
-        headers={['ID', t('Image'), t('level'), 'Pattern', t('Chance'), 'Hidden', 'Only Smelt', 'Recycle Chance']}
+        headers={[t('Id'), t('Image'), t('level'), t('pattern'), t('Chance'), t('hidden'), t('only smelt'), t('recycle chance')]}
         rows={rows}
         renderRow={([id, formula]) => [
           id,
@@ -199,7 +199,7 @@ export function WikiCarpentryPage() {
   return (
     <Page title={t('carpentry')}>
       <DataTable
-        headers={[t('Image'), 'Pattern', 'Craftable', t('level')]}
+        headers={[t('Item'), t('pattern'), t('craftable'), t('level')]}
         rows={rows}
         renderRow={(row) => [
           itemCell(data, t, row.item_id),
@@ -219,17 +219,17 @@ export function WikiNpcPage() {
     <Page title={t('npc')}>
       <DataTable
         headers={[
-          'ID',
+          t('Id'),
           t('Name'),
-          'Health',
-          'Accuracy',
-          'Strength',
-          'Defense',
-          'Magic',
-          'Melee Block',
-          'Magic Block',
-          'Archery Block',
-          'Drops',
+          t('health'),
+          t('accuracy'),
+          t('strength'),
+          t('defense'),
+          t('magic'),
+          t('Melee Block'),
+          t('Magic Block'),
+          t('Archery Block'),
+          t('drops'),
         ]}
         rows={data.npcBase}
         renderRow={(npc) => [
@@ -264,17 +264,17 @@ export function WikiPetsPage() {
     <Page title={t('Pet')}>
       <DataTable
         headers={[
-          'ID',
+          t('Id'),
           t('Image'),
-          'Inventory',
-          'Breeding',
-          'Total Eat',
-          'Eats',
-          'Insurance',
-          'item id',
+          t('Inventory Slots'),
+          t('breeding level'),
+          t('total eat'),
+          t('Eats'),
+          t('Pet insurance'),
+          t('item id'),
           t('level'),
-          'Likes',
-          'XP',
+          t('likes'),
+          t('Experience'),
         ]}
         rows={data.pets}
         renderRow={(pet) => [
@@ -391,9 +391,9 @@ export function ObjectBasePage() {
   return (
     <Page title={t('objects')}>
       <DataTable
-        headers={['ID', t('Name'), 'Params']}
+        headers={[t('id'), t('name')]}
         rows={data.objectBase.filter(Boolean)}
-        renderRow={(object) => [object.b_i as ReactNode, t(String(object.name ?? '')), <pre className="pre">{JSON.stringify(object.params ?? {}, null, 2)}</pre>]}
+        renderRow={(object) => [object.b_i as ReactNode, t(String(object.name ?? ''))]}
       />
     </Page>
   );
@@ -409,7 +409,7 @@ export function MonsterBookPage() {
   return (
     <Page title="MonsterBook">
       <DataTable
-        headers={[t('Name'), 'Kills', t('Item'), 'Count', t('drops')]}
+        headers={[t('Name'), t('Kill counts'), t('Item'), t('Count'), t('drops')]}
         rows={rows}
         renderRow={(row) => {
           const npc = data.npcBase.find((entry) => String(entry.b_i) === row.npcId);
@@ -448,7 +448,7 @@ export function MonsterBookDebuffPage() {
             return (
               <Accordion key={debuffType} title={t(debuffType)}>
                 <DataTable
-                  headers={[t('Item'), 'Min', 'Max']}
+                  headers={[t('Item'), t('Min Value'), t('Max Value')]}
                   rows={rows}
                   renderRow={(row) => [itemCell(data, t, row.itemId), String(row.min ?? ''), String(row.max ?? '')]}
                 />
@@ -466,7 +466,7 @@ export function MonsterBookDebuffPage() {
  * zh-tw / zh 走中文版，其餘語言走英文版。
  */
 export function ExplanationPage() {
-  const { language } = useAppContext();
+  const { language, t } = useAppContext();
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const file = language === 'zh-tw' || language === 'zh' ? 'explanation.html' : 'explanation_en.html';
@@ -496,7 +496,7 @@ export function ExplanationPage() {
   }, [file]);
 
   return (
-    <Page title="說明">
+    <Page title={t('explanation')}>
       {error ? (
         <div className="notice">{`載入說明頁面 views/${file} 失敗：${error}`}</div>
       ) : html === null ? (
@@ -514,7 +514,7 @@ export function ForgingCostPage() {
   return (
     <Page title="Forging Cost">
       <DataTable
-        headers={['ID', t('Image'), t('level'), 'Materials', 'Material Price', t('Chance'), t('cost'), 'Sell Price']}
+        headers={[t('Id'), t('Image'), t('level'), t('pattern'), t('material price'), t('Chance'), t('cost'), t('sell price')]}
         rows={forgeCostRows(data)}
         renderRow={(row) => [
           row.id,
@@ -537,7 +537,7 @@ export function CarpentryCostPage() {
   return (
     <Page title="Carpentry Cost">
       <DataTable
-        headers={[t('Image'), t('level'), 'Materials', t('cost'), 'Sell Price']}
+        headers={[t('Image'), t('level'), t('pattern'), t('cost'), t('sell price')]}
         rows={carpentryCostRows(data)}
         renderRow={(row) => [itemCell(data, t, row.itemId), row.level, materialList(data, t, row.materials), formatNumber(row.cost), formatNumber(row.sellPrice)]}
       />
@@ -551,7 +551,7 @@ export function RecyclePage() {
   return (
     <Page title={t('Recycle')}>
       <DataTable
-        headers={['ID', t('Image'), t('level'), 'Materials', t('Chance'), t('price'), t('worth')]}
+        headers={[t('Id'), t('Image'), t('level'), t('pattern'), t('Chance'), t('price'), t('worth')]}
         rows={recycleRows(data, sharedLists.recycle.exceptionFormulaIds)}
         renderRow={(row) => [
           row.id,
@@ -577,15 +577,15 @@ export function EnchantPage() {
     <Page title={t('Enchanting')}>
       <DataTable
         headers={[
-          'ID',
+          t('Id'),
           t('Image'),
           t('level'),
-          'Bonus',
+          t('Bonuses'),
           t('price'),
           t('plan'),
-          'Product',
-          'Product Price',
-          'prod id',
+          t('prod price'),
+          t('prod'),
+          t('prod id'),
         ]}
         rows={enchantRows(data)}
         renderRow={(row) => {
@@ -630,8 +630,8 @@ export function EnchantPage() {
                 ))}
               </div>
             </div>,
-            itemCell(data, t, row.productId),
             formatNumber(row.productPrice),
+            itemCell(data, t, row.productId),
             row.productId,
           ];
         }}
@@ -657,7 +657,7 @@ export function MonsterWorthPage() {
                 checked={filters[key]}
                 onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))}
               />{' '}
-              hide {key}
+              {t('hide')} {key.charAt(0).toUpperCase() + key.slice(1)}
             </label>
           ))}
         </>
@@ -666,14 +666,14 @@ export function MonsterWorthPage() {
       <DataTable
         headers={[
           t('Name'),
-          'Health',
-          'Accuracy',
-          'Strength',
-          'Defense',
+          t('health'),
+          t('accuracy'),
+          t('strength'),
+          t('defense'),
           t('magic'),
-          'Melee Block',
-          'Magic Block',
-          'Archery Block',
+          t('Melee Block'),
+          t('Magic Block'),
+          t('Archery Block'),
           t('drops'),
           t('worth'),
         ]}
@@ -728,11 +728,11 @@ export function OpenItemPage() {
           ))}
         </div>
         <DataTable
-          headers={[t('Image'), 'Base Chance', 'Real Chance', t('price')]}
+          headers={[t('Image'), t('base chance'), t('real chance'), t('price')]}
           rows={rows}
           renderRow={(row) => [itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
         />
-        <div className="notice">total: {formatNumber(total, 2)}</div>
+        <div className="table-total">total: {formatNumber(total, 2)}</div>
       </div>
     </Page>
   );
@@ -790,7 +790,7 @@ export function KeyPage() {
         </div>
         {keyWorthSummary(summaryColumns)}
         <DataTable
-          headers={['HP', t('Image'), 'Base Chance', 'Real Chance', t('price')]}
+          headers={[t('HP'), t('Image'), t('base chance'), t('real chance'), t('price')]}
           rows={rows}
           renderRow={(row) => [row.level, itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
         />
@@ -835,7 +835,7 @@ export function RareKeyPage() {
         </div>
         {keyWorthSummary(keyWorthSummaryColumns(data, returns))}
         <DataTable
-          headers={['HP', t('Image'), 'Base Chance', 'Real Chance', t('price')]}
+          headers={[t('HP'), t('Image'), t('base chance'), t('real chance'), t('price')]}
           rows={rows}
           renderRow={(row) => [row.level, itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
         />
@@ -867,11 +867,11 @@ export function PresentPage() {
           ))}
         </div>
         <DataTable
-          headers={[t('Name'), 'Wiki Price', t('price')]}
+          headers={[t('Name'), t('Value'), t('price')]}
           rows={rows}
           renderRow={(item) => [itemCell(data, t, item.b_i), formatNumber(item.params?.price), formatNumber(getItemSellPrice(item.b_i, data))]}
         />
-        <div className="notice">avg: {formatNumber(avg, 2)}</div>
+        <div className="table-total">avg: {formatNumber(avg, 2)}</div>
       </div>
     </Page>
   );
@@ -884,7 +884,7 @@ export function MosMarketPage() {
   return (
     <Page title="MOS Market">
       <DataTable
-        headers={[t('Name'), t('Item'), 'MOS', t('price'), t('worth')]}
+        headers={[t('Name'), t('Item'), t('mos'), t('price'), t('worth')]}
         rows={rows}
         renderRow={(pack) => {
           const total = asArray<any>(pack.items).reduce((sum, item) => sum + getItemSellPrice(item.id, data) * Number(item.count ?? 1), 0);
@@ -950,8 +950,8 @@ export function BreedingPage() {
       <DataTable
         headers={[
           t('level'),
-          'Parent 1',
-          'Parent 2',
+          `${t('Parent')}1`,
+          `${t('Parent')}2`,
           t('plan'),
           t('cost'),
           t('one bar'),
@@ -1071,7 +1071,7 @@ export function FirelordSetPage() {
           ))}
         </div>
         <DataTable
-          headers={['Market', t('Image'), t('level'), 'Bonus', t('price'), 'Plan', 'Product Price', 'Product', 'Product ID']}
+          headers={[t('market price'), t('Image'), t('level'), t('Bonuses'), t('price'), t('plan'), t('prod price'), t('prod'), t('prod id')]}
           rows={firelordRows}
           renderRow={(row) => {
             return [
@@ -1205,7 +1205,7 @@ export function MarketPricePage() {
                 }
               }}
             >
-              Load Sheet
+              {t('load data')}
             </button>
             <button
               className="button"
@@ -1219,10 +1219,10 @@ export function MarketPricePage() {
                 URL.revokeObjectURL(anchor.href);
               }}
             >
-              Export CSV
+              {t('export as csv')}
             </button>
             <label className="button">
-              Import CSV
+              {t('import csv')}
               <input
                 type="file"
                 accept=".csv"
@@ -1238,11 +1238,11 @@ export function MarketPricePage() {
           </div>
           {status ? <div className="muted">{status}</div> : null}
           <div className="control-row">
-            <input className="input" value={search} placeholder="item / monster id or name" onChange={(event) => setSearch(event.target.value)} />
+            <input className="input" value={search} placeholder={t('enter id or name')} onChange={(event) => setSearch(event.target.value)} />
           </div>
           {editorIds.length ? (
             <DataTable
-              headers={['ID', t('Image'), 'Market Buy', 'Market Sell', 'Custom', '']}
+              headers={[t('Id'), t('Image'), t('market buy'), t('market sell'), t('custom price'), '']}
               rows={editorIds}
               renderRow={(itemId) => {
                 const row = priceRows.find((entry) => entry[0] === itemId) ?? [itemId, 0, 0, 0];
@@ -1253,7 +1253,7 @@ export function MarketPricePage() {
                   <input className="input" type="number" value={row[2]} onChange={(event) => editRow(itemId, 2, Number(event.target.value))} />,
                   <input className="input" type="number" value={row[3]} onChange={(event) => editRow(itemId, 3, Number(event.target.value))} />,
                   <button className="button danger" type="button" onClick={() => setPriceRows(deletePriceRow(priceRows, itemId))}>
-                    Delete
+                    {t('Delete')}
                   </button>,
                 ];
               }}
@@ -1261,7 +1261,7 @@ export function MarketPricePage() {
           ) : null}
         </div>
         <DataTable
-          headers={['ID', t('Image'), 'Wiki', 'Market Buy', 'Market Sell', 'Custom']}
+          headers={[t('Id'), t('Image'), t('Value'), t('market buy'), t('market sell'), t('custom price')]}
           rows={priceRows}
           renderRow={(row) => {
             const item = data.itemBase.find((entry) => entry.b_i === row[0]);
@@ -1271,19 +1271,21 @@ export function MarketPricePage() {
       </div>
       {conflictRows ? (
         <Modal
-          title="資料衝突"
+          title={t('data conflict')}
           actions={
             <>
               <button className="button primary" type="button" onClick={() => { applyRows(conflictRows, true); setConflictRows(null); }}>
-                全部套用新的
+                {t('apply all new')}
               </button>
               <button className="button" type="button" onClick={() => { applyRows(conflictRows, false); setConflictRows(null); }}>
-                全部保留舊的
+                {t('keep all old')}
               </button>
             </>
           }
         >
-          <p>偵測到匯入資料 {conflictRows.length} 筆，請選擇合併策略。</p>
+          <p>
+            {t('conflict_detected_message')} ({conflictRows.length})
+          </p>
         </Modal>
       ) : null}
     </Page>
@@ -1308,27 +1310,30 @@ type ItemChanges = {
 };
 
 function ModifiedDetails({ changes }: { changes: ItemChanges }) {
+  const { t } = useAppContext();
   return (
     <div className="modified-details">
       {changes.name ? (
         <div>
-          <strong>Name:</strong> <span className="old-value">{changes.name.old || 'N/A'}</span>
+          <strong>{t('Name')}:</strong> <span className="old-value">{changes.name.old || 'N/A'}</span>
           {' → '}
           <span className="new-value">{changes.name.new || 'N/A'}</span>
         </div>
       ) : null}
       {changes.params ? (
         <>
-          <div><strong>Params:</strong></div>
+          <div>
+            <strong>{t('Params')}:</strong>
+          </div>
           <div className="params-comparison">
             <div className="old-params">
-              <strong>version old:</strong>
+              <strong>{`${t('version')} old`}:</strong>
               <pre className="pre">
                 {changes.params.old ? JSON.stringify(changes.params.old, null, 2) : 'N/A'}
               </pre>
             </div>
             <div className="new-params">
-              <strong>version new:</strong>
+              <strong>{`${t('version')} new`}:</strong>
               <pre className="pre">
                 {changes.params.new ? JSON.stringify(changes.params.new, null, 2) : 'N/A'}
               </pre>
@@ -1404,15 +1409,15 @@ export function VersionComparisonPage() {
               setStatus('');
             }}
           >
-            Compare
+            {t('compare')}
           </button>
           {status ? <span className="muted">{status}</span> : null}
         </div>
         {result ? (
           <div className="stack">
-            <Accordion title={`New Item (${result.added.length})`} defaultOpen>
+            <Accordion title={`${t('New')} ${t('Item')} (${result.added.length})`} defaultOpen>
               <DataTable
-                headers={['ID', t('Name'), t('Image'), t('Inventory Slots'), 'Params']}
+                headers={[t('Id'), t('Name'), t('Image'), t('Inventory Slots'), t('Params')]}
                 rows={[...result.added].sort((a, b) => b.b_i - a.b_i)}
                 renderRow={(item) => [
                   item.b_i,
@@ -1423,16 +1428,16 @@ export function VersionComparisonPage() {
                 ]}
               />
             </Accordion>
-            <Accordion title={`Remove Item (${result.removed.length})`}>
+            <Accordion title={`${t('Remove')} ${t('Item')} (${result.removed.length})`}>
               <DataTable
-                headers={['ID', t('Image')]}
+                headers={[t('Id'), t('Image')]}
                 rows={result.removed}
                 renderRow={(item) => [item.b_i, itemCell(data, t, item.b_i)]}
               />
             </Accordion>
-            <Accordion title={`Modified Item (${result.modified.length})`}>
+            <Accordion title={`${t('modified')} ${t('Item')} (${result.modified.length})`}>
               <DataTable
-                headers={['ID', t('Name'), 'Changes']}
+                headers={[t('Id'), t('Name'), t('Changes')]}
                 rows={result.modified}
                 renderRow={(item) => [
                   item.id,

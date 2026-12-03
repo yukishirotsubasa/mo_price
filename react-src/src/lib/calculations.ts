@@ -164,16 +164,23 @@ export function enchantRows(data: ReleaseData) {
     if (slot === 3 && item.b_t === 3) slot = 7;
     const level = itemLevelFromParams(params);
     const price = getMaterialPrice(item.b_i ?? index, data.itemBase, rows);
-    const plans = getEnchantingPlans(slot, level, data.forge, data.itemBase)
-      .map((plan) => {
-        const chance = Math.min(1, plan.probability + (Number(params.enchant_bonus) || 0));
-        return {
-          ...plan,
-          chance,
-          expectedCost: chance > 0 ? (plan.cost + price) / chance : Infinity,
-        };
-      })
-      .sort((a, b) => a.expectedCost - b.expectedCost);
+    const allPlans = getEnchantingPlans(slot, level, data.forge, data.itemBase).map((plan) => {
+      const chance = Math.min(1, plan.probability + (Number(params.enchant_bonus) || 0));
+      return {
+        ...plan,
+        chance,
+        expectedCost: chance > 0 ? (plan.cost + price) / chance : Infinity,
+      };
+    });
+    // 同 chance 只留期望成本最低的一個，與舊版 enchantCost.js › bestPlansByChance 一致。
+    // chance 已被 Math.min(1, ...) 夾住，所以機率超過 100% 的方案全部落在同一個 key，
+    // 達 100% 之後更貴的方案（例如再加 Orb Of Luck）不會留下來。
+    const bestByChance = new Map<number, (typeof allPlans)[number]>();
+    allPlans.forEach((plan) => {
+      const existing = bestByChance.get(plan.chance);
+      if (!existing || plan.expectedCost < existing.expectedCost) bestByChance.set(plan.chance, plan);
+    });
+    const plans = [...bestByChance.values()].sort((a, b) => a.expectedCost - b.expectedCost);
     if (!plans.length) return [];
     return [
       {

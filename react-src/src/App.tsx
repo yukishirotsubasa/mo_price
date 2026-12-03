@@ -35,14 +35,14 @@ interface RouteItem {
 
 const priceRoutes: RouteItem[] = [
   // 舊版側欄 Price 群組第一項就是「說明」，順序與之對齊
-  { path: 'explanation', label: '說明', element: <ExplanationPage /> },
+  { path: 'explanation', label: 'explanation', element: <ExplanationPage /> },
   { path: 'market', label: 'Market Price Integration', element: <MarketPricePage /> },
-  { path: 'forging-cost', label: 'Forging', element: <ForgingCostPage /> },
+  { path: 'forging-cost', label: 'forging', element: <ForgingCostPage /> },
   { path: 'carpentry-cost', label: 'Carpentry', element: <CarpentryCostPage /> },
   { path: 'monster-worth', label: 'monster worth', element: <MonsterWorthPage /> },
   { path: 'enchanting-cost', label: 'Enchanting', element: <EnchantPage /> },
   { path: 'open-item', label: 'Open Item', element: <OpenItemPage /> },
-  { path: 'key', label: 'Key Worth', element: <KeyPage /> },
+  { path: 'key', label: 'Key', element: <KeyPage /> },
   { path: 'rare-key', label: 'Rare Key', element: <RareKeyPage /> },
   { path: 'present', label: 'Present', element: <PresentPage /> },
   { path: 'breeding', label: 'Breeding', element: <BreedingPage /> },
@@ -59,7 +59,7 @@ const wikiRoutes: RouteItem[] = [
   { path: 'pet', label: 'Pet', element: <WikiPetsPage /> },
   { path: 'skill-quest', label: 'Skill Quest', element: <SkillQuestPage /> },
   { path: 'objects', label: 'objects', element: <ObjectBasePage /> },
-  { path: 'monster-book', label: 'MonsterBook', element: <MonsterBookPage /> },
+  { path: 'monster-book', label: 'Monster Book', element: <MonsterBookPage /> },
   { path: 'monster-book-debuff', label: 'Monster Book Debuff', element: <MonsterBookDebuffPage /> },
 ];
 
@@ -106,7 +106,7 @@ function Sidebar({ route }: { route: string }) {
       <a className={`nav-link ${route === rootRoute.path ? 'active' : ''}`} href={`#/${rootRoute.path}`}>
         {t(rootRoute.label)}
       </a>
-      {renderGroup('Price', priceRoutes)}
+      {renderGroup('Price Calculator', priceRoutes)}
       {renderGroup('Wiki', wikiRoutes)}
       <div className="route-group">
         <p className="route-group-title">Legacy</p>

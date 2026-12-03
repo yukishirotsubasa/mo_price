@@ -98,3 +98,6 @@ tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent)
   .page-tools { justify-content: flex-start; }
 }
 
+
+/* 合計／平均：舊版放在表格最後一列靠右，新版移到表格下方，同樣靠右對齊 */
+.table-total { padding: 8px 14px; text-align: right; font-variant-numeric: tabular-nums; }
