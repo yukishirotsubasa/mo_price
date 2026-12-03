@@ -19,6 +19,14 @@
         "8777"
       ],
       "port": 8777
+    },
+    {
+      "name": "nostore-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        ".claude/nostore_server.py"
+      ],
+      "port": 8788
     }
   ]
 }
