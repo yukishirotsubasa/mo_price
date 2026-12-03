@@ -16,6 +16,12 @@ function findItem(itemBase: ItemBaseItem[], itemId: number) {
   return index.get(itemId) ?? itemBase[itemId];
 }
 
+/** 翻譯後的物品名稱；找不到物品時退回 `Item <id>`（與舊版 rareKeyWorth.js 按鈕文字一致） */
+export function itemName(itemId: number, data: Pick<ReleaseData, 'itemBase'>, translate: (key: string) => string) {
+  const item = findItem(data.itemBase, itemId);
+  return item ? translate(item.name) : `Item ${itemId}`;
+}
+
 /** 供表格搜尋／排序取用的純文字 */
 export function itemDisplayText(
   itemId: number,

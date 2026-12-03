@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { itemName } from '../components/ItemDisplay';
 import { useAppContext } from '../context/AppContext';
 import { keyWorthSummaryColumns } from '../lib/calculations';
 import { asArray, formatNumber, percent } from '../lib/format';
@@ -35,8 +36,9 @@ export function RareKeyPage() {
       <div className="stack">
         <div className="button-list">
           {[...requirements.keys()].map((itemId) => (
-            <button className={`button icon-button ${itemId === selected ? 'selected' : ''}`} type="button" key={itemId} onClick={() => setSelected(itemId)}>
-              {itemCell(data, t, itemId)}
+            // 各把鑰匙圖示相同，比照舊版用名稱當按鈕文字
+            <button className={`button ${itemId === selected ? 'selected' : ''}`} type="button" key={itemId} aria-pressed={itemId === selected} onClick={() => setSelected(itemId)}>
+              {itemName(itemId, data, t)}
             </button>
           ))}
         </div>
