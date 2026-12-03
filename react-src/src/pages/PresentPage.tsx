@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { SummaryBar } from '../components/SummaryBar';
 import { useAppContext } from '../context/AppContext';
 import { formatNumber } from '../lib/format';
 import { getItemSellPrice } from '../data/priceStore';
@@ -32,7 +33,7 @@ export function PresentPage() {
           rows={rows}
           renderRow={(item) => [itemCell(data, t, item.b_i), formatNumber(item.params?.price), formatNumber(getItemSellPrice(item.b_i, data))]}
         />
-        <div className="table-total">avg: {formatNumber(avg, 2)}</div>
+        <SummaryBar label="avg" value={formatNumber(avg, 2)} />
       </div>
     </Page>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { SummaryBar } from '../components/SummaryBar';
 import { useAppContext } from '../context/AppContext';
 import { sequenceChanceRows } from '../lib/calculations';
 import { asArray, formatNumber, percent } from '../lib/format';
@@ -35,7 +36,7 @@ export function OpenItemPage() {
           rows={rows}
           renderRow={(row) => [itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
         />
-        <div className="table-total">total: {formatNumber(total, 2)}</div>
+        <SummaryBar label="total" value={formatNumber(total, 2)} />
       </div>
     </Page>
   );
