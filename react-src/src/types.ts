@@ -75,6 +75,8 @@ export interface ReleaseData {
   npcBase: NpcBaseItem[];
   pets: PetItem[];
   skillQuest: Dict<any>;
+  /** SkillQuest.prepare() 已成功算出每筆任務的 exp / coins / mos / qp；false 時頁面這幾欄留白 */
+  skillQuestReady: boolean;
   objectBase: Array<Dict<any>>;
   forge: Dict<any>;
   imageSheet: Record<string, ImageSheetInfo | string>;

@@ -1,8 +1,25 @@
 import { useState } from 'react';
 import { DataTable } from '../components/DataTable';
 import { useAppContext } from '../context/AppContext';
-import { asArray } from '../lib/format';
+import { asArray, formatNumber } from '../lib/format';
+import { questRewards, type Range } from '../lib/skillQuest';
 import { Page, itemCell } from './common';
+
+/**
+ * 顯示 min，max 以 CSS 疊在後面（data-max）。
+ * max 刻意不放進 DOM 文字：DataTable 的搜尋／排序是從 cell 文字取值，
+ * 放進去會讓「1,234 ~1,850」變成非數字而無法數值排序。
+ * 這是回傳 JSX 的一般函式而非元件：DataTable 只看 element 的 props.children 取文字，
+ * 元件元素（`<RangeCell range=... />`）沒有 children，會被當成空白而排序／搜尋失效。
+ */
+function rangeCell(range: Range) {
+  return (
+    <span className="range-cell">
+      {formatNumber(range.min)}
+      {range.max !== range.min ? <span className="range-max" data-max={formatNumber(range.max)} /> : null}
+    </span>
+  );
+}
 
 export function SkillQuestPage() {
   const { data, t } = useAppContext();
@@ -60,19 +77,22 @@ export function SkillQuestPage() {
             t('Points'),
           ]}
           rows={rows}
-          renderRow={(quest, index) => [
-            index + 1,
-            t(String(quest.skill ?? '')),
-            quest.min_qp,
-            itemCell(data, t, quest.item_id),
-            Math.round(Number(quest.amount) * itemMultiplier),
-            // experience / coins / mos / Points 在新版資料需要另算，舊版同樣留白，維持空字串
-            '',
-            '',
-            '',
-            quest.reward_item ? itemCell(data, t, quest.reward_item) : t('none'),
-            '',
-          ]}
+          renderRow={(quest, index) => {
+            // prepare() 失敗或欄位缺漏時 rewards 為 null，四欄留白（與舊版相同）
+            const rewards = data.skillQuestReady ? questRewards(skillQuest, quest, difficulty) : null;
+            return [
+              index + 1,
+              t(String(quest.skill ?? '')),
+              quest.min_qp,
+              itemCell(data, t, quest.item_id),
+              Math.round(Number(quest.amount) * itemMultiplier),
+              rewards ? rangeCell(rewards.exp) : '',
+              rewards ? rangeCell(rewards.coins) : '',
+              rewards ? rangeCell(rewards.mos) : '',
+              quest.reward_item ? itemCell(data, t, quest.reward_item) : t('none'),
+              rewards ? rangeCell(rewards.points) : '',
+            ];
+          }}
         />
       </div>
     </Page>

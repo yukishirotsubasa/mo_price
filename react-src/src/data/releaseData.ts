@@ -1,3 +1,4 @@
+import { prepareSkillQuest } from '../lib/skillQuest';
 import type { ReleaseData, SharedLists, VersionMap } from '../types';
 
 declare global {
@@ -39,6 +40,13 @@ const releaseGlobalNames = [
   'FLETCHING_FORMULAS',
   'ARROW_MATERIAL_IMG',
   'ItemPacks',
+  // SkillQuest.prepare() 以全域名稱讀取的配方表與素材 xp 表；
+  // 少寫其中一個的版本不能讀到上一版殘留的值，否則算出的獎勵會是錯的
+  'ALCHEMY_TABLE_FORMULAS',
+  'KETTLE_FORMULAS',
+  'FORGE_MATERIAL_XP',
+  'FLETCHING_MATERIAL_XP',
+  'CARPENTRY_MATERIAL_XP',
 ] as const;
 
 function clearReleaseGlobals() {
@@ -110,7 +118,19 @@ export function versionOptions(versions: VersionMap) {
     }));
 }
 
-export async function loadReleaseData(versionPath: string, versionLabel = versionPath): Promise<ReleaseData> {
+export interface LoadReleaseOptions {
+  /**
+   * 載入後立刻呼叫 SkillQuest.prepare()（需要 window 上還是這一版的全域，所以只能在這裡做）。
+   * 版本比較等只讀原始資料的流程不需要，預設不算。
+   */
+  prepareSkillQuest?: boolean;
+}
+
+export async function loadReleaseData(
+  versionPath: string,
+  versionLabel = versionPath,
+  options: LoadReleaseOptions = {},
+): Promise<ReleaseData> {
   clearReleaseGlobals();
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
@@ -127,15 +147,20 @@ export async function loadReleaseData(versionPath: string, versionLabel = versio
     document.head.appendChild(script);
   });
 
+  const itemBase = requireGlobal('item_base', []) as ReleaseData['itemBase'];
+  const skillQuest = requireGlobal('SkillQuest', {}) as ReleaseData['skillQuest'];
+  const skillQuestReady = options.prepareSkillQuest ? prepareSkillQuest(skillQuest, itemBase) : false;
+
   return {
     versionPath,
     versionLabel,
-    itemBase: requireGlobal('item_base', []) as ReleaseData['itemBase'],
+    itemBase,
     forgeFormulas: requireGlobal('FORGE_FORMULAS', {}) as ReleaseData['forgeFormulas'],
     carpentryFormulas: requireGlobal('CARPENTRY_FORMULAS', {}) as ReleaseData['carpentryFormulas'],
     npcBase: requireGlobal('npc_base', []) as ReleaseData['npcBase'],
     pets: requireGlobal('pets', []) as ReleaseData['pets'],
-    skillQuest: requireGlobal('SkillQuest', {}) as ReleaseData['skillQuest'],
+    skillQuest,
+    skillQuestReady,
     objectBase: requireGlobal('object_base', []) as ReleaseData['objectBase'],
     forge: requireGlobal('Forge', {}) as ReleaseData['forge'],
     imageSheet: requireGlobal('IMAGE_SHEET', {}) as ReleaseData['imageSheet'],
@@ -149,6 +174,6 @@ export async function loadReleaseData(versionPath: string, versionLabel = versio
 
 export async function loadLatestReleaseData() {
   const latest = await latestVersionPath();
-  return loadReleaseData(latest.path, latest.label);
+  return loadReleaseData(latest.path, latest.label, { prepareSkillQuest: true });
 }
 
