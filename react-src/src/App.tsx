@@ -19,6 +19,7 @@ const PresentPage = lazy(() => import('./pages/PresentPage').then((m) => ({ defa
 const RareKeyPage = lazy(() => import('./pages/RareKeyPage').then((m) => ({ default: m.RareKeyPage })));
 const RecyclePage = lazy(() => import('./pages/RecyclePage').then((m) => ({ default: m.RecyclePage })));
 const SkillQuestPage = lazy(() => import('./pages/SkillQuestPage').then((m) => ({ default: m.SkillQuestPage })));
+const PriceComparisonPage = lazy(() => import('./pages/PriceComparisonPage').then((m) => ({ default: m.PriceComparisonPage })));
 const VersionComparisonPage = lazy(() => import('./pages/VersionComparisonPage').then((m) => ({ default: m.VersionComparisonPage })));
 const WikiCarpentryPage = lazy(() => import('./pages/WikiCarpentryPage').then((m) => ({ default: m.WikiCarpentryPage })));
 const WikiForgePage = lazy(() => import('./pages/WikiForgePage').then((m) => ({ default: m.WikiForgePage })));
@@ -63,7 +64,10 @@ const wikiRoutes: RouteItem[] = [
 ];
 
 const rootRoute: RouteItem = { path: 'version-comparison', label: 'Version Comparison', element: <VersionComparisonPage /> };
-const allRoutes = [rootRoute, ...priceRoutes, ...wikiRoutes];
+// 頂層連結：版本比較與其下方的 Wiki Price 比較
+const priceComparisonRoute: RouteItem = { path: 'price-comparison', label: 'Wiki Price Comparison', element: <PriceComparisonPage /> };
+const topRoutes = [rootRoute, priceComparisonRoute];
+const allRoutes = [...topRoutes, ...priceRoutes, ...wikiRoutes];
 
 function Sidebar({ route }: { route: string }) {
   const { t, languages, language, setLanguage, theme, setTheme, data } = useAppContext();
@@ -122,9 +126,11 @@ function Sidebar({ route }: { route: string }) {
           {theme === 'dark' ? '☀️' : '🌙'}
         </button>
       </div>
-      <a className={`nav-link ${route === rootRoute.path ? 'active' : ''}`} href={`#/${rootRoute.path}`}>
-        {t(rootRoute.label)}
-      </a>
+      {topRoutes.map((item) => (
+        <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
+          {t(item.label)}
+        </a>
+      ))}
       {renderGroup('price', 'Price Calculator', priceRoutes)}
       {renderGroup('wiki', 'Wiki', wikiRoutes)}
       <a className="nav-link old-site-link" href="../index.html">old website</a>
