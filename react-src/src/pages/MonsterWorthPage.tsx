@@ -5,6 +5,25 @@ import { monsterWorthRows } from '../lib/calculations';
 import { formatNumber, percent } from '../lib/format';
 import { Page, itemCell } from './common';
 
+/**
+ * 100% 數值用大字，70%（無條件進位）以 CSS 疊在後面（data-alt），比照 skill-quest 的 rangeCell。
+ * 70% 不放進 DOM 文字，避免 DataTable 排序／搜尋把「100 ~70」當成非數字。
+ * 刻意是回傳 JSX 的一般函式而非元件，理由同 SkillQuestPage.rangeCell。
+ * falsy（含 0）一律留白，比照舊版。
+ */
+function statCell(value: unknown) {
+  const base = Number(value);
+  if (!value || !Number.isFinite(base)) return '';
+  // toFixed 先消除浮點誤差（如 10 * 0.7 = 7.000000000000001 會被 ceil 成 8）
+  const seventy = Math.ceil(Number((base * 0.7).toFixed(6)));
+  return (
+    <span className="stat-cell">
+      <span className="stat-main">{formatNumber(base)}</span>
+      <span className="stat-alt" data-alt={formatNumber(seventy)} />
+    </span>
+  );
+}
+
 export function MonsterWorthPage() {
   const { data, sharedLists, t } = useAppContext();
   const [filters, setFilters] = useState({ boss: true, rare: true, elite: true });
@@ -46,14 +65,14 @@ export function MonsterWorthPage() {
         renderRow={(row) => [
           <span className="nowrap">{t(row.monster.name)}</span>,
           row.monster.temp?.health ?? '',
-          row.monster.temp?.total_accuracy ?? '',
-          row.monster.temp?.total_strength ?? '',
-          row.monster.temp?.total_defense ?? '',
+          statCell(row.monster.temp?.total_accuracy),
+          statCell(row.monster.temp?.total_strength),
+          statCell(row.monster.temp?.total_defense),
           // magic 與三個 block 欄比照舊版 monsterWorth.js：falsy（含 0）一律留白
-          row.monster.temp?.magic || '',
-          row.monster.temp?.melee_block || '',
-          row.monster.temp?.magic_block || '',
-          row.monster.temp?.archery_block || '',
+          statCell(row.monster.temp?.magic),
+          statCell(row.monster.temp?.melee_block),
+          statCell(row.monster.temp?.magic_block),
+          statCell(row.monster.temp?.archery_block),
           <div className="drops-cell">
             {row.drops.map((drop, dropIndex) => (
               <span key={`${drop.itemId}-${dropIndex}`} className={drop.worth > row.worth * 0.1 ? 'significant' : ''}>

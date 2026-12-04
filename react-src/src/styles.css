@@ -37,6 +37,9 @@ button, input, select { font: inherit; }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 16px; background: var(--panel); border-right: 1px solid var(--line); }
 .meta, .muted { color: var(--muted); }
 .range-max::before { content: " ~" attr(data-max); color: var(--muted); font-size: 0.85em; }
+/* monster-worth：100% 大字，70% 小字淡色接在後面 */
+.stat-main { font-size: 1.2em; font-weight: 700; }
+.stat-alt::before { content: " ~" attr(data-alt); color: var(--muted); font-size: 0.8em; }
 .top-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .top-actions .select { flex: 1; min-width: 0; }
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 36px; height: 36px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); transition: all 0.3s ease; }
