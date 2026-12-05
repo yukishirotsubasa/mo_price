@@ -197,8 +197,10 @@ table.is-virtual thead th { white-space: nowrap; }
 .pv-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 /* 右下角區塊的 Equipment／Mimicry 頁籤，與下方部位頁籤分隔 */
 /* 基礎外觀下拉中玩家無法選擇的值（npc 專用的頭／鬍／身體／褲） */
-.pv-invalid { color: var(--danger); }
+/* 下拉框變紅時，彈出清單的選項會繼承紅色，所以一般選項要明確指定顏色，只有 pv-invalid 的選項是紅的 */
 .select.is-invalid { border-color: var(--danger); color: var(--danger); }
+.select option { color: var(--text); background: var(--panel); }
+.select option.pv-invalid { color: var(--danger); }
 .pv-main-tabs { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; max-height: 60vh; overflow-y: auto; padding: 2px; }
 .pv-option { display: grid; place-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); cursor: pointer; }
