@@ -24,6 +24,7 @@ import {
   randomEquipment,
   randomTints,
   sanitizeState,
+  unselectableChoices,
   visibleKey,
   type BaseLook,
   type PlayerVisionState,
@@ -192,6 +193,52 @@ function DyeControl({
   );
 }
 
+/**
+ * 基礎外觀的下拉。`usable` 是玩家能選的清單（BODY_PARTS 的 available 旗標，等同 GENDER_* 清單），排在最前面；
+ * `unselectable` 是畫得出來但兩個性別都選不到的編號（npc 專用的頭／身體／褲），接在後面並標紅。
+ * 目前值不在 `usable` 時（含複製來的 npc 外觀）下拉框本身也標紅。
+ */
+function BaseSelect({
+  id,
+  label,
+  value,
+  usable,
+  unselectable = [],
+  hint,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  usable: number[];
+  unselectable?: number[];
+  hint: string;
+  onChange: (value: number) => void;
+}) {
+  const invalid = !usable.includes(value);
+  // 目前值不在任何清單內（另一性別的可選項、鬍子不在該頭的清單）時仍要有對應選項，否則下拉會顯示空白
+  const unusable = invalid && !unselectable.includes(value) ? [...unselectable, value].sort((a, b) => a - b) : unselectable;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        className={`select ${invalid ? 'is-invalid' : ''}`}
+        value={value}
+        title={invalid ? hint : undefined}
+        onChange={(event) => onChange(Number(event.target.value))}
+      >
+        {usable.map((optionId) => (
+          <option key={optionId} value={optionId}>{`#${optionId}`}</option>
+        ))}
+        {unusable.map((optionId) => (
+          <option key={optionId} value={optionId} className="pv-invalid" title={hint}>{`#${optionId}`}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function copyText(text: string): Promise<boolean> {
   if (!navigator.clipboard) return Promise.resolve(false);
   return navigator.clipboard.writeText(text).then(
@@ -230,8 +277,8 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
   const gender = genderOfHead(data, state.base.head);
   const choices = useMemo(() => baseChoices(data, gender), [data, gender]);
   const beards = useMemo(() => facialHairChoices(data, state.base.head), [data, state.base.head]);
-  // Mimicry 複製來的 npc 外觀常不在性別清單內：目前值不在清單時補上，下拉才不會顯示空白
-  const withCurrent = (ids: number[], current: number) => (ids.includes(current) ? ids : [current, ...ids]);
+  const unselectable = useMemo(() => unselectableChoices(data, gender), [data, gender]);
+  const notSelectable = t('Not selectable by players');
 
   useEffect(() => {
     let alive = true;
@@ -385,43 +432,33 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
                   <option value={1}>{t('Female')}</option>
                 </select>
               </div>
-              <div className="field">
-                <label htmlFor="pv-head">{t('Head')}</label>
-                <select id="pv-head" className="select" value={state.base.head} onChange={(event) => setHead(Number(event.target.value))}>
-                  {withCurrent(choices.heads, state.base.head).map((id) => (
-                    <option key={id} value={id}>{`#${id}`}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="pv-beard">{t('Facial hair')}</label>
-                <select
-                  id="pv-beard"
-                  className="select"
-                  value={state.base.facialHair}
-                  onChange={(event) => setBase({ facialHair: Number(event.target.value) })}
-                >
-                  {beards.map((id) => (
-                    <option key={id} value={id}>{`#${id}`}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="pv-body">{t('Body')}</label>
-                <select id="pv-body" className="select" value={state.base.body} onChange={(event) => setBase({ body: Number(event.target.value) })}>
-                  {withCurrent(choices.bodies, state.base.body).map((id) => (
-                    <option key={id} value={id}>{`#${id}`}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="pv-pants">{t('Pants')}</label>
-                <select id="pv-pants" className="select" value={state.base.pants} onChange={(event) => setBase({ pants: Number(event.target.value) })}>
-                  {withCurrent(choices.pants, state.base.pants).map((id) => (
-                    <option key={id} value={id}>{`#${id}`}</option>
-                  ))}
-                </select>
-              </div>
+              <BaseSelect id="pv-head" label={t('Head')} value={state.base.head} usable={choices.heads} unselectable={unselectable.heads} hint={notSelectable} onChange={setHead} />
+              <BaseSelect
+                id="pv-beard"
+                label={t('Facial hair')}
+                value={state.base.facialHair}
+                usable={beards}
+                hint={notSelectable}
+                onChange={(facialHair) => setBase({ facialHair })}
+              />
+              <BaseSelect
+                id="pv-body"
+                label={t('Body')}
+                value={state.base.body}
+                usable={choices.bodies}
+                unselectable={unselectable.bodies}
+                hint={notSelectable}
+                onChange={(body) => setBase({ body })}
+              />
+              <BaseSelect
+                id="pv-pants"
+                label={t('Pants')}
+                value={state.base.pants}
+                usable={choices.pants}
+                unselectable={unselectable.pants}
+                hint={notSelectable}
+                onChange={(pants) => setBase({ pants })}
+              />
             </div>
             <div className="muted pv-hash" title="head facial_hair body pants cape left_hand right_hand shield weapon helmet boots hands ground_effect gender">
               hash: {lookToHash(look)}

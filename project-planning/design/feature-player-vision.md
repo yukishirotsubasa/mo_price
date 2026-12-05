@@ -138,7 +138,11 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 | 不保留 | `ground`（地面效果）不屬於配裝狀態；性別由頭編號決定 |
 | 去重 | 還原後分享字串相同的 npc 合併成一格，滑過列出全部 npc 名稱 |
 
-- npc 的頭、身體、褲多半不在性別可選清單內（見下方依據），基礎外觀下拉在目前值不在清單時補上該值；
+- npc 的頭、身體、褲多半不在玩家可選清單內（見下方依據）。玩家能不能選由 `BODY_PARTS` 的 `available: true` 旗標決定
+  （`HEADS`、`BODIES`、`PANTS`、`FACIAL_HAIR` 都有），鬍子另受該頭的 `facial_hairs` 限制；這些旗標與 `GENDER_*` 清單完全重合。
+  基礎外觀（頭、身體、褲）下拉先列玩家可選的編號，後面接上 `BODY_PARTS` 內畫得出來、但兩個性別都選不到的編號並標紅（`--danger` 色，滑過顯示 Not selectable by players）；
+  另一個性別的可選項不列也不標紅（切換性別即可選到）。目前值不在可選清單時（含複製來的 npc 外觀、不在該頭清單的鬍子）下拉框本身也標紅，值不在任何清單內時補在紅色項目中。
+  標紅只在這幾個欄位，Mimicry 縮圖不標；
   `sanitizeState` 也放寬為「性別清單內，或 `BODY_PARTS` 有該編號的圖」就保留，否則分享字串還原時會被換成預設外觀。
 - 複製來的左右手視覺多半是 npc 專用，不在 `item_base` 內，裝備表顯示 Not in this version，但仍會繪出。
 
@@ -166,6 +170,8 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 | `ArmorStand` 不能直接使用：依賴 `Socket.send` 與遊戲 DOM 範本 | 推測：讀 `ArmorStand` 符號，未執行 | releaseJs 內 |
 | 畫不出東西的視覺共 9 個（8 個 Invisible 系列加 `cape=72`），重新下載圖檔後數字 | 已實測：`findBlankOptions` | releaseJs 內（視覺）；圖檔內容在 releaseJs 外 |
 | npc hash 還原：320 筆全部經 hash → 配裝 → 組圖後，前 12 欄與原 hash 一致；分享字串編碼、解析、`sanitizeState` 往返不變（版本 7649） | 已實測：在 dev server 對每筆 npc 執行 | releaseJs 內 |
+| `BODY_PARTS` 的 `available: true`：`HEADS` 113、`BODIES` 20、`PANTS` 20、`FACIAL_HAIR` 8，與 `GENDER_HEADS`／`GENDER_BODYS`／`GENDER_PANTS`（54+59、10+10、10+10）逐項完全一致；其他表（披風、頭盔等）沒有此旗標（版本 7649） | 已實測：dev server 比對兩邊 id 集合 | releaseJs 內 |
+| 依性別限制後，320 筆 npc 中頭 161、鬍 0、身體 318、褲 300 筆玩家選不到，4 項皆可選的只有 1 筆（版本 7649） | 已實測：dev server 聚合統計 | releaseJs 內 |
 | npc hash 的頭 161／320、身體 316／320、褲 299／320 不在性別可選清單內，但 `BODY_PARTS` 都有圖；13 欄者有 9 筆 `ground` 為 1（版本 7649） | 已實測：dev server 聚合統計 | releaseJs 內 |
 | `sheet/archery.png` 與 `sheet/wearable/archery.png` 同名，大小不同（92432／26311 bytes；`arrows.gif` 為 3628／2451） | 已實測：下載到暫存資料夾比對 | releaseJs 外（data.mo.ee 的圖檔） |
 
@@ -184,3 +190,5 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 - `2026-12-05` 選用 重新下載圖檔（使用者在確認圖檔過期後要求）
 - `2026-12-05` 選用 Mimicry：點選 npc 外觀整套複製，沒裝的部位脫除，染色一併套用（照 hash 內的染色）
 - `2026-12-05` 選用 外觀相同的 npc 合併成一格；`ground` 不保留
+- `2026-12-05` 選用 玩家無法選擇的基礎外觀標紅，只標在頭、鬍子、身體、褲子欄位，不標在 Mimicry；判斷依據為資料內的 `available` 旗標
+- `2026-12-05` 選用 下拉清單本身列出玩家選不到的編號並標紅（使用者回報只有複製 npc 當下才看得到紅色）；另一性別的可選項不標紅

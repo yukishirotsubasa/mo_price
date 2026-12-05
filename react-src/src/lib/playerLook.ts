@@ -427,6 +427,40 @@ export function baseChoices(
   };
 }
 
+/** BODY_PARTS 表內的編號（去掉女性變體的 f 後綴）；只有 `Nf` 圖的編號男性畫不出來，所以 female 為 false 時略過 */
+function partIds(table: BodyPartTable | undefined, female: boolean): number[] {
+  const ids = new Set<number>();
+  for (const key of Object.keys(table ?? {})) {
+    const isFemaleKey = key.endsWith('f');
+    const id = Number(isFemaleKey ? key.slice(0, -1) : key);
+    if (!Number.isInteger(id)) continue;
+    if (!isFemaleKey || female) ids.add(id);
+  }
+  return [...ids].sort((a, b) => a - b);
+}
+
+/**
+ * 畫得出來、但兩個性別的玩家都選不到的編號（例如 npc 專用的頭／身體／褲）。
+ * 另一個性別的可選項不算在內（玩家切換性別就選得到）。UI 把這些接在可選清單後面並標紅。
+ */
+export function unselectableChoices(
+  data: Pick<ReleaseData, 'bodyParts' | 'genderHeads' | 'genderBodys' | 'genderPants'>,
+  gender: number,
+): BaseChoices {
+  const female = gender === 1;
+  const playerIds = (lists: Record<string, number[]>) => new Set([...(lists['0'] ?? []), ...(lists['1'] ?? [])]);
+  const heads = Object.keys(data.bodyParts.HEADS ?? {}).map(Number).filter(Number.isInteger);
+  const keep = (ids: number[], lists: Record<string, number[]>) => {
+    const player = playerIds(lists);
+    return ids.filter((id) => !player.has(id)).sort((a, b) => a - b);
+  };
+  return {
+    heads: keep(heads, data.genderHeads),
+    bodies: keep(partIds(data.bodyParts.BODIES, female), data.genderBodys),
+    pants: keep(partIds(data.bodyParts.PANTS, female), data.genderPants),
+  };
+}
+
 export function facialHairChoices(data: Pick<ReleaseData, 'bodyParts'>, head: number): number[] {
   return data.bodyParts.HEADS?.[head]?.facial_hairs ?? [0];
 }

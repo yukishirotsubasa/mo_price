@@ -96,5 +96,5 @@
     "Equipment": "装备",
     "Mimicry": "拟态",
     "Search NPC name": "搜索 NPC 名称",
-    "Click an NPC to copy its whole outfit": "点选 NPC 即可复制整套外观（没穿的部位会脱除）"
+    "Not selectable by players": "玩家无法选择此项"
 }

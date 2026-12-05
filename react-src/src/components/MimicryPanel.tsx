@@ -109,7 +109,6 @@ export function MimicryPanel({
           {filtered.length} / {entries.length}
         </span>
       </div>
-      <div className="muted">{t('Click an NPC to copy its whole outfit')}</div>
       {!env ? (
         <div className="muted">{t('Loading images...')}</div>
       ) : (
