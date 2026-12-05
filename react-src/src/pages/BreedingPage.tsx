@@ -32,7 +32,7 @@ export function BreedingPage() {
           <div className="food-list">
             {eats.map(([foodId, value]) => (
               <span className="food-item" key={foodId}>
-                {itemCell(data, t, Number(foodId))}({(Number(value) * eatInterval).toFixed(2)})
+                {itemCell(data, t, Number(foodId))}({(Number(value) * eatInterval).toFixed(2)} min)
               </span>
             ))}
           </div>
