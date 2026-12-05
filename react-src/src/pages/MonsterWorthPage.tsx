@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { NpcImage, useNpcRenderEnv } from '../components/NpcImage';
 import { useAppContext } from '../context/AppContext';
 import { monsterWorthRows } from '../lib/calculations';
 import { formatNumber, percent } from '../lib/format';
@@ -27,6 +28,7 @@ function statCell(value: unknown) {
 export function MonsterWorthPage() {
   const { data, sharedLists, t } = useAppContext();
   const [filters, setFilters] = useState({ boss: true, rare: true, elite: true });
+  const env = useNpcRenderEnv(data);
   if (!data || !sharedLists) return null;
   const rows = monsterWorthRows(data, filters, sharedLists.monsterWorth.hideNameKeywords);
   return (
@@ -50,6 +52,7 @@ export function MonsterWorthPage() {
       <DataTable
         headers={[
           t('Name'),
+          t('Image'),
           t('health'),
           t('accuracy'),
           t('strength'),
@@ -64,6 +67,7 @@ export function MonsterWorthPage() {
         rows={rows}
         renderRow={(row) => [
           <span className="nowrap">{t(row.monster.name)}</span>,
+          <NpcImage npc={row.monster} data={data} env={env} />,
           row.monster.temp?.health ?? '',
           statCell(row.monster.temp?.total_accuracy),
           statCell(row.monster.temp?.total_strength),

@@ -224,6 +224,45 @@ export function lookToHash(look: Look, withTint = false): string {
   return tokens.join(' ');
 }
 
+/**
+ * lookToHash 的反向：解析遊戲 hash（npc_base[].img.hash 就是這種字串）。
+ * 前 12 欄必有；第 13 欄（ground）與第 14 欄（gender）可省略，省略性別時由頭 id 推得。
+ * 欄位若帶染色（`<色相字元><飽和度字元>¶<值>`）會一併還原。
+ */
+export function hashToLook(hash: string, data: Pick<ReleaseData, 'genderHeads'>): Look {
+  const tokens = hash.trim().split(/\s+/);
+  const tint: Look['tint'] = {};
+  const values = tokens.map((token, index) => {
+    const split = token.indexOf('¶');
+    if (split < 0) return token;
+    const key = (Object.keys(TINT_HASH_INDEX) as TintKey[]).find((name) => TINT_HASH_INDEX[name] === index);
+    if (key && split === 2) tint[key] = { hue: token.charCodeAt(0) - 50, sat: token.charCodeAt(1) - 50 };
+    return token.slice(split + 1);
+  });
+  const at = (index: number) => {
+    const value = Number(values[index]);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const head = at(0);
+  return {
+    head,
+    facialHair: at(1),
+    body: at(2),
+    pants: at(3),
+    cape: at(4),
+    leftHand: at(5),
+    rightHand: at(6),
+    shield: at(7),
+    weapon: at(8),
+    helmet: at(9),
+    boots: at(10),
+    hands: at(11),
+    ground: at(12),
+    gender: values.length > 13 ? at(13) : genderOfHead(data, head),
+    tint,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 可選視覺清單
 // ---------------------------------------------------------------------------

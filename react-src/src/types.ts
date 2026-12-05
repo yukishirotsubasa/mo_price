@@ -22,9 +22,22 @@ export interface DropEntry {
   no_monster_book_entry_in_collection_book?: boolean;
 }
 
+/**
+ * npc_base[].img 的單幀：不是 `sheet/x/y`（IMAGE_SHEET 的格子位置），就是 `hash`（玩家外觀字串，用 BODY_PARTS 組圖）。
+ * 多幀時 `img` 是陣列（實測 4 幀），靜態顯示只取第一幀。
+ */
+export interface NpcImageFrame {
+  sheet?: string | number;
+  x?: number;
+  y?: number;
+  pos?: { _x?: number; _y?: number };
+  hash?: string;
+}
+
 export interface NpcBaseItem {
   b_i: number;
   name: string;
+  img?: NpcImageFrame | NpcImageFrame[];
   params?: Dict<any> & {
     drops?: DropEntry[];
   };

@@ -179,6 +179,10 @@ table.is-virtual tbody td { height: 44px; padding-top: 0; padding-bottom: 0; whi
 .significant::before { content: '▲ '; font-size: 0.8em; }
 table.is-virtual thead th { white-space: nowrap; }
 
+/* npc／monster worth 表的圖片欄：縮小時以 transform 縮放內層（原尺寸的 tile），外層佔縮小後的大小 */
+.npc-img { display: block; overflow: hidden; }
+.npc-img > span { display: block; background-repeat: no-repeat; transform-origin: 0 0; }
+
 /* Emulator › Player Vision：左欄預覽與分享、右欄已裝備表與可選視覺縮圖 */
 .pv-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .pv-heading { margin: 0; font-size: 16px; }

@@ -6,6 +6,8 @@
 
 - [design/feature-player-vision.md](design/feature-player-vision.md) — 玩家視覺配裝：從 release 資料以 TS 組出靜態角色圖，含手動與隨機配裝、染色、Visible 暫時隱藏、分享字串與 localStorage 保存
   keywords: 玩家視覺配裝, Player Vision, 組圖, 染色, Visible, 分享字串, BODY_PARTS, playerLook
+- [design/feature-npc-image.md](design/feature-npc-image.md) — npc／monster-worth 表格的圖片欄：npc_base[].img 的 sheet 型走 IMAGE_SHEET、hash 型以 Player Vision 組圖重建人形
+  keywords: npc 圖片, NpcImage, monster-worth, npc_base img, hash, IMAGE_SHEET, 怪物價值
 
 ## 畫面
 

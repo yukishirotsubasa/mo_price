@@ -1,4 +1,5 @@
 import { DataTable } from '../components/DataTable';
+import { NpcImage, useNpcRenderEnv } from '../components/NpcImage';
 import { useAppContext } from '../context/AppContext';
 import { percent } from '../lib/format';
 import { type DropEntry } from '../types';
@@ -6,6 +7,7 @@ import { Page, itemCell } from './common';
 
 export function WikiNpcPage() {
   const { data, t } = useAppContext();
+  const env = useNpcRenderEnv(data);
   if (!data) return null;
   return (
     <Page title={t('npc')}>
@@ -13,6 +15,7 @@ export function WikiNpcPage() {
         headers={[
           t('Id'),
           t('Name'),
+          t('Image'),
           t('health'),
           t('accuracy'),
           t('strength'),
@@ -27,6 +30,7 @@ export function WikiNpcPage() {
         renderRow={(npc) => [
           npc.b_i,
           t(npc.name),
+          <NpcImage npc={npc} data={data} env={env} />,
           npc.temp?.health ?? '',
           npc.temp?.total_accuracy ?? '',
           npc.temp?.total_strength ?? '',
