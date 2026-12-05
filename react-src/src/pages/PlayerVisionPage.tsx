@@ -608,7 +608,7 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
               ))}
             </div>
             {tab === 'mimicry' ? (
-              <MimicryPanel data={data} env={env} t={t} currentCode={code} onPick={setState} />
+              <MimicryPanel data={data} catalog={catalog} env={env} t={t} currentCode={code} onPick={setState} />
             ) : (
               <>
                 <div className="pv-tabs" role="tablist">

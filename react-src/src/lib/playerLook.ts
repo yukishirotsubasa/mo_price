@@ -266,10 +266,19 @@ export function hashToLook(hash: string, data: Pick<ReleaseData, 'genderHeads'>)
 /**
  * 把一組 Look（例如 npc 的 hash）還原成可編輯的配裝：頭／鬍／身體／褲是基礎外觀，其餘欄位為 0 的部位視為沒穿（脫除）。
  * - 盾（shield）非 0 時寫進 right hand 部位（連同 right_hand），否則 right_hand 歸 left hand 部位，與 composeLook 的覆蓋順序一致。
- * - body／pants 有染色時才改放進裝備部位（基礎外觀不能染色），沒有就只當基礎外觀。
+ * - body／pants：hash 的值若是玩家可選的基礎外觀就當基礎外觀；否則若某件身體／褲子裝備的 visible 用到同一個值
+ *   （遊戲的 hash 本來就是被裝備的 visible 覆蓋過的結果），改放進 body／pants 裝備部位，基礎外觀退回預設；
+ *   有染色時一律放進裝備部位（基礎外觀不能染色）。都不是時才留在基礎外觀（玩家選不到，UI 標紅）。
  * - ground（地面效果）與 gender 不屬於配裝狀態：gender 由頭 id 決定，ground 不保留。
  */
-export function stateFromLook(look: Look): PlayerVisionState {
+export function stateFromLook(
+  look: Look,
+  data: Pick<ReleaseData, 'bodyParts' | 'genderHeads' | 'genderBodys' | 'genderPants'>,
+  catalog: VisualCatalog,
+): PlayerVisionState {
+  const gender = genderOfHead(data, look.head);
+  const choices = baseChoices(data, gender);
+  const fallback = defaultBase(data, gender);
   const equipment = emptyEquipment();
   const tints: Tints = {};
   const put = (id: SlotId, entries: Array<[VisibleKey, number]>, tint?: Tint) => {
@@ -283,8 +292,18 @@ export function stateFromLook(look: Look): PlayerVisionState {
   put('back', [['cape', look.cape]], look.tint.cape);
   put('hands', [['hands', look.hands]], look.tint.hands);
   put('legs', [['boots', look.boots]], look.tint.boots);
-  if (look.tint.body) put('body', [['body', look.body]], look.tint.body);
-  if (look.tint.pants) put('pants', [['pants', look.pants]], look.tint.pants);
+  // body／pants：值為 0 或玩家可選的基礎外觀 → 基礎；否則看有沒有裝備用同一個值
+  const base: BaseLook = { head: look.head, facialHair: look.facialHair, body: look.body, pants: look.pants };
+  const asEquipment = (slot: 'body' | 'pants', key: 'body' | 'pants', usable: number[]) => {
+    const value = look[key];
+    const tint = look.tint[key];
+    const worn = catalog[slot].some((option) => option.visible[key] === value);
+    if (!tint && (usable.includes(value) || !worn)) return;
+    put(slot, [[key, value]], tint);
+    if (equipment[slot]) base[key] = fallback[key];
+  };
+  asEquipment('body', 'body', choices.bodies);
+  asEquipment('pants', 'pants', choices.pants);
   const hasShield = look.shield !== 0;
   put(
     'leftHand',
@@ -306,7 +325,7 @@ export function stateFromLook(look: Look): PlayerVisionState {
     );
   }
   return {
-    base: { head: look.head, facialHair: look.facialHair, body: look.body, pants: look.pants },
+    base,
     equipment,
     tints,
     hidden: {},

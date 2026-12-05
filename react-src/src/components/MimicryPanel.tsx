@@ -6,6 +6,7 @@ import {
   stateFromLook,
   type PlayerVisionState,
   type RenderEnv,
+  type VisualCatalog,
 } from '../lib/playerLook';
 import type { NpcBaseItem, ReleaseData } from '../types';
 import { LookCanvas } from './LookCanvas';
@@ -24,12 +25,12 @@ interface MimicryEntry {
 }
 
 /** 所有以 hash 組圖的 npc，外觀相同的合併成一筆；順序依 npc_base */
-function buildMimicry(data: ReleaseData): MimicryEntry[] {
+function buildMimicry(data: ReleaseData, catalog: VisualCatalog): MimicryEntry[] {
   const entries = new Map<string, MimicryEntry>();
   for (const npc of data.npcBase) {
     const hash = npcFrame(npc)?.hash;
     if (typeof hash !== 'string') continue;
-    const state = stateFromLook(hashToLook(hash, data));
+    const state = stateFromLook(hashToLook(hash, data), data, catalog);
     const code = encodeState(state);
     const entry = entries.get(code);
     if (entry) entry.npcs.push(npc);
@@ -67,18 +68,20 @@ const MimicryThumb = memo(function MimicryThumb({
  */
 export function MimicryPanel({
   data,
+  catalog,
   env,
   t,
   currentCode,
   onPick,
 }: {
   data: ReleaseData;
+  catalog: VisualCatalog;
   env: RenderEnv | null;
   t: (key: string) => string;
   currentCode: string;
   onPick: (state: PlayerVisionState) => void;
 }) {
-  const entries = useMemo(() => buildMimicry(data), [data]);
+  const entries = useMemo(() => buildMimicry(data, catalog), [data, catalog]);
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
 

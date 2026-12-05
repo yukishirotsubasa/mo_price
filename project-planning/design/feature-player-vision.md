@@ -131,7 +131,9 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 
 | 規則 | 內容 |
 |---|---|
-| 基礎外觀 | hash 的頭、鬍、身體、褲直接當基礎外觀；有染色的 body／pants 才改放進裝備部位 |
+| 基礎外觀 | hash 的頭、鬍直接當基礎外觀 |
+| 身體／褲 | hash 的 body／pants 是玩家可選的基礎外觀時當基礎外觀；否則若某件身體（slot 2）／褲子（slot 11）裝備的 `visible` 用到同一個值，改放進 body／pants 裝備部位並把基礎外觀退回預設（這個值本來就是裝備覆蓋的結果）；有染色時一律放裝備部位；兩者都不是才留在基礎外觀並標紅 |
+| 頭 | 不做類似轉換：npc 的頭是 `HEADS` 的編號，與頭盔 `visible.helmet` 是不同的表，見下方依據 |
 | 脫除 | hash 欄位為 0 的部位視為沒穿，複製時該部位裝備清空；Visible 全部回到可見 |
 | 左右手 | `shield` 非 0 時，`shield` 與 `right_hand` 寫進 right hand 部位，`left_hand`、`weapon` 寫進 left hand 部位；`shield` 為 0 時 `right_hand` 歸 left hand 部位（與組圖的覆蓋順序一致） |
 | 染色 | 複製時以 hash 內的染色取代目前染色；hash 沒有染色的部位即未染色 |
@@ -172,6 +174,9 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 | npc hash 還原：320 筆全部經 hash → 配裝 → 組圖後，前 12 欄與原 hash 一致；分享字串編碼、解析、`sanitizeState` 往返不變（版本 7649） | 已實測：在 dev server 對每筆 npc 執行 | releaseJs 內 |
 | `BODY_PARTS` 的 `available: true`：`HEADS` 113、`BODIES` 20、`PANTS` 20、`FACIAL_HAIR` 8，與 `GENDER_HEADS`／`GENDER_BODYS`／`GENDER_PANTS`（54+59、10+10、10+10）逐項完全一致；其他表（披風、頭盔等）沒有此旗標（版本 7649） | 已實測：dev server 比對兩邊 id 集合 | releaseJs 內 |
 | 依性別限制後，320 筆 npc 中頭 161、鬍 0、身體 318、褲 300 筆玩家選不到，4 項皆可選的只有 1 筆（版本 7649） | 已實測：dev server 聚合統計 | releaseJs 內 |
+| 玩家選不到的 npc body 值有 290／316 筆、pants 值有 251／299 筆，與 `item_base` 某件身體／褲子裝備的 `visible.body`／`visible.pants` 相同；剩下 body 14 種值、pants 16 種值沒有任何裝備使用（版本 7649） | 已實測：dev server 比對 `item_base` | releaseJs 內 |
+| 改放裝備部位後，320 筆 npc 的 hash 前 12 欄仍全部還原一致，分享字串往返不變；玩家選不到的比例：身體 316→28、褲 299→49 筆，頭維持 161 筆（版本 7649） | 已實測：dev server | releaseJs 內 |
+| npc 玩家選不到的頭共 37 種：其編號與頭盔 `visible.helmet` 數字重疊 34 種但圖片從不相同；只有 2 種的圖片與某頭盔相同，編號不同；玩家可選的 113 個頭沒有與頭盔同圖者；頭盔圖在 sheet 28 與 19，npc 的頭全在 sheet 19（版本 7649） | 已實測：dev server 比對 `BODY_PARTS` 的圖片位置 | releaseJs 內 |
 | npc hash 的頭 161／320、身體 316／320、褲 299／320 不在性別可選清單內，但 `BODY_PARTS` 都有圖；13 欄者有 9 筆 `ground` 為 1（版本 7649） | 已實測：dev server 聚合統計 | releaseJs 內 |
 | `sheet/archery.png` 與 `sheet/wearable/archery.png` 同名，大小不同（92432／26311 bytes；`arrows.gif` 為 3628／2451） | 已實測：下載到暫存資料夾比對 | releaseJs 外（data.mo.ee 的圖檔） |
 
@@ -192,3 +197,4 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 - `2026-12-05` 選用 外觀相同的 npc 合併成一格；`ground` 不保留
 - `2026-12-05` 選用 玩家無法選擇的基礎外觀標紅，只標在頭、鬍子、身體、褲子欄位，不標在 Mimicry；判斷依據為資料內的 `available` 旗標
 - `2026-12-05` 選用 下拉清單本身列出玩家選不到的編號並標紅（使用者回報只有複製 npc 當下才看得到紅色）；另一性別的可選項不標紅
+- `2026-12-05` 選用 Mimicry 的 body／pants 優先對應到使用同一個 `visible` 值的裝備；頭不轉換（查無對應）
