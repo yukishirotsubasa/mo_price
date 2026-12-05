@@ -1,6 +1,6 @@
 # Task List
 
-> MO Price 新舊版並行上線前的對齊與發布流程追蹤。
+> MO Price 開發任務追蹤。
 
 ---
 
