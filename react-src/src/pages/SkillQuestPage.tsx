@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DataTable } from '../components/DataTable';
 import { useAppContext } from '../context/AppContext';
 import { asArray, formatNumber } from '../lib/format';
-import { questRewards, type Range } from '../lib/skillQuest';
+import { questLevels, questPoints, questRewards, type Range } from '../lib/skillQuest';
 import { Page, itemCell } from './common';
 
 /**
@@ -67,6 +67,7 @@ export function SkillQuestPage() {
           headers={[
             t('Id'),
             t('Skills'),
+            t('request level'),
             t('request point'),
             t('Requires'),
             t('Count'),
@@ -80,10 +81,14 @@ export function SkillQuestPage() {
           renderRow={(quest, index) => {
             // prepare() 失敗或欄位缺漏時 rewards 為 null，四欄留白（與舊版相同）
             const rewards = data.skillQuestReady ? questRewards(skillQuest, quest, difficulty) : null;
+            const levels = data.skillQuestReady ? questLevels(skillQuest, quest) : null;
+            // 需求點數不依賴 prepare()：沒有 eligible() 時 questPoints 只回傳 min，等同原本直接顯示 min_qp
+            const points = questPoints(skillQuest, quest);
             return [
               index + 1,
               t(String(quest.skill ?? '')),
-              quest.min_qp,
+              levels ? rangeCell(levels) : '',
+              points ? rangeCell(points) : quest.min_qp,
               itemCell(data, t, quest.item_id),
               Math.round(Number(quest.amount) * itemMultiplier),
               rewards ? rangeCell(rewards.exp) : '',

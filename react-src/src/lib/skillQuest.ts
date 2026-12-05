@@ -89,6 +89,67 @@ export function prepareSkillQuest(skillQuest: Dict | undefined, itemBase: Array<
   return true;
 }
 
+/** 玩家累積點數夠大時，eligible() 的「點數足夠後套用等級上限」分支必然成立 */
+const PQ_UNBOUNDED = 1e12;
+
+/**
+ * 任務的等級範圍：min 為接任務所需等級（quest.min_level，由 prepare() 算出）；
+ * max 為累積點數足夠後仍會出現該任務的最高等級，由遊戲的 `SkillQuest.eligible()` 探測得到：
+ * 在等級 ≥ min 的範圍內它只會在某個門檻等級變成 false，因此對等級做二分搜尋即可，
+ * 不必把 eligible() 內部的常數（750、0.5、30）抄進來。
+ * eligible() 是純函式（只用參數），即使 window.SkillQuest 已被別的版本取代也能安全呼叫。
+ * 缺 min_level、沒有 eligible()、呼叫失敗或探測不到上限時只回傳 min（max = min，畫面只顯示一個數字）。
+ * 伺服器是否實際套用這個上限在檔案外，無法從 releaseJs 確認。
+ */
+export function questLevels(skillQuest: Dict, quest: Dict): Range | null {
+  const min = Number(quest.min_level);
+  if (quest.min_level === undefined || quest.min_level === null || !Number.isFinite(min)) return null;
+  return probeRange(skillQuest, min, (level) => skillQuest.eligible(quest, PQ_UNBOUNDED, level) === true);
+}
+
+/** 等級夠高時，eligible() 的「等級上限」分支必然成立 */
+const LEVEL_UNBOUNDED = 1e12;
+
+/**
+ * 任務的需求點數範圍：min 為 quest.min_qp；max 為「等級夠高的玩家」仍會出現該任務的最高累積點數
+ * （等級低的玩家沒有點數上限）。做法與 questLevels 相同：對 eligible() 的點數參數做二分搜尋。
+ * 沒有 eligible()、呼叫失敗或探測不到上限時只回傳 min。伺服器是否實際套用在檔案外，無法從 releaseJs 確認。
+ */
+export function questPoints(skillQuest: Dict, quest: Dict): Range | null {
+  const min = Number(quest.min_qp);
+  if (quest.min_qp === undefined || quest.min_qp === null || !Number.isFinite(min)) return null;
+  return probeRange(skillQuest, min, (pq) => skillQuest.eligible(quest, pq, LEVEL_UNBOUNDED) === true);
+}
+
+const SEARCH_LIMIT = 2 ** 30;
+
+/**
+ * 從 min 起找「先真後假」條件的最後一個真值。成立範圍是 [min, max]；
+ * 起點本身不成立、探測到上限仍成立、沒有 eligible() 或呼叫丟例外時都只回傳 { min, max: min }。
+ */
+function probeRange(skillQuest: Dict, min: number, ok: (value: number) => boolean): Range {
+  const only = { min, max: min };
+  if (typeof skillQuest.eligible !== 'function') return only;
+  try {
+    if (!ok(min)) return only;
+    let step = 64;
+    while (ok(min + step)) {
+      if (step >= SEARCH_LIMIT) return only;
+      step *= 2;
+    }
+    let low = min;
+    let high = min + step;
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2);
+      if (ok(mid)) low = mid;
+      else high = mid;
+    }
+    return { min, max: low };
+  } catch {
+    return only;
+  }
+}
+
 function multiplier(table: unknown, grade: string) {
   return Number((table as Dict | undefined)?.[grade]);
 }
