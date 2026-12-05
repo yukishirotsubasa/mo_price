@@ -30,18 +30,18 @@ def main():
     js_path = latest_release_path()
     txt = js_path.read_text(encoding="utf-8", errors="ignore")
     urls = image_downloader.parse_image_urls(txt)
-    expected = {Path(u).name.lower() for u in urls}
-    print(f"共 {len(urls)} 個 url，{len(expected)} 個唯一檔名")
-
     out_dir = ROOT / "sheet"
+    expected = {image_downloader.local_path(out_dir, u).relative_to(out_dir).as_posix() for u in urls}
+    print(f"共 {len(urls)} 個 url，{len(expected)} 個唯一路徑")
+
     out_dir.mkdir(exist_ok=True)
-    for f in out_dir.iterdir():
+    for f in out_dir.rglob("*"):
         if f.is_file():
             f.unlink()
 
     image_downloader.download(urls, ROOT)
 
-    got = {f.name for f in out_dir.iterdir() if f.is_file()}
+    got = {f.relative_to(out_dir).as_posix() for f in out_dir.rglob("*") if f.is_file()}
     missing = expected - got
     if missing:
         sys.exit(f"下載不完整，缺少 {len(missing)} 檔：{sorted(missing)}")

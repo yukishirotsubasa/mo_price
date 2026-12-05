@@ -4,7 +4,7 @@
 download_sheets.py
 拖曳 release_YYYY_MMDD.js (或任一 release*.js) 進來後：
 1. 讀取檔案內部 IMAGE_SHEET 的 url
-2. 以 https://data.mo.ee/ 作為 base 下載到 ./sheet/ 目錄，檔名轉小寫
+2. 以 https://data.mo.ee/ 作為 base 下載到 ./sheet/ 目錄，檔名轉小寫（子資料夾如 wearable/ 保留）
 """
 import re
 import sys
@@ -20,6 +20,18 @@ def parse_image_urls(text: str) -> list[str]:
     return re.findall(r'url:"([^"]+)"', block.group(1))
 
 
+def local_path(out_dir: Path, rel: str) -> Path:
+    """sheet/xxx.png → out_dir/xxx.png；sheet/wearable/xxx.png → out_dir/wearable/xxx.png。
+
+    只用檔名會讓 sheet/archery.png（物品圖）與 sheet/wearable/archery.png（角色穿戴圖）
+    互相覆蓋或被「已存在」跳過，穿戴圖就會讀到物品圖。子資料夾因此要保留。
+    """
+    parts = [part.lower() for part in Path(rel.lstrip("/")).parts]
+    if parts and parts[0] == "sheet":
+        parts = parts[1:]
+    return out_dir.joinpath(*parts)
+
+
 def download(urls: list[str], root: Path):
     base = "https://data.mo.ee/"
     out_dir = root / "sheet"
@@ -28,8 +40,8 @@ def download(urls: list[str], root: Path):
     s = requests.Session()
     for rel in urls:
         full = base + rel.lstrip("/")
-        fname = Path(rel).name.lower()
-        dst = out_dir / fname
+        dst = local_path(out_dir, rel)
+        fname = dst.relative_to(out_dir).as_posix()
         if dst.exists():
             print(f"✓ 已存在 {fname}，跳過")
             continue
@@ -37,6 +49,7 @@ def download(urls: list[str], root: Path):
             print(f"↓ 下載 {fname}...", end=" ")
             r = s.get(full, timeout=30)
             r.raise_for_status()
+            dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_bytes(r.content)
             print("完成")
         except Exception as e:

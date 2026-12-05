@@ -19,6 +19,7 @@ const PresentPage = lazy(() => import('./pages/PresentPage').then((m) => ({ defa
 const RareKeyPage = lazy(() => import('./pages/RareKeyPage').then((m) => ({ default: m.RareKeyPage })));
 const RecyclePage = lazy(() => import('./pages/RecyclePage').then((m) => ({ default: m.RecyclePage })));
 const SkillQuestPage = lazy(() => import('./pages/SkillQuestPage').then((m) => ({ default: m.SkillQuestPage })));
+const PlayerVisionPage = lazy(() => import('./pages/PlayerVisionPage').then((m) => ({ default: m.PlayerVisionPage })));
 const PriceComparisonPage = lazy(() => import('./pages/PriceComparisonPage').then((m) => ({ default: m.PriceComparisonPage })));
 const VersionComparisonPage = lazy(() => import('./pages/VersionComparisonPage').then((m) => ({ default: m.VersionComparisonPage })));
 const WikiCarpentryPage = lazy(() => import('./pages/WikiCarpentryPage').then((m) => ({ default: m.WikiCarpentryPage })));
@@ -63,11 +64,15 @@ const wikiRoutes: RouteItem[] = [
   { path: 'monster-book-debuff', label: 'Monster Book Debuff', element: <MonsterBookDebuffPage /> },
 ];
 
+const emulatorRoutes: RouteItem[] = [
+  { path: 'player-vision', label: 'Player Vision', element: <PlayerVisionPage /> },
+];
+
 const rootRoute: RouteItem = { path: 'version-comparison', label: 'Version Comparison', element: <VersionComparisonPage /> };
 // 頂層連結：版本比較與其下方的 Wiki Price 比較
 const priceComparisonRoute: RouteItem = { path: 'price-comparison', label: 'Wiki Price Comparison', element: <PriceComparisonPage /> };
 const topRoutes = [rootRoute, priceComparisonRoute];
-const allRoutes = [...topRoutes, ...priceRoutes, ...wikiRoutes];
+const allRoutes = [...topRoutes, ...priceRoutes, ...wikiRoutes, ...emulatorRoutes];
 
 function Sidebar({ route }: { route: string }) {
   const { t, languages, language, setLanguage, theme, setTheme, data } = useAppContext();
@@ -78,6 +83,7 @@ function Sidebar({ route }: { route: string }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
     price: priceRoutes.some((item) => item.path === route),
     wiki: wikiRoutes.some((item) => item.path === route),
+    emulator: emulatorRoutes.some((item) => item.path === route),
   }));
   const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   const renderGroup = (id: string, title: string, routes: RouteItem[]) => {
@@ -133,6 +139,7 @@ function Sidebar({ route }: { route: string }) {
       ))}
       {renderGroup('price', 'Price Calculator', priceRoutes)}
       {renderGroup('wiki', 'Wiki', wikiRoutes)}
+      {renderGroup('emulator', 'Emulator', emulatorRoutes)}
       <a className="nav-link old-site-link" href="../index.html">old website</a>
       <div className="route-group meta">
         <div>{data?.versionLabel ?? ''}</div>

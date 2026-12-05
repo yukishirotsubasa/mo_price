@@ -56,6 +56,26 @@ export interface ImageSheetInfo {
   url: string;
 }
 
+/** BODY_PARTS 內單張圖的描述；多幀時 `img` 是陣列，靜態組圖只取第一幀 */
+export interface BodyPartImage {
+  sheet?: string;
+  x?: number;
+  y?: number;
+  pos?: { _x?: number; _y?: number };
+  sheet_file?: string;
+  file?: string;
+}
+
+export interface BodyPartEntry {
+  img: BodyPartImage | BodyPartImage[];
+  available?: boolean;
+  facial_hairs?: number[];
+  no_boots?: boolean;
+  no_walk?: boolean;
+}
+
+export type BodyPartTable = Record<string, BodyPartEntry>;
+
 export interface PetItem {
   b_i: number;
   name: string;
@@ -85,6 +105,14 @@ export interface ReleaseData {
   fletchingFormulas: Dict<any>;
   arrowMaterialImg: Dict<any>;
   itemPacks: Array<Dict<any>>;
+  /** 玩家外觀部位圖表（HEADS／BODIES／HELMETS…），每筆指向 IMAGE_SHEET 的圖片位置 */
+  bodyParts: Record<string, BodyPartTable>;
+  /** 性別（0 男／1 女）可用的 head／body／pants id */
+  genderHeads: Record<string, number[]>;
+  genderBodys: Record<string, number[]>;
+  genderPants: Record<string, number[]>;
+  /** 穿了之後不畫頭與鬍子的頭盔 id */
+  noHeadHelmets: number[];
 }
 
 export type PriceRow = [itemId: number, marketBuy: number, marketSell: number, customPrice: number];

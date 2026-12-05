@@ -17,6 +17,11 @@ declare global {
     FLETCHING_FORMULAS?: unknown;
     ARROW_MATERIAL_IMG?: unknown;
     ItemPacks?: unknown;
+    BODY_PARTS?: unknown;
+    GENDER_HEADS?: unknown;
+    GENDER_BODYS?: unknown;
+    GENDER_PANTS?: unknown;
+    NO_HEAD_HELMETS?: unknown;
   }
 }
 
@@ -40,6 +45,11 @@ const releaseGlobalNames = [
   'FLETCHING_FORMULAS',
   'ARROW_MATERIAL_IMG',
   'ItemPacks',
+  'BODY_PARTS',
+  'GENDER_HEADS',
+  'GENDER_BODYS',
+  'GENDER_PANTS',
+  'NO_HEAD_HELMETS',
   // SkillQuest.prepare() 以全域名稱讀取的配方表與素材 xp 表；
   // 少寫其中一個的版本不能讀到上一版殘留的值，否則算出的獎勵會是錯的
   'ALCHEMY_TABLE_FORMULAS',
@@ -169,6 +179,11 @@ export async function loadReleaseData(
     fletchingFormulas: requireGlobal('FLETCHING_FORMULAS', {}) as ReleaseData['fletchingFormulas'],
     arrowMaterialImg: requireGlobal('ARROW_MATERIAL_IMG', {}) as ReleaseData['arrowMaterialImg'],
     itemPacks: requireGlobal('ItemPacks', []) as ReleaseData['itemPacks'],
+    bodyParts: requireGlobal('BODY_PARTS', {}) as ReleaseData['bodyParts'],
+    genderHeads: requireGlobal('GENDER_HEADS', {}) as ReleaseData['genderHeads'],
+    genderBodys: requireGlobal('GENDER_BODYS', {}) as ReleaseData['genderBodys'],
+    genderPants: requireGlobal('GENDER_PANTS', {}) as ReleaseData['genderPants'],
+    noHeadHelmets: requireGlobal('NO_HEAD_HELMETS', []) as ReleaseData['noHeadHelmets'],
   };
 }
 
