@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { itemDisplayText, itemName } from '../components/ItemDisplay';
 import { LookCanvas } from '../components/LookCanvas';
+import { MimicryPanel } from '../components/MimicryPanel';
 import { useAppContext } from '../context/AppContext';
 import {
   SLOT_DEFS,
@@ -208,6 +209,7 @@ export function PlayerVisionPage() {
 function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => string }) {
   const [state, setState] = useState<PlayerVisionState>(() => initialState(data));
   const [sheets, setSheets] = useState<SheetStore | null>(null);
+  const [tab, setTab] = useState<'equipment' | 'mimicry'>('equipment');
   const [slotId, setSlotId] = useState<SlotId>('head');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -228,6 +230,8 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
   const gender = genderOfHead(data, state.base.head);
   const choices = useMemo(() => baseChoices(data, gender), [data, gender]);
   const beards = useMemo(() => facialHairChoices(data, state.base.head), [data, state.base.head]);
+  // Mimicry 複製來的 npc 外觀常不在性別清單內：目前值不在清單時補上，下拉才不會顯示空白
+  const withCurrent = (ids: number[], current: number) => (ids.includes(current) ? ids : [current, ...ids]);
 
   useEffect(() => {
     let alive = true;
@@ -384,7 +388,7 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
               <div className="field">
                 <label htmlFor="pv-head">{t('Head')}</label>
                 <select id="pv-head" className="select" value={state.base.head} onChange={(event) => setHead(Number(event.target.value))}>
-                  {choices.heads.map((id) => (
+                  {withCurrent(choices.heads, state.base.head).map((id) => (
                     <option key={id} value={id}>{`#${id}`}</option>
                   ))}
                 </select>
@@ -405,7 +409,7 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
               <div className="field">
                 <label htmlFor="pv-body">{t('Body')}</label>
                 <select id="pv-body" className="select" value={state.base.body} onChange={(event) => setBase({ body: Number(event.target.value) })}>
-                  {choices.bodies.map((id) => (
+                  {withCurrent(choices.bodies, state.base.body).map((id) => (
                     <option key={id} value={id}>{`#${id}`}</option>
                   ))}
                 </select>
@@ -413,7 +417,7 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
               <div className="field">
                 <label htmlFor="pv-pants">{t('Pants')}</label>
                 <select id="pv-pants" className="select" value={state.base.pants} onChange={(event) => setBase({ pants: Number(event.target.value) })}>
-                  {choices.pants.map((id) => (
+                  {withCurrent(choices.pants, state.base.pants).map((id) => (
                     <option key={id} value={id}>{`#${id}`}</option>
                   ))}
                 </select>
@@ -552,63 +556,83 @@ function PlayerVision({ data, t }: { data: ReleaseData; t: (key: string) => stri
           </section>
 
           <section className="panel panel-pad stack">
-            <div className="pv-tabs" role="tablist">
-              {SLOT_DEFS.map((def) => (
+            <div className="pv-tabs pv-main-tabs" role="tablist">
+              {(['equipment', 'mimicry'] as const).map((id) => (
                 <button
-                  key={def.id}
+                  key={id}
                   type="button"
                   role="tab"
-                  aria-selected={def.id === slotId}
-                  className={`button ${def.id === slotId ? 'primary' : ''}`}
-                  onClick={() => setSlotId(def.id)}
+                  aria-selected={id === tab}
+                  className={`button ${id === tab ? 'primary' : ''}`}
+                  onClick={() => setTab(id)}
                 >
-                  {slotLabel(def)} ({catalog[def.id].length})
+                  {t(id === 'equipment' ? 'Equipment' : 'Mimicry')}
                 </button>
               ))}
             </div>
-            <div className="control-row">
-              <input
-                className="input pv-grow"
-                type="search"
-                placeholder={t('Search item name')}
-                aria-label={t('Search item name')}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <button className="button" type="button" disabled={!state.equipment[slotId]} onClick={() => pick(slotId, null)}>
-                {t('Unequip')}
-              </button>
-              <span className="muted">
-                {filtered.length} / {options.length}
-              </span>
-            </div>
-            {slotDisabled ? <div className="notice">{t('Disabled by the equipped two-handed weapon')}</div> : null}
-            {!env ? (
-              <div className="muted">{t('Loading images...')}</div>
+            {tab === 'mimicry' ? (
+              <MimicryPanel data={data} env={env} t={t} currentCode={code} onPick={setState} />
             ) : (
-              <div className="pv-grid">
-                {visibleOptions.map((option) => (
-                  <OptionThumb
-                    key={option.key}
-                    base={state.base}
-                    slotId={slotId}
-                    option={option}
-                    env={env}
-                    selected={option.key === currentKey}
-                    disabled={slotDisabled}
-                    blank={blank.has(optionId(slotId, option))}
-                    tint={state.tints[slotId]}
-                    title={`${namesOf(option).join('\n')}${blank.has(optionId(slotId, option)) ? `\n(${t('Nothing to draw')})` : ''}`}
-                    onPick={pick}
+              <>
+                <div className="pv-tabs" role="tablist">
+                  {SLOT_DEFS.map((def) => (
+                    <button
+                      key={def.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={def.id === slotId}
+                      className={`button ${def.id === slotId ? 'primary' : ''}`}
+                      onClick={() => setSlotId(def.id)}
+                    >
+                      {slotLabel(def)} ({catalog[def.id].length})
+                    </button>
+                  ))}
+                </div>
+                <div className="control-row">
+                  <input
+                    className="input pv-grow"
+                    type="search"
+                    placeholder={t('Search item name')}
+                    aria-label={t('Search item name')}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
                   />
-                ))}
-              </div>
+                  <button className="button" type="button" disabled={!state.equipment[slotId]} onClick={() => pick(slotId, null)}>
+                    {t('Unequip')}
+                  </button>
+                  <span className="muted">
+                    {filtered.length} / {options.length}
+                  </span>
+                </div>
+                {slotDisabled ? <div className="notice">{t('Disabled by the equipped two-handed weapon')}</div> : null}
+                {!env ? (
+                  <div className="muted">{t('Loading images...')}</div>
+                ) : (
+                  <div className="pv-grid">
+                    {visibleOptions.map((option) => (
+                      <OptionThumb
+                        key={option.key}
+                        base={state.base}
+                        slotId={slotId}
+                        option={option}
+                        env={env}
+                        selected={option.key === currentKey}
+                        disabled={slotDisabled}
+                        blank={blank.has(optionId(slotId, option))}
+                        tint={state.tints[slotId]}
+                        title={`${namesOf(option).join('\n')}${blank.has(optionId(slotId, option)) ? `\n(${t('Nothing to draw')})` : ''}`}
+                        onPick={pick}
+                      />
+                    ))}
+                  </div>
+                )}
+                {filtered.length > visibleOptions.length ? (
+                  <button className="button" type="button" onClick={() => setLimit((prev) => prev + PAGE_SIZE)}>
+                    {t('Show more')} ({filtered.length - visibleOptions.length})
+                  </button>
+                ) : null}
+              </>
             )}
-            {filtered.length > visibleOptions.length ? (
-              <button className="button" type="button" onClick={() => setLimit((prev) => prev + PAGE_SIZE)}>
-                {t('Show more')} ({filtered.length - visibleOptions.length})
-              </button>
-            ) : null}
           </section>
         </div>
       </div>

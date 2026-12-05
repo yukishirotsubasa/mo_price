@@ -1,5 +1,5 @@
 ---
-keywords: [玩家視覺配裝, Player Vision, 組圖, 染色, Visible, 分享字串, BODY_PARTS, playerLook]
+keywords: [玩家視覺配裝, Player Vision, 組圖, 染色, Visible, 分享字串, Mimicry, playerLook]
 updated: 2026-12-05
 ---
 
@@ -17,6 +17,7 @@ updated: 2026-12-05
 - 存到 localStorage
 - 分享配裝字串
 - 染色
+- Mimicry：列出所有以 hash 組圖的 npc 外觀，點選即整套複製
 
 ## 使用者故事
 
@@ -25,6 +26,7 @@ updated: 2026-12-05
 - 身為玩家，我要替每個部位染色，以便預覽配色
 - 身為玩家，我要暫時隱藏某個部位而不移除裝備，以便比較有無該部位的樣子
 - 身為玩家，我要把配裝存起來或分享字串給別人，以便之後或對方還原同一套外觀
+- 身為玩家，我要一鍵複製某隻 npc 的整套外觀，以便在它的基礎上再改
 
 ## 範圍
 
@@ -32,6 +34,7 @@ updated: 2026-12-05
 - 做：8 個會影響視覺的裝備部位（見「設計」）
 - 做：手動配裝、三種隨機、染色、Visible 暫時隱藏、基礎外觀（性別／頭／鬍／身體／褲）
 - 做：分享字串、localStorage 自動還原、命名存檔
+- 做：Mimicry 頁籤（資料與 hash 解析見 [feature-npc-image.md](feature-npc-image.md)）
 - 不做：走路、攻擊等動畫（使用者指示先不做）
 
 ## 設計
@@ -121,6 +124,24 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 - 目前外觀自動寫入 localStorage 的 `playerVision.current`，命名存檔寫入 `playerVision.saved`；
   兩者都用同一種字串，網址 `#/player-vision?look=<字串>` 也可還原。localStorage 讀寫失敗時不影響操作。
 
+### Mimicry
+
+資料來源是 `npc_base[].img.hash`（與 npc 圖片欄同一批，版本 7649 共 320 筆、還原後去重為 247 組外觀）。
+`hashToLook` 解析 hash，`stateFromLook` 還原成配裝狀態，縮圖與點選複製用的是同一個狀態。
+
+| 規則 | 內容 |
+|---|---|
+| 基礎外觀 | hash 的頭、鬍、身體、褲直接當基礎外觀；有染色的 body／pants 才改放進裝備部位 |
+| 脫除 | hash 欄位為 0 的部位視為沒穿，複製時該部位裝備清空；Visible 全部回到可見 |
+| 左右手 | `shield` 非 0 時，`shield` 與 `right_hand` 寫進 right hand 部位，`left_hand`、`weapon` 寫進 left hand 部位；`shield` 為 0 時 `right_hand` 歸 left hand 部位（與組圖的覆蓋順序一致） |
+| 染色 | 複製時以 hash 內的染色取代目前染色；hash 沒有染色的部位即未染色 |
+| 不保留 | `ground`（地面效果）不屬於配裝狀態；性別由頭編號決定 |
+| 去重 | 還原後分享字串相同的 npc 合併成一格，滑過列出全部 npc 名稱 |
+
+- npc 的頭、身體、褲多半不在性別可選清單內（見下方依據），基礎外觀下拉在目前值不在清單時補上該值；
+  `sanitizeState` 也放寬為「性別清單內，或 `BODY_PARTS` 有該編號的圖」就保留，否則分享字串還原時會被換成預設外觀。
+- 複製來的左右手視覺多半是 npc 專用，不在 `item_base` 內，裝備表顯示 Not in this version，但仍會繪出。
+
 ### 圖檔
 
 穿戴圖的 `url` 是 `sheet/wearable/xxx.png`，本機位置與 url 一致。`fetch_sheet.py` 與
@@ -144,6 +165,8 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 | 雙手武器共 116 件，與 `disable_slot === 3` 的物品完全重合（版本 7649） | 已實測：以 runtime 統計 `item_base` | releaseJs 內 |
 | `ArmorStand` 不能直接使用：依賴 `Socket.send` 與遊戲 DOM 範本 | 推測：讀 `ArmorStand` 符號，未執行 | releaseJs 內 |
 | 畫不出東西的視覺共 9 個（8 個 Invisible 系列加 `cape=72`），重新下載圖檔後數字 | 已實測：`findBlankOptions` | releaseJs 內（視覺）；圖檔內容在 releaseJs 外 |
+| npc hash 還原：320 筆全部經 hash → 配裝 → 組圖後，前 12 欄與原 hash 一致；分享字串編碼、解析、`sanitizeState` 往返不變（版本 7649） | 已實測：在 dev server 對每筆 npc 執行 | releaseJs 內 |
+| npc hash 的頭 161／320、身體 316／320、褲 299／320 不在性別可選清單內，但 `BODY_PARTS` 都有圖；13 欄者有 9 筆 `ground` 為 1（版本 7649） | 已實測：dev server 聚合統計 | releaseJs 內 |
 | `sheet/archery.png` 與 `sheet/wearable/archery.png` 同名，大小不同（92432／26311 bytes；`arrows.gif` 為 3628／2451） | 已實測：下載到暫存資料夾比對 | releaseJs 外（data.mo.ee 的圖檔） |
 
 ## 決策紀錄
@@ -159,3 +182,5 @@ weapon、helmet、boots、hands、ground_effect、gender。頁面左側顯示此
 - `2026-12-05` 選用 使用 random 時自動把所有部位勾回可見
 - `2026-12-05` 選用 Visible 表頭總開關，任一未勾自動取消，勾選時全部勾選，取消時全部取消
 - `2026-12-05` 選用 重新下載圖檔（使用者在確認圖檔過期後要求）
+- `2026-12-05` 選用 Mimicry：點選 npc 外觀整套複製，沒裝的部位脫除，染色一併套用（照 hash 內的染色）
+- `2026-12-05` 選用 外觀相同的 npc 合併成一格；`ground` 不保留

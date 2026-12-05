@@ -195,6 +195,8 @@ table.is-virtual thead th { white-space: nowrap; }
 .pv-hash { font-family: monospace; font-size: 12px; word-break: break-all; }
 .pv-grow { flex: 1 1 140px; min-width: 0; }
 .pv-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 右下角區塊的 Equipment／Mimicry 頁籤，與下方部位頁籤分隔 */
+.pv-main-tabs { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; max-height: 60vh; overflow-y: auto; padding: 2px; }
 .pv-option { display: grid; place-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); cursor: pointer; }
 .pv-option:hover:not(:disabled) { border-color: var(--accent); }

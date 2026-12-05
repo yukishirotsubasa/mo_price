@@ -1,5 +1,5 @@
 ---
-keywords: [Player Vision, Emulator, player-vision, PlayerVisionPage, 裝備表, 縮圖]
+keywords: [Player Vision, Emulator, player-vision, PlayerVisionPage, 裝備表, 縮圖, Mimicry]
 updated: 2026-12-05
 ---
 
@@ -21,13 +21,16 @@ updated: 2026-12-05
 | Share | 分享字串（唯讀）、Copy code、Copy link、貼上字串與 Apply | 分享字串 |
 | Saved looks | 命名輸入與 Save；已存清單附 Load、Delete | localStorage |
 | 裝備表 | 欄位、Visible、物品、Dye 四欄；每列一個部位，表頭 Visible 有總開關 | 目前裝備與染色 |
-| 配件區塊 | 部位分頁（含選項數）、物品名稱搜尋、Unequip、縮圖格；縮圖格有獨立捲軸，最高 60vh | 視覺選項清單 |
+| 配件區塊 | 右下角，兩個頁籤：Equipment（預設）與 Mimicry；頁籤列下方有分隔線 | 見下 |
+| Equipment 頁籤 | 部位分頁（含選項數）、物品名稱搜尋、Unequip、縮圖格；縮圖格有獨立捲軸，最高 60vh | 視覺選項清單 |
+| Mimicry 頁籤 | NPC 名稱搜尋與計數、操作提示、縮圖格（與 Equipment 同一種格子） | `npc_base` 中以 hash 組圖的 npc |
 
 - 裝備表沒有 Visual 欄（已直接移除，不是隱藏）。
 - 裝備表 Dye 欄：未染色顯示 Dye 按鈕；已染色顯示色塊、Clear dye、色相與飽和度滑桿。
 - 縮圖為 1.6 倍，內容是目前基礎外觀只穿該件、套用該部位目前的染色；滑過顯示物品名稱。
 - 畫不出東西的視覺在縮圖格中淡化並以虛線框標示，滑過時附註 Nothing to draw。
 - 縮圖格一次顯示 120 個，其餘以 Show more 展開。
+- Mimicry 縮圖畫的是「點下去會得到的結果」，外觀相同的 npc 合併為一格，滑過列出全部 npc 名稱；目前配裝與該格相同時以選中樣式標示。
 
 ## 互動流程
 
@@ -38,6 +41,8 @@ updated: 2026-12-05
 5. 輸入物品名稱 → 縮圖格只留名稱含關鍵字的視覺
 6. Copy code／Copy link → 複製分享字串或連結；Apply → 套用貼上的字串
 7. Save → 以名稱存下目前配裝；Load → 還原；Delete → 刪除
+8. 切到 Mimicry → 點縮圖整套複製該 npc 的外觀：基礎外觀、各部位裝備與染色全部取代，沒穿的部位脫除、Visible 全部回到可見
+9. 輸入 NPC 名稱 → Mimicry 縮圖格只留名稱（翻譯後或原文）含關鍵字的外觀
 
 ## 狀態
 
@@ -48,6 +53,7 @@ updated: 2026-12-05
 | 載入中 | 穿戴圖尚未載完 | 預覽與縮圖區顯示 Loading images... |
 | 空結果 | 搜尋後沒有符合的視覺 | 縮圖格為空，計數顯示 `0 / <該部位總數>` |
 | 雙手武器 | 左手裝備了雙手武器 | right hand 分頁縮圖全部停用，顯示 Disabled by the equipped two-handed weapon |
+| 空結果 | Mimicry 搜尋後沒有符合的外觀 | 縮圖格為空，計數顯示 `0 / <外觀總數>` |
 | 錯誤 | 分享字串無法解析 | 字串區下方顯示 Invalid code! |
 | 錯誤 | 單張穿戴圖載入失敗 | 該圖略過，其餘部位照常繪製 |
 
@@ -67,3 +73,4 @@ release 資料載入失敗時走全站共用的錯誤呈現，本頁不另外處
 - `2026-12-05` 選用 配件區塊（右下角各部位預覽）使用獨自的 scroll bar
 - `2026-12-05` 選用 裝備表在「欄位」與「物品」之間加 Visible 勾選欄，表頭另有總開關
 - `2026-12-05` 選用 本輪 UI 新增文字照使用者確認的繁中／簡中對照加入翻譯檔
+- `2026-12-05` 選用 右下角配件區塊拆成 Equipment／Mimicry 兩個頁籤，Equipment 為原本內容、預設頁籤

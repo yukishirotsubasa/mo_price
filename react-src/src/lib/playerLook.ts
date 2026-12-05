@@ -263,6 +263,56 @@ export function hashToLook(hash: string, data: Pick<ReleaseData, 'genderHeads'>)
   };
 }
 
+/**
+ * 把一組 Look（例如 npc 的 hash）還原成可編輯的配裝：頭／鬍／身體／褲是基礎外觀，其餘欄位為 0 的部位視為沒穿（脫除）。
+ * - 盾（shield）非 0 時寫進 right hand 部位（連同 right_hand），否則 right_hand 歸 left hand 部位，與 composeLook 的覆蓋順序一致。
+ * - body／pants 有染色時才改放進裝備部位（基礎外觀不能染色），沒有就只當基礎外觀。
+ * - ground（地面效果）與 gender 不屬於配裝狀態：gender 由頭 id 決定，ground 不保留。
+ */
+export function stateFromLook(look: Look): PlayerVisionState {
+  const equipment = emptyEquipment();
+  const tints: Tints = {};
+  const put = (id: SlotId, entries: Array<[VisibleKey, number]>, tint?: Tint) => {
+    const visible: Visible = {};
+    for (const [key, value] of entries) if (value) visible[key] = value;
+    if (Object.keys(visible).length === 0) return;
+    equipment[id] = visible;
+    if (tint) tints[id] = tint;
+  };
+  put('head', [['helmet', look.helmet]], look.tint.helmet);
+  put('back', [['cape', look.cape]], look.tint.cape);
+  put('hands', [['hands', look.hands]], look.tint.hands);
+  put('legs', [['boots', look.boots]], look.tint.boots);
+  if (look.tint.body) put('body', [['body', look.body]], look.tint.body);
+  if (look.tint.pants) put('pants', [['pants', look.pants]], look.tint.pants);
+  const hasShield = look.shield !== 0;
+  put(
+    'leftHand',
+    [
+      ['left_hand', look.leftHand],
+      ['right_hand', hasShield ? 0 : look.rightHand],
+      ['weapon', look.weapon],
+    ],
+    look.tint.weapon,
+  );
+  if (hasShield) {
+    put(
+      'rightHand',
+      [
+        ['right_hand', look.rightHand],
+        ['shield', look.shield],
+      ],
+      look.tint.shield,
+    );
+  }
+  return {
+    base: { head: look.head, facialHair: look.facialHair, body: look.body, pants: look.pants },
+    equipment,
+    tints,
+    hidden: {},
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 可選視覺清單
 // ---------------------------------------------------------------------------
@@ -489,6 +539,11 @@ export function decodeState(text: string): PlayerVisionState | null {
   return { base: { head, facialHair, body, pants }, equipment: normalizeEquipment(equipment), tints, hidden };
 }
 
+/** 基礎外觀的 body／pants 不在性別清單內，但 BODY_PARTS 有圖時仍可用（npc 的外觀常如此） */
+function hasPart(table: BodyPartTable | undefined, id: number) {
+  return !!(table?.[String(id)] || table?.[`${id}f`]);
+}
+
 /** 分享字串可能來自舊版或手動編輯：基礎外觀的 id 不存在時退回預設，避免畫出空白 */
 export function sanitizeState(
   state: PlayerVisionState,
@@ -504,8 +559,10 @@ export function sanitizeState(
     base: {
       head: state.base.head,
       facialHair: facialHairChoices(data, state.base.head).includes(state.base.facialHair) ? state.base.facialHair : 0,
-      body: choices.bodies.includes(state.base.body) ? state.base.body : fallback.body,
-      pants: choices.pants.includes(state.base.pants) ? state.base.pants : fallback.pants,
+      body:
+        choices.bodies.includes(state.base.body) || hasPart(data.bodyParts.BODIES, state.base.body) ? state.base.body : fallback.body,
+      pants:
+        choices.pants.includes(state.base.pants) || hasPart(data.bodyParts.PANTS, state.base.pants) ? state.base.pants : fallback.pants,
     },
   };
 }

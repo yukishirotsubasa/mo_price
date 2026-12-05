@@ -92,5 +92,9 @@
     "Disabled by the equipped two-handed weapon": "已被装备的双手武器停用",
     "Show more": "显示更多",
     "Nothing to draw": "没有可显示的图像",
-    "Loading images...": "图片载入中..."
+    "Loading images...": "图片载入中...",
+    "Equipment": "装备",
+    "Mimicry": "拟态",
+    "Search NPC name": "搜索 NPC 名称",
+    "Click an NPC to copy its whole outfit": "点选 NPC 即可复制整套外观（没穿的部位会脱除）"
 }
