@@ -39,12 +39,14 @@ const OVERSCAN = 8;
  * 從 cell 的 ReactNode 取出可搜尋／排序的純文字，不必真的渲染。
  * ItemDisplay 與 PlanAccordion 的內容不在 children 裡，需特別處理。
  */
-function nodeText(node: ReactNode): string {
+function nodeText(node: ReactNode, forSort = false): string {
   if (node === null || node === undefined || typeof node === 'boolean') return '';
   if (typeof node === 'string' || typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map(nodeText).filter(Boolean).join(' ');
+  if (Array.isArray(node)) return node.map((child) => nodeText(child, forSort)).filter(Boolean).join(' ');
   if (isValidElement(node)) {
     const props = node.props as any;
+    // data-sort：排序時改用這個值（搜尋仍用顯示文字），例如把「magic 40, health 40」排成數字
+    if (forSort && props['data-sort'] !== undefined) return String(props['data-sort']);
     if (node.type === ItemDisplay) {
       return itemDisplayText(props.itemId, props.data, props.translate, props.showId);
     }
@@ -53,7 +55,7 @@ function nodeText(node: ReactNode): string {
       const index = plans[props.selectedIndex] ? props.selectedIndex : 0;
       return plans[index] ? nodeText(props.renderPlan(plans[index], index)) : '';
     }
-    return nodeText(props.children);
+    return nodeText(props.children, forSort);
   }
   return '';
 }
@@ -118,8 +120,13 @@ export function DataTable<T>({
 
   // 只有搜尋或排序時才把每列轉成文字；renderRow 換了（語言、資料變動）就重算
   const texts = useMemo(
-    () => (needText ? rows.map((row, index) => renderRow(row, index).map(nodeText)) : null),
+    () => (needText ? rows.map((row, index) => renderRow(row, index).map((cell) => nodeText(cell))) : null),
     [needText, rows, renderRow],
+  );
+  // 排序專用文字：只在排序時才算，多數儲存格與 texts 相同
+  const sortTexts = useMemo(
+    () => (sort ? rows.map((row, index) => renderRow(row, index).map((cell) => nodeText(cell, true))) : null),
+    [sort, rows, renderRow],
   );
 
   const order = useMemo(() => {
@@ -133,7 +140,7 @@ export function DataTable<T>({
     }
     if (sort) {
       const { col, dir } = sort;
-      const cellTexts = indices.map((index) => texts[index][col] ?? '');
+      const cellTexts = indices.map((index) => (sortTexts ?? texts)[index][col] ?? '');
       const filled = cellTexts.filter((text) => text.trim() !== '');
       const numeric = filled.length > 0 && filled.every((text) => Number.isFinite(toNumber(text)));
       const factor = dir === 'asc' ? 1 : -1;
@@ -152,7 +159,7 @@ export function DataTable<T>({
     return indices;
     // terms 由 deferredQuery 衍生，用字串當依賴避免每次渲染都換陣列
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, texts, deferredQuery, sort, visibleCols]);
+  }, [rows, texts, sortTexts, deferredQuery, sort, visibleCols]);
 
   const useVirtual = virtual && order.length > VIRTUAL_MIN_ROWS;
 

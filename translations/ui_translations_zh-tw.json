@@ -96,5 +96,12 @@
     "Equipment": "裝備",
     "Mimicry": "擬態",
     "Search NPC name": "搜尋 NPC 名稱",
-    "Not selectable by players": "玩家無法選擇此項"
+    "Not selectable by players": "玩家無法選擇此項",
+    "Only items with this requirement": "僅顯示有此需求的裝備",
+    "Before conversion": "換算前",
+    "Saved loadouts": "已存配裝",
+    "No saved loadouts": "沒有已存配裝",
+    "Equip": "穿上",
+    "necklace": "項鍊",
+    "ring": "戒指"
 }

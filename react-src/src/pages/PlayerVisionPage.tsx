@@ -36,6 +36,7 @@ import {
   type Visible,
   type VisualOption,
 } from '../lib/playerLook';
+import { readStorage, writeStorage } from '../lib/storage';
 import type { ReleaseData } from '../types';
 import { Page } from './common';
 
@@ -49,22 +50,6 @@ const THUMB_SCALE = 1.6;
 interface SavedLook {
   name: string;
   code: string;
-}
-
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // 無痕模式或容量已滿時不影響操作，只是不會被記住
-  }
 }
 
 function readSaved(): SavedLook[] {

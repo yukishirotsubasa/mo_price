@@ -220,3 +220,18 @@ table.is-virtual thead th { white-space: nowrap; }
 .pv-item-cell { min-width: 140px; }
 .pv-option.is-blank { opacity: 0.45; border-style: dashed; }
 .pv-visible-head { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* Emulator › Equipment：單欄由上而下 */
+.eq-levels { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 每個數值自成一張卡片：標題與勾選框同一列，輸入框在下方，避免勾選框被誤認成鄰近的數值 */
+.eq-level { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.eq-level-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.eq-level-head label { color: var(--muted); font-size: 12px; font-weight: 700; }
+.eq-level-head input[type="checkbox"] { margin: 0; }
+.eq-level-input { width: 50px; padding: 6px 4px; text-align: center; }
+.eq-actions { justify-content: flex-end; }
+.eq-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.eq-stat { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+/* 總和大字，後面小字為 = 玩家數值 + 裝備加成（換算前） */
+.stat-big { font-size: 1.6em; font-weight: 750; }
+.stat-raw { color: var(--muted); font-size: 0.85em; }

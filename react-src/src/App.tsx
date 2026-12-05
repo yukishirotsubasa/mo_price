@@ -4,6 +4,7 @@ import { useHashRoute } from './hooks/useHashRoute';
 const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
 const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
 const EnchantPage = lazy(() => import('./pages/EnchantPage').then((m) => ({ default: m.EnchantPage })));
+const EquipmentPage = lazy(() => import('./pages/EquipmentPage').then((m) => ({ default: m.EquipmentPage })));
 const ExplanationPage = lazy(() => import('./pages/ExplanationPage').then((m) => ({ default: m.ExplanationPage })));
 const FirelordSetPage = lazy(() => import('./pages/FirelordSetPage').then((m) => ({ default: m.FirelordSetPage })));
 const ForgingCostPage = lazy(() => import('./pages/ForgingCostPage').then((m) => ({ default: m.ForgingCostPage })));
@@ -66,6 +67,7 @@ const wikiRoutes: RouteItem[] = [
 
 const emulatorRoutes: RouteItem[] = [
   { path: 'player-vision', label: 'Player Vision', element: <PlayerVisionPage /> },
+  { path: 'equipment', label: 'Equipment', element: <EquipmentPage /> },
 ];
 
 const rootRoute: RouteItem = { path: 'version-comparison', label: 'Version Comparison', element: <VersionComparisonPage /> };
