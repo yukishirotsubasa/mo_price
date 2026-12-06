@@ -9,6 +9,7 @@ const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m
 const EnchantPage = lazy(() => import('./pages/EnchantPage').then((m) => ({ default: m.EnchantPage })));
 const EquipmentPage = lazy(() => import('./pages/EquipmentPage').then((m) => ({ default: m.EquipmentPage })));
 const ExplanationPage = lazy(() => import('./pages/ExplanationPage').then((m) => ({ default: m.ExplanationPage })));
+const FletchingPage = lazy(() => import('./pages/FletchingPage').then((m) => ({ default: m.FletchingPage })));
 const FirelordSetPage = lazy(() => import('./pages/FirelordSetPage').then((m) => ({ default: m.FirelordSetPage })));
 const ForgingCostPage = lazy(() => import('./pages/ForgingCostPage').then((m) => ({ default: m.ForgingCostPage })));
 const KeyPage = lazy(() => import('./pages/KeyPage').then((m) => ({ default: m.KeyPage })));
@@ -47,6 +48,7 @@ const pageElements: Record<string, JSX.Element> = {
   'enchanting-cost': <EnchantPage />,
   recycle: <RecyclePage />,
   'firelord-set': <FirelordSetPage />,
+  'craft-fletching': <FletchingPage />,
   breeding: <BreedingPage />,
   'mos-market': <MosMarketPage />,
   item: <WikiItemPage />,

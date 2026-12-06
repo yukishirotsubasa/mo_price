@@ -2,13 +2,19 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ItemBaseItem, NpcBaseItem, PriceRow } from '../types';
 import {
   buildPriceMap,
+  findPriceConflicts,
   getItemSellPrice,
   getMaterialPrice,
+  mergePriceRows,
+  mergePriceRowsByChoice,
   parsePriceInput,
   priceRowFromInputs,
+  readPriceUpdatedAt,
   resolveMaterialPrice,
   resolveSellPrice,
+  resolvePriceRows,
   savePriceEdit,
+  writePriceRows,
 } from './priceStore';
 
 const itemBase = [
@@ -176,5 +182,96 @@ describe('就地調價：輸入值轉價格列', () => {
 
   it('本來就沒有的物品存全 0：不新增', () => {
     expect(savePriceEdit([[2, 1, 1, 1]], [9, 0, 0, 0])).toEqual([[2, 1, 1, 1]]);
+  });
+});
+
+describe('價格衝突與逐筆合併', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const oldRows: PriceRow[] = [
+    [1, 100, 0, 0],
+    [2, 5, 6, 7],
+    [3, 1, 1, 1],
+  ];
+
+  it('新增列不算衝突；與舊列完全相同也不算', () => {
+    expect(findPriceConflicts([[9, 1, 1, 1], [2, 5, 6, 7]], oldRows)).toEqual([]);
+  });
+
+  it('買價、賣價、自訂價任一不同才算衝突', () => {
+    expect(findPriceConflicts([[2, 9, 6, 7]], oldRows)).toHaveLength(1);
+    expect(findPriceConflicts([[2, 5, 9, 7]], oldRows)).toHaveLength(1);
+    expect(findPriceConflicts([[2, 5, 6, 9]], oldRows)).toHaveLength(1);
+  });
+
+  it('衝突列同時帶舊列與新列', () => {
+    expect(findPriceConflicts([[1, 999, 0, 0]], oldRows)).toEqual([
+      { itemId: 1, oldRow: [1, 100, 0, 0], newRow: [1, 999, 0, 0] },
+    ]);
+  });
+
+  const incoming: PriceRow[] = [
+    [1, 999, 0, 0],
+    [2, 50, 6, 7],
+    [9, 4, 4, 4],
+  ];
+
+  it('逐筆選擇：選新的用新值、選舊的保留舊值，新增列加入，只在舊資料的列保留', () => {
+    const merged = resolvePriceRows(incoming, oldRows, (id) => id === 1);
+    expect(merged).toEqual([
+      [3, 1, 1, 1],
+      [1, 999, 0, 0],
+      [2, 5, 6, 7],
+      [9, 4, 4, 4],
+    ]);
+  });
+
+  it('全部套用新的、全部保留舊的與逐筆全選結果相同', () => {
+    expect(mergePriceRows(incoming, oldRows, true)).toEqual(
+      mergePriceRowsByChoice(incoming, oldRows, { 1: 'new', 2: 'new' }),
+    );
+    expect(mergePriceRows(incoming, oldRows, false)).toEqual(
+      mergePriceRowsByChoice(incoming, oldRows, { 1: 'old', 2: 'old' }),
+    );
+    expect(mergePriceRows(incoming, oldRows, false)).toEqual([[3, 1, 1, 1], [1, 100, 0, 0], [2, 5, 6, 7], [9, 4, 4, 4]]);
+  });
+
+  it('未列在選擇裡的衝突列保留舊值', () => {
+    const merged = mergePriceRowsByChoice(incoming, oldRows, { 2: 'new' });
+    expect(merged.find((row) => row[0] === 1)).toEqual([1, 100, 0, 0]);
+    expect(merged.find((row) => row[0] === 2)).toEqual([2, 50, 6, 7]);
+  });
+
+  it('三欄全 0 的列依 writePriceRows 既有行為被濾掉', () => {
+    writePriceRows([[1, 5, 5, 5], [2, 0, 0, 0]]);
+    expect(JSON.parse(localStorage.getItem('price_data') ?? '[]')).toEqual([[1, 5, 5, 5]]);
+    const merged = mergePriceRowsByChoice([[2, 0, 0, 0], [1, 0, 0, 3]], [[1, 5, 5, 5]], { 1: 'new' });
+    expect(merged).toContainEqual([2, 0, 0, 0]);
+    expect(JSON.parse(localStorage.getItem('price_data') ?? '[]')).toEqual([[1, 0, 0, 3]]);
+  });
+});
+
+describe('price_data_updated_at', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('沒寫入過為 null', () => {
+    expect(readPriceUpdatedAt()).toBeNull();
+  });
+
+  it('writePriceRows 寫入毫秒時間戳', () => {
+    const before = Date.now();
+    writePriceRows([[1, 1, 1, 1]]);
+    const stored = Number(localStorage.getItem('price_data_updated_at'));
+    expect(stored).toBeGreaterThanOrEqual(before);
+    expect(readPriceUpdatedAt()).toBe(stored);
+  });
+
+  it('值壞掉時為 null', () => {
+    localStorage.setItem('price_data_updated_at', 'abc');
+    expect(readPriceUpdatedAt()).toBeNull();
   });
 });

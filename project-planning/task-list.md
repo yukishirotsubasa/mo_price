@@ -7,7 +7,6 @@
 ## Suggested Implementation Order
 
 ```text
-enchant1 -> breeding1 -> market1 -> fletching1
 jewelry1 -> alchemy1 -> cooking1 -> wizardry1 -> fungiculture1
 woodcutting1 -> mining1 -> fishing1 -> farming1 -> mushroom1
 ```
@@ -35,7 +34,7 @@ Owns runtime `releaseJs` loading, typed release snapshots, item imagery, local m
 | `xp1` | 完成 | High | test1 | 材料經驗表與期望經驗計算 |
 | `recipe1` | 完成 | High | price1 | object_base 配方轉換層、成功率、依序抽、期望產值與經驗 |
 | `profile1` | 完成 | High | test1 | 玩家技能資料層、Context、排行榜解析與等級不足變色元件 |
-| `market1` | 等待 | Medium | test1, price1 | 市價頁：刪除確認、逐筆衝突、最後更新時間、總表搜尋 |
+| `market1` | 完成 | Medium | test1, price1 | 市價頁：刪除確認、逐筆衝突、最後更新時間、總表搜尋 |
 
 ### React Pages Module
 
@@ -50,10 +49,10 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `forging2` | 完成 | Medium | forging1, recipe1 | Forging 頁 Furnace 冶煉表（23 筆） |
 | `carpentry1` | 完成 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Carpentry 頁排除不可製作與利潤、期望經驗、等級變色 |
 | `recycle1` | 完成 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Recycle 新排除規則（新舊站）、差額與期望經驗 |
-| `enchant1` | 等待 | Medium | price1, parts1, parts2, table1 | Enchanting 頁依所選方案的利潤 |
-| `breeding1` | 等待 | Medium | price1, parts1, table1, profile1, profile2 | Breeding 頁依所選方案的利潤與等級變色 |
+| `enchant1` | 完成 | Medium | price1, parts1, parts2, table1 | Enchanting 頁依所選方案的利潤 |
+| `breeding1` | 完成 | Medium | price1, parts1, table1, profile1, profile2 | Breeding 頁依所選方案的利潤與等級變色 |
 | `equipment1` | 完成 | Medium | profile1, profile2 | Equipment「我的數值」改由目前玩家供應 |
-| `fletching1` | 等待 | Medium | price1, xp1, parts1, parts2, table1, profile1, profile2, sidebar1 | craft/Fletching 頁 |
+| `fletching1` | 完成 | Medium | price1, xp1, parts1, parts2, table1, profile1, profile2, sidebar1 | craft/Fletching 頁 |
 | `jewelry1` | 等待 | Medium | recipe1, parts1, parts2, table1, profile2, sidebar1 | craft/Jewelry 頁與共用 craft 技能頁元件 |
 | `alchemy1` | 等待 | Medium | jewelry1 | craft/Alchemy 頁 |
 | `cooking1` | 等待 | Medium | jewelry1 | craft/Cooking 頁 |

@@ -15,6 +15,7 @@ export function Modal({
   actions,
   onClose,
   closeOnBackdrop = false,
+  wide = false,
 }: {
   title?: string;
   ariaLabel?: string;
@@ -22,6 +23,8 @@ export function Modal({
   actions: ReactNode;
   onClose?: () => void;
   closeOnBackdrop?: boolean;
+  /** 內容是表格等較寬的東西時加寬彈窗 */
+  wide?: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -73,7 +76,7 @@ export function Modal({
       }}
     >
       <div
-        className="modal"
+        className={wide ? 'modal modal-wide' : 'modal'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}

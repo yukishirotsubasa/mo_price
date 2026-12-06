@@ -8,6 +8,9 @@ describe('ancestorGroupIds', () => {
   it('lottery 底下的頁面：Price Calculator 與 lottery', () => {
     expect(ancestorGroupIds(NAV_TREE, 'rare-key')).toEqual(['price', 'price-lottery']);
   });
+  it('craft-fletching 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'craft-fletching')).toEqual(['price', 'price-craft']);
+  });
   it('直屬 Price Calculator 的頁面只回一層', () => {
     expect(ancestorGroupIds(NAV_TREE, 'market')).toEqual(['price']);
   });

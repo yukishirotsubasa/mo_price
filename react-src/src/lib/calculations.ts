@@ -1,9 +1,9 @@
 import type { CarpentryFormula, Formula, ItemBaseItem, PetItem, PriceRow, ReleaseData, SharedLists } from '../types';
 import { buildPriceMap, getItemSellPrice, getMaterialPrice, resolveMaterialPrice, resolveSellPrice, type PriceInput, type PriceSource } from '../data/priceStore';
 import { asArray } from './format';
-import { computeProfit, hasMissingPrice, profitPerXp, type MaterialLineInput } from './profit';
+import { computeProfit, hasMissingPrice, mergeMissingPrice, profitPerXp, type MaterialLineInput } from './profit';
 import type { SkillName } from './playerProfile';
-import { carpentryExpectedXp, forgeExpectedXp, recycleExpectedXp } from './xp';
+import { carpentryExpectedXp, fletchingExpectedXp, fletchingFormulaXp, forgeExpectedXp, recycleExpectedXp } from './xp';
 
 export function flattenPattern(pattern: Formula['pattern']) {
   const counts = new Map<number, number>();
@@ -80,6 +80,48 @@ export function forgeCostRows(data: ReleaseData, priceRows: PriceRow[]) {
         expectedXp,
         /** 每次嘗試的期望利潤（成功率 × 成功一件的利潤）÷ 每次嘗試的期望經驗（失敗拿一半） */
         profitPerXp: profitPerXp(profit === null ? null : chance * profit, expectedXp),
+        missingPrice,
+      },
+    ];
+  });
+}
+
+/**
+ * craft/Fletching 頁的列：FLETCHING_FORMULAS（箭矢配方，`pattern` 為 3 個材料 id，各算 1 個）。
+ * 期望成本 = 材料價 ÷ 成功率；期望經驗 = 材料經驗加總 × 成功率；
+ * 每經驗花費 = 利潤 ÷ 材料經驗加總（成功一件的利潤與經驗，不乘成功率）。
+ */
+export function fletchingCostRows(data: ReleaseData, priceRows: PriceRow[]) {
+  const rows = buildPriceMap(priceRows);
+  const xpTable = data.fletchingMaterialXp ?? {};
+  return Object.entries(data.fletchingFormulas ?? {}).flatMap(([id, formula]: [string, Formula]) => {
+    if (!formula || formula.chance === 0) return [];
+    const materials = [...flattenPattern(formula.pattern).entries()];
+    const materialLines: MaterialLineInput[] = materials.map(([itemId, count]) => {
+      const { price, source } = resolveMaterialPrice(itemId, data.itemBase, rows);
+      return { itemId, count, unitPrice: price, source };
+    });
+    const materialPrice = materialLines.reduce((sum, line) => sum + line.unitPrice * line.count, 0);
+    const chance = Number(formula.chance ?? 0);
+    const cost = chance > 0 ? materialPrice / chance : Infinity;
+    const sell = resolveSellPrice(formula.item_id, data, rows);
+    const missingPrice = hasMissingPrice([...materialLines.map((line) => line.source), sell.source]);
+    const { profit } = computeProfit(sell.price, cost, missingPrice);
+    return [
+      {
+        id,
+        itemId: formula.item_id,
+        level: formula.level ?? '',
+        materials,
+        materialLines,
+        materialPrice,
+        chance,
+        cost,
+        sellPrice: sell.price,
+        sellSource: sell.source,
+        profit,
+        expectedXp: fletchingExpectedXp(formula, xpTable),
+        profitPerXp: profitPerXp(profit, fletchingFormulaXp(formula, xpTable)),
         missingPrice,
       },
     ];
@@ -221,6 +263,20 @@ export function getEnchantingPlans(
   return filtered;
 }
 
+const ENCHANT_LUCKY_STONE_ID = 593;
+
+/**
+ * 某一列依「所選方案」的利潤：成品價 − 該方案的期望成本。
+ * 成品價或方案材料任一來源為 none、或期望成本不是有限數字（成功率 0）時利潤為空值。
+ */
+export function enchantPlanProfit(
+  row: { productPrice: number; productSource: PriceSource },
+  plan: { expectedCost: number; missingPrice: boolean },
+) {
+  const missingPrice = plan.missingPrice || row.productSource === 'none';
+  return { ...computeProfit(row.productPrice, plan.expectedCost, missingPrice), missingPrice };
+}
+
 export function enchantRows(data: ReleaseData, priceRows: PriceRow[]) {
   const rows = buildPriceMap(priceRows);
   return data.itemBase.flatMap((item, index) => {
@@ -229,13 +285,20 @@ export function enchantRows(data: ReleaseData, priceRows: PriceRow[]) {
     let slot = Number(params.slot);
     if (slot === 3 && item.b_t === 3) slot = 7;
     const level = itemLevelFromParams(params);
-    const price = getMaterialPrice(item.b_i ?? index, data.itemBase, rows);
+    const { price, source: priceSource } = resolveMaterialPrice(item.b_i ?? index, data.itemBase, rows);
     const allPlans = getEnchantingPlans(slot, level, data.forge, data.itemBase, rows).map((plan) => {
       const chance = Math.min(1, plan.probability + (Number(params.enchant_bonus) || 0));
+      // 方案材料：卷軸、幸運石（有用才算）、被附魔的道具本身
+      const missingPrice = hasMissingPrice([
+        priceSource,
+        resolveMaterialPrice(plan.combo[0], data.itemBase, rows).source,
+        ...(plan.combo[1] > 0 ? [resolveMaterialPrice(ENCHANT_LUCKY_STONE_ID, data.itemBase, rows).source] : []),
+      ]);
       return {
         ...plan,
         chance,
         expectedCost: chance > 0 ? (plan.cost + price) / chance : Infinity,
+        missingPrice,
       };
     });
     // 同 chance 只留期望成本最低的一個，與舊版 enchantCost.js › bestPlansByChance 一致。
@@ -248,6 +311,7 @@ export function enchantRows(data: ReleaseData, priceRows: PriceRow[]) {
     });
     const plans = [...bestByChance.values()].sort((a, b) => a.expectedCost - b.expectedCost);
     if (!plans.length) return [];
+    const product = resolveSellPrice(Number(params.enchant_id), data, rows);
     return [
       {
         itemId: item.b_i ?? index,
@@ -255,7 +319,8 @@ export function enchantRows(data: ReleaseData, priceRows: PriceRow[]) {
         bonus: Number(params.enchant_bonus) || 0,
         price,
         productId: Number(params.enchant_id),
-        productPrice: getItemSellPrice(Number(params.enchant_id), data, rows),
+        productPrice: product.price,
+        productSource: product.source,
         plans,
       },
     ];
@@ -314,6 +379,8 @@ export interface BreedingFoodCost {
   quantity: number;
   unitCost: number;
   totalCost: number;
+  /** 所選食物的價格來源；沒有食物時為 undefined */
+  source?: PriceSource;
 }
 
 export interface BreedingPlanReturn {
@@ -327,6 +394,8 @@ export interface BreedingPlan {
   adjustment: number;
   returns: BreedingPlanReturn[];
   totalValue: number;
+  /** 任一有機率拿到的回報，其道具查不到價格 */
+  missingPrice: boolean;
 }
 
 /** 舊版成本算式的一項：base = 保險價與道具價 25% 取小（insurance 為取到保險價），food = 單價*數量 */
@@ -341,12 +410,26 @@ export interface BreedingRow {
   level: number;
   cost: number;
   costParts: BreedingCostPart[];
+  /** 父代道具或所選食物查不到價格（成本因此偏低） */
+  costMissingPrice: boolean;
   exp: number;
   oneBar: string;
   full: string;
   comp: string;
   plans: BreedingPlan[];
   bestPlanIndex: number;
+}
+
+/**
+ * 某一列依「所選方案」的利潤：方案總值 − 列的成本。
+ * 成本（父代道具、食物）或方案回報任一查不到價格時為空值。
+ */
+export function breedingPlanProfit(
+  row: Pick<BreedingRow, 'cost' | 'costMissingPrice'>,
+  plan: Pick<BreedingPlan, 'totalValue' | 'missingPrice'>,
+) {
+  const missingPrice = row.costMissingPrice || plan.missingPrice;
+  return { ...computeProfit(plan.totalValue, row.cost, missingPrice), missingPrice };
 }
 
 /**
@@ -362,11 +445,11 @@ export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem
   Object.entries(eats).forEach(([itemId, eatValue]) => {
     const quantity = Math.ceil((happiness - eatInterval) / (Number(eatValue) * eatInterval));
     if (!(quantity > 0)) return;
-    const unitCost = getMaterialPrice(Number(itemId), itemBase, rows);
+    const { price: unitCost, source } = resolveMaterialPrice(Number(itemId), itemBase, rows);
     const totalCost = unitCost * quantity;
     if (totalCost < minTotalCost) {
       minTotalCost = totalCost;
-      cheapest = { itemId: Number(itemId), quantity, unitCost, totalCost };
+      cheapest = { itemId: Number(itemId), quantity, unitCost, totalCost, source };
     }
   });
   return cheapest;
@@ -378,22 +461,29 @@ export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem
  */
 function breedingParentBaseCost(parent: PetItem, itemBase: ItemBaseItem[], rows: PriceInput) {
   const insuranceCost = Number(parent.params?.insurance_cost?.[0]) || 0;
-  const itemPrice = parent.params?.item_id ? getMaterialPrice(parent.params.item_id, itemBase, rows) * 0.25 : 0;
-  return { value: Math.min(insuranceCost, itemPrice), insurance: insuranceCost < itemPrice };
+  const itemResult = parent.params?.item_id ? resolveMaterialPrice(parent.params.item_id, itemBase, rows) : null;
+  const itemPrice = itemResult ? itemResult.price * 0.25 : 0;
+  return {
+    value: Math.min(insuranceCost, itemPrice),
+    insurance: insuranceCost < itemPrice,
+    missingPrice: itemResult?.source === 'none',
+  };
 }
 
 /** 比照舊版成本算式的項目順序：parent1 基本成本、parent1 食物（>0 才列）、parent2 同 */
 function breedingCostParts(parents: PetItem[], itemBase: ItemBaseItem[], rows: PriceInput) {
   const parts: BreedingCostPart[] = [];
   let total = 0;
+  let missingPrice = false;
   parents.forEach((parent) => {
     const base = breedingParentBaseCost(parent, itemBase, rows);
     const food = cheapestBreedingFoodCost(parent, itemBase, rows);
+    missingPrice = mergeMissingPrice(missingPrice, base.missingPrice, food.source === 'none');
     parts.push({ kind: 'base', value: base.value, insurance: base.insurance });
     if (food.totalCost > 0) parts.push({ kind: 'food', unitCost: food.unitCost, quantity: food.quantity });
     total += base.value + food.totalCost;
   });
-  return { parts, total };
+  return { parts, total, missingPrice };
 }
 
 /** 比照舊版 getMaxAdjustment：各筆 return 的 max_chance - base_chance 最大值，單位為百分點。 */
@@ -413,6 +503,7 @@ export function breedingPlans(like: Record<string, any>, data: ReleaseData, rows
   for (let adjustment = 0; adjustment <= maxAdjustment; adjustment += 1) {
     let cumulativeFailureRate = 1;
     let totalValue = 0;
+    let missingPrice = false;
     const planReturns = returns.map((entry) => {
       const baseChance = Number(entry.base_chance) || 0;
       const maxChance = Number(entry.max_chance) || 0;
@@ -420,12 +511,14 @@ export function breedingPlans(like: Record<string, any>, data: ReleaseData, rows
       const actualChance = cumulativeFailureRate * adjustedChance;
       cumulativeFailureRate *= 1 - adjustedChance;
       const pet = data.pets[entry.pet_id];
-      const itemPrice = pet?.params?.item_id ? getItemSellPrice(pet.params.item_id, data, rows) : 0;
+      const sell = pet?.params?.item_id ? resolveSellPrice(pet.params.item_id, data, rows) : null;
+      const itemPrice = sell?.price ?? 0;
+      if (sell?.source === 'none' && actualChance > 0) missingPrice = true;
       const expectedValue = actualChance * itemPrice;
       totalValue += expectedValue;
       return { petId: Number(entry.pet_id), actualChance, itemPrice, expectedValue };
     });
-    plans.push({ adjustment, returns: planReturns, totalValue });
+    plans.push({ adjustment, returns: planReturns, totalValue, missingPrice });
   }
   return plans;
 }
@@ -446,7 +539,7 @@ export function breedingRows(data: ReleaseData, priceRows: PriceRow[]): Breeding
       // 比照舊版 generatePlanInfo：依 totalValue 由高到低排序，最佳方案在最上方（同值維持原順序）
       const plans = [...breedingPlans(like, data, prices)].sort((a, b) => b.totalValue - a.totalValue);
       const bestPlanIndex = 0;
-      const { parts: costParts, total: cost } = breedingCostParts([parent1, parent2], data.itemBase, prices);
+      const { parts: costParts, total: cost, missingPrice: costMissingPrice } = breedingCostParts([parent1, parent2], data.itemBase, prices);
       const eatInterval1 = Number(parent1.params?.eat_interval) || 0;
       const eatInterval2 = Number(parent2.params?.eat_interval) || 0;
       const happiness1 = Number(parent1.params?.happiness) || 0;
@@ -458,6 +551,7 @@ export function breedingRows(data: ReleaseData, priceRows: PriceRow[]): Breeding
         level: Math.max(Number(parent1.params?.breeding_level) || 0, Number(parent2.params?.breeding_level) || 0),
         cost,
         costParts,
+        costMissingPrice,
         exp: Number(like.xp) || 0,
         oneBar: `${eatInterval1} | ${eatInterval2} (min)`,
         full: `${happiness1 - eatInterval1} | ${happiness2 - eatInterval2} (min)`,

@@ -147,5 +147,15 @@
     "Output price": "产出价",
     "Material cost": "材料成本",
     "Expected value": "期望产值",
-    "Difference": "差额"
+    "Difference": "差额",
+    "Price conflicts": "价格冲突",
+    "Items with different prices": "与本机价格不同的物品",
+    "Old": "旧值",
+    "New": "新值",
+    "Use": "采用",
+    "Keep old": "保留旧的",
+    "Use new": "套用新的",
+    "Delete price": "删除价格",
+    "Delete the price of this item?": "确定要删除此物品的价格吗？",
+    "Fletching": "制箭"
 }

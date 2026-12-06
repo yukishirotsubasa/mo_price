@@ -43,6 +43,7 @@ export const NAV_TREE: NavGroup[] = [
       page('enchanting-cost', 'Enchanting'),
       page('recycle', 'Recycle'),
       page('firelord-set', 'Firelord Set'),
+      page('craft-fletching', 'Fletching'),
     ]),
     page('breeding', 'Breeding'),
     page('mos-market', 'MOS Market'),

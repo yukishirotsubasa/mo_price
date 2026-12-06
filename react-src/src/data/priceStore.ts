@@ -2,6 +2,8 @@ import type { ItemBaseItem, NpcBaseItem, PriceRow, ReleaseData } from '../types'
 
 const CACHE_KEY = 'price_data';
 const LAST_SHEET_KEY = 'lastSuccessfulGoogleSheetUrl';
+/** 價格資料最後一次由新站寫入的毫秒時間戳；舊站不寫這個 key */
+const UPDATED_AT_KEY = 'price_data_updated_at';
 
 function parseNumericField(value: unknown): number | null {
   if (value === '' || value === null || value === undefined) return 0;
@@ -37,6 +39,17 @@ export function readPriceRows(): PriceRow[] {
 export function writePriceRows(rows: PriceRow[]) {
   const filtered = rows.filter((row) => row[1] !== 0 || row[2] !== 0 || row[3] !== 0);
   localStorage.setItem(CACHE_KEY, JSON.stringify(filtered));
+  localStorage.setItem(UPDATED_AT_KEY, String(Date.now()));
+}
+
+/** 讀不到或不是正整數時回傳 null（頁面留白） */
+export function readPriceUpdatedAt(): number | null {
+  try {
+    const value = Number(localStorage.getItem(UPDATED_AT_KEY));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export function readLastSheetUrl() {
@@ -126,7 +139,31 @@ export function rowsToCsv(rows: PriceRow[]) {
     .join('\n');
 }
 
-export function mergePriceRows(newRows: PriceRow[], oldRows: PriceRow[], useNewConflicts: boolean): PriceRow[] {
+/** 同一物品新舊價格列不同：買價、賣價、自訂價任一不同才算；新增或只在舊資料的列不算 */
+export interface PriceConflict {
+  itemId: number;
+  oldRow: PriceRow;
+  newRow: PriceRow;
+}
+
+export function findPriceConflicts(newRows: PriceRow[], oldRows: PriceRow[]): PriceConflict[] {
+  const oldMap = new Map(oldRows.map((row) => [row[0], row]));
+  const conflicts: PriceConflict[] = [];
+  for (const newRow of newRows) {
+    const oldRow = oldMap.get(newRow[0]);
+    if (!oldRow) continue;
+    if (oldRow[1] !== newRow[1] || oldRow[2] !== newRow[2] || oldRow[3] !== newRow[3]) {
+      conflicts.push({ itemId: newRow[0], oldRow, newRow });
+    }
+  }
+  return conflicts;
+}
+
+/**
+ * 逐筆合併（不寫入）：只在舊資料的列保留、只在新資料的列加入、
+ * 沒有衝突的列保留舊列、衝突的列依 `useNew(itemId)` 取新或舊。
+ */
+export function resolvePriceRows(newRows: PriceRow[], oldRows: PriceRow[], useNew: (itemId: number) => boolean): PriceRow[] {
   const oldMap = new Map(oldRows.map((row) => [row[0], row]));
   const newMap = new Map(newRows.map((row) => [row[0], row]));
   const finalRows: PriceRow[] = [];
@@ -135,16 +172,28 @@ export function mergePriceRows(newRows: PriceRow[], oldRows: PriceRow[], useNewC
     if (!newMap.has(oldRow[0])) finalRows.push(oldRow);
   }
 
+  const conflictIds = new Set(findPriceConflicts(newRows, oldRows).map((conflict) => conflict.itemId));
   for (const newRow of newRows) {
     const oldRow = oldMap.get(newRow[0]);
     if (!oldRow) {
       finalRows.push(newRow);
       continue;
     }
-    const changed = JSON.stringify(oldRow.slice(1)) !== JSON.stringify(newRow.slice(1));
-    finalRows.push(changed ? (useNewConflicts ? newRow : oldRow) : oldRow);
+    finalRows.push(conflictIds.has(newRow[0]) && useNew(newRow[0]) ? newRow : oldRow);
   }
+  return finalRows;
+}
 
+/** 全部套用新的（`useNewConflicts`）或全部保留舊的，並寫入 localStorage */
+export function mergePriceRows(newRows: PriceRow[], oldRows: PriceRow[], useNewConflicts: boolean): PriceRow[] {
+  const finalRows = resolvePriceRows(newRows, oldRows, () => useNewConflicts);
+  writePriceRows(finalRows);
+  return finalRows;
+}
+
+/** 依逐筆選擇合併（`choices[itemId]` 為 'new' 才用新值，其餘保留舊值），並寫入 localStorage */
+export function mergePriceRowsByChoice(newRows: PriceRow[], oldRows: PriceRow[], choices: Record<number, 'old' | 'new'>): PriceRow[] {
+  const finalRows = resolvePriceRows(newRows, oldRows, (itemId) => choices[itemId] === 'new');
   writePriceRows(finalRows);
   return finalRows;
 }

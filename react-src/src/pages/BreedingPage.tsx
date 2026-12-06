@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { LevelCell } from '../components/LevelCell';
 import { PlanAccordion } from '../components/PlanAccordion';
+import { profitCell } from '../components/ProfitCell';
 import { useAppContext } from '../context/AppContext';
-import { breedingRows } from '../lib/calculations';
+import { breedingPlanProfit, breedingRows } from '../lib/calculations';
 import { formatNumber, percent } from '../lib/format';
+import { hideMissingPriceFilter, profitableOnlyFilter, type ProfitFilterRow } from '../lib/profitFilters';
+import type { TableFilter } from '../lib/tableFilters';
 import { buildPriceMap, getMaterialPrice } from '../data/priceStore';
 import { Page, itemCell } from './common';
 
@@ -13,6 +17,25 @@ export function BreedingPage() {
   const [selectedPlans, setSelectedPlans] = useState<Record<string, number>>({});
   const rows = useMemo(() => (data ? breedingRows(data, priceRows) : []), [data, priceRows]);
   const priceMap = useMemo(() => buildPriceMap(priceRows), [priceRows]);
+  type BreedingTableRow = (typeof rows)[number];
+  // 利潤依「目前所選方案」；沒有方案的列利潤為空值
+  const profitOf = (row: BreedingTableRow, selected: Record<string, number>): ProfitFilterRow => {
+    const plan = row.plans[selected[row.key] ?? row.bestPlanIndex] ?? row.plans[row.bestPlanIndex];
+    if (!plan) return { profit: null, missingPrice: false };
+    const { profit, missingPrice } = breedingPlanProfit(row, plan);
+    return { profit, missingPrice };
+  };
+  // 工具列開關要看所選方案的利潤，所以篩選條件跟著選取狀態重建
+  const filters = useMemo<TableFilter<BreedingTableRow>[]>(
+    () =>
+      [profitableOnlyFilter, hideMissingPriceFilter].map((filter) => ({
+        ...filter,
+        predicate: (row) => filter.predicate(profitOf(row, selectedPlans), 0),
+      })),
+    // profitOf 只讀取參數，不依賴元件狀態
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedPlans],
+  );
   if (!data) return null;
   // 比照舊版 generateParentInfo：寵物圖片 / 保險成本（便宜時加 ✓）/ 食物與每條消耗量
   const parentCell = (parent: (typeof rows)[number]['parent1']) => {
@@ -76,14 +99,16 @@ export function BreedingPage() {
           `${t('Parent')}2`,
           t('plan'),
           t('cost'),
+          t('Profit'),
           t('one bar'),
           t('Full'),
           t('comp'),
           t('experience'),
         ]}
         rows={rows}
+        filters={filters}
         renderRow={(row) => [
-          row.level,
+          <LevelCell level={row.level} skill="breeding" />,
           parentCell(row.parent1),
           parentCell(row.parent2),
           renderPlans(row),
@@ -98,6 +123,7 @@ export function BreedingPage() {
             ))}
             <div className="cost-result">={formatNumber(row.cost)}</div>
           </div>,
+          profitCell(profitOf(row, selectedPlans).profit),
           row.oneBar,
           row.full,
           row.comp,

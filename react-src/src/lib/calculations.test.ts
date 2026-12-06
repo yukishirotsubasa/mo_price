@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ReleaseData } from '../types';
+import { profitPerXp } from './profit';
 import { loadReleaseForTest } from '../test/loadRelease';
-import { carpentryCostRows, flattenPattern, isCarpentryCraftable, isRecycleExcluded, forgeCostRows, formulaLevelSkill, recycleRows, sequenceChanceRows } from './calculations';
+import { breedingPlanProfit, breedingRows, carpentryCostRows, enchantPlanProfit, enchantRows, fletchingCostRows, flattenPattern, isCarpentryCraftable, isRecycleExcluded, forgeCostRows, formulaLevelSkill, recycleRows, sequenceChanceRows } from './calculations';
 
 describe('forgeCostRows 新欄位（合成資料）', () => {
   // 物品 1 為材料（自訂價 40）、物品 2 為成品（自訂價 100）；材料經驗 1 號 = 100
@@ -178,6 +179,170 @@ describe('recycleRows 排除與新欄位（合成資料）', () => {
   });
 });
 
+describe('enchantRows 依方案的利潤（合成資料）', () => {
+  // 物品 10（slot 2）附魔成 11；卷軸 20 基礎成功率 0.5；被附魔道具本身 100、卷軸 200、幸運石 593 為 50、成品 1000
+  const synthetic = {
+    itemBase: [{ b_i: 10, params: { enchant_id: 11, slot: 2, min_defense: 5 } }],
+    npcBase: [],
+    forge: { enchantingChancesArmor: { 20: () => 0.5 } },
+  } as unknown as ReleaseData;
+  const prices: Array<[number, number, number, number]> = [
+    [10, 0, 0, 100],
+    [20, 0, 0, 200],
+    [593, 0, 0, 50],
+    [11, 0, 0, 1000],
+  ];
+
+  it('方案 expectedCost 600、成品價 1000：利潤 400', () => {
+    const [row] = enchantRows(synthetic, prices);
+    const plan = row.plans.find((entry) => entry.chance === 0.5)!;
+    expect(plan.expectedCost).toBe(600);
+    expect(enchantPlanProfit(row, plan).profit).toBe(400);
+    expect(enchantPlanProfit(row, plan).missingPrice).toBe(false);
+  });
+
+  it('利潤跟著所選方案：每個方案的利潤 = 成品價 − 該方案 expectedCost', () => {
+    const [row] = enchantRows(synthetic, prices);
+    expect(row.plans.length).toBeGreaterThan(1);
+    const profits = row.plans.map((plan) => enchantPlanProfit(row, plan).profit);
+    row.plans.forEach((plan, index) => expect(profits[index]).toBe(1000 - plan.expectedCost));
+    expect(new Set(profits).size).toBe(row.plans.length);
+  });
+
+  it('成品來源為 none：利潤為空值且標為缺價格', () => {
+    const [row] = enchantRows(synthetic, prices.filter(([id]) => id !== 11));
+    expect(row.productSource).toBe('none');
+    const result = enchantPlanProfit(row, row.plans[0]);
+    expect(result.profit).toBeNull();
+    expect(result.missingPrice).toBe(true);
+  });
+
+  it('方案材料（卷軸）來源為 none：利潤為空值', () => {
+    const [row] = enchantRows(synthetic, prices.filter(([id]) => id !== 20));
+    expect(enchantPlanProfit(row, row.plans[0]).profit).toBeNull();
+  });
+
+  it('只有用到幸運石的方案才受幸運石缺價格影響', () => {
+    const [row] = enchantRows(synthetic, prices.filter(([id]) => id !== 593));
+    const withoutLucky = row.plans.find((plan) => plan.combo[1] === 0)!;
+    const withLucky = row.plans.find((plan) => plan.combo[1] > 0)!;
+    expect(enchantPlanProfit(row, withoutLucky).missingPrice).toBe(false);
+    expect(enchantPlanProfit(row, withLucky).missingPrice).toBe(true);
+  });
+});
+
+describe('breedingRows 依方案的利潤（合成資料）', () => {
+  // 寵物 1、2 互為配對：保險價 200（道具價 25% 較高時取保險價）、沒有食物，所以成本 = 200 + 200 = 400
+  // 配對回報寵物 3（道具 30，售價自訂 1000）：base_chance 0.5、max_chance 0.7，adjustment 0..20
+  const pet = (id: number, extra: Record<string, unknown> = {}) => ({
+    b_i: id,
+    name: `pet${id}`,
+    params: { item_id: 100 + id, insurance_cost: [200, 1], ...extra },
+  });
+  const synthetic = {
+    itemBase: [],
+    npcBase: [],
+    pets: [
+      undefined,
+      pet(1, { likes: [{ pet_id: 2, xp: 10, returns: [{ pet_id: 3, base_chance: 0.5, max_chance: 0.7 }] }] }),
+      pet(2),
+      pet(3),
+    ],
+  } as unknown as ReleaseData;
+  const prices: Array<[number, number, number, number]> = [
+    [101, 0, 0, 1000],
+    [102, 0, 0, 1000],
+    [103, 0, 0, 1000],
+  ];
+
+  it('方案 totalValue 500、cost 200：利潤 300', () => {
+    expect(breedingPlanProfit({ cost: 200, costMissingPrice: false }, { totalValue: 500, missingPrice: false }).profit).toBe(300);
+  });
+
+  it('利潤跟著所選方案：每個方案的利潤 = 該方案 totalValue − cost', () => {
+    const [row] = breedingRows(synthetic, prices);
+    expect(row.cost).toBe(400);
+    expect(row.plans.length).toBeGreaterThan(1);
+    const profits = row.plans.map((plan) => breedingPlanProfit(row, plan).profit);
+    row.plans.forEach((plan, index) => expect(profits[index]).toBe(plan.totalValue - 400));
+    expect(new Set(profits).size).toBe(row.plans.length);
+  });
+
+  it('方案回報的道具來源為 none：該方案利潤為空值', () => {
+    const [row] = breedingRows(synthetic, prices.filter(([id]) => id !== 103));
+    const result = breedingPlanProfit(row, row.plans[0]);
+    expect(result.profit).toBeNull();
+    expect(result.missingPrice).toBe(true);
+  });
+
+  it('父代道具來源為 none：成本缺價格，所有方案利潤為空值', () => {
+    const [row] = breedingRows(synthetic, prices.filter(([id]) => id !== 101));
+    expect(row.costMissingPrice).toBe(true);
+    row.plans.forEach((plan) => expect(breedingPlanProfit(row, plan).profit).toBeNull());
+  });
+});
+
+describe('fletchingCostRows（合成資料）', () => {
+  // 材料 1、2、3 各 10 / 20 / 30（自訂價），成品 9 售價 200；材料經驗 1、2、3 各 1 / 1 / 2
+  const synthetic = (formula: Record<string, unknown>) =>
+    ({
+      fletchingFormulas: { 5: { item_id: 9, level: 3, chance: 1, pattern: [1, 2, 3], ...formula } },
+      itemBase: [],
+      npcBase: [],
+      fletchingMaterialXp: { 1: 1, 2: 1, 3: 2 },
+    }) as unknown as ReleaseData;
+  const prices: Array<[number, number, number, number]> = [
+    [1, 0, 0, 10],
+    [2, 0, 0, 20],
+    [3, 0, 0, 30],
+    [9, 0, 0, 200],
+  ];
+
+  it('3 個材料、成功率 1：材料價 60、期望成本 60、利潤 140', () => {
+    const [row] = fletchingCostRows(synthetic({}), prices);
+    expect(row.materialPrice).toBe(60);
+    expect(row.cost).toBe(60);
+    expect(row.profit).toBe(140);
+    expect(row.materialLines).toHaveLength(3);
+  });
+
+  it('成功率 0.5：期望成本為材料價 ÷ 成功率', () => {
+    const [row] = fletchingCostRows(synthetic({ chance: 0.5 }), prices);
+    expect(row.cost).toBe(120);
+    expect(row.profit).toBe(80);
+  });
+
+  it('期望經驗 = 材料經驗加總 × 成功率；每經驗花費不乘成功率', () => {
+    const [full] = fletchingCostRows(synthetic({}), prices);
+    expect(full.expectedXp).toBe(4);
+    expect(full.profitPerXp).toBe(140 / 4);
+    const [half] = fletchingCostRows(synthetic({ chance: 0.5 }), prices);
+    expect(half.expectedXp).toBe(2);
+    expect(half.profitPerXp).toBe(80 / 4);
+  });
+
+  it('利潤 100、經驗加總 4 得 25；經驗加總 0 或利潤為空值得空值', () => {
+    expect(profitPerXp(100, 4)).toBe(25);
+    expect(profitPerXp(100, 0)).toBeNull();
+    expect(profitPerXp(null, 4)).toBeNull();
+    const noXp = { ...synthetic({}), fletchingMaterialXp: {} } as ReleaseData;
+    expect(fletchingCostRows(noXp, prices)[0].profitPerXp).toBeNull();
+    expect(fletchingCostRows(synthetic({}), prices.filter(([id]) => id !== 2))[0].profitPerXp).toBeNull();
+  });
+
+  it('重複材料合併為數量 2 以上', () => {
+    const [row] = fletchingCostRows(synthetic({ pattern: [1, 1, 3] }), prices);
+    expect(row.materials).toEqual([[1, 2], [3, 1]]);
+    expect(row.materialPrice).toBe(50);
+  });
+
+  it('成品或材料來源為 none：缺價格、利潤為空值', () => {
+    const [row] = fletchingCostRows(synthetic({}), prices.filter(([id]) => id !== 9));
+    expect(row.missingPrice).toBe(true);
+    expect(row.profit).toBeNull();
+  });
+});
+
 describe('flattenPattern', () => {
   it('攤平二維 pattern 並計次，略過 -1', () => {
     const counts = flattenPattern([[1, 2, -1], [1, -1, 3], 1]);
@@ -228,6 +393,17 @@ describe('7649 資料列數基準', () => {
 
   it('carpentryCostRows 208 列（排除沒有 consumes 或 craftable 為 false 的 64 筆）', () => {
     expect(carpentryCostRows(data, [])).toHaveLength(208);
+  });
+
+  it('fletchingCostRows 155 列，期望經驗等於 FLETCHING_MATERIAL_XP 加總乘成功率', () => {
+    const rows = fletchingCostRows(data, []);
+    expect(rows).toHaveLength(155);
+    const formulas = data.fletchingFormulas as Record<string, { pattern: number[]; chance: number }>;
+    for (const row of rows) {
+      const formula = formulas[row.id];
+      const sum = formula.pattern.reduce((total, materialId) => total + (Number(data.fletchingMaterialXp[String(materialId)]) || 0), 0);
+      expect(row.expectedXp).toBeCloseTo(sum * formula.chance);
+    }
   });
 
   it('recycleRows 768 列（新排除規則）', () => {
