@@ -7,7 +7,6 @@
 ## Suggested Implementation Order
 
 ```text
-woodcutting1 -> mining1 -> fishing1 -> farming1 -> mushroom1
 ```
 
 ---
@@ -57,11 +56,11 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `cooking1` | 完成 | Medium | jewelry1 | craft/Cooking 頁 |
 | `wizardry1` | 完成 | Medium | jewelry1 | craft/Wizardry 頁 |
 | `fungiculture1` | 完成 | Medium | jewelry1 | craft/Fungiculture 頁（孢子製作） |
-| `woodcutting1` | 等待 | Medium | recipe1, parts1, parts2, table1, profile2, sidebar1 | gather 群組、woodcutting 頁與共用 gather 技能頁元件 |
-| `mining1` | 等待 | Medium | woodcutting1 | gather/mining 頁 |
-| `fishing1` | 等待 | Medium | woodcutting1 | gather/fishing 頁 |
-| `farming1` | 等待 | Medium | woodcutting1 | gather/farming 頁 |
-| `mushroom1` | 等待 | Medium | woodcutting1 | gather/mushroom 頁（蘑菇採集） |
+| `woodcutting1` | 完成 | Medium | recipe1, parts1, parts2, table1, profile2, sidebar1 | gather 群組、woodcutting 頁與共用 gather 技能頁元件 |
+| `mining1` | 完成 | Medium | woodcutting1 | gather/mining 頁 |
+| `fishing1` | 完成 | Medium | woodcutting1 | gather/fishing 頁 |
+| `farming1` | 完成 | Medium | woodcutting1 | gather/farming 頁 |
+| `mushroom1` | 完成 | Medium | woodcutting1 | gather/mushroom 頁（蘑菇採集） |
 
 ### Maintenance / Other
 

@@ -17,6 +17,11 @@ const AlchemyPage = lazy(() => import('./pages/AlchemyPage').then((m) => ({ defa
 const CookingPage = lazy(() => import('./pages/CookingPage').then((m) => ({ default: m.CookingPage })));
 const WizardryPage = lazy(() => import('./pages/WizardryPage').then((m) => ({ default: m.WizardryPage })));
 const FungiculturePage = lazy(() => import('./pages/FungiculturePage').then((m) => ({ default: m.FungiculturePage })));
+const WoodcuttingPage = lazy(() => import('./pages/WoodcuttingPage').then((m) => ({ default: m.WoodcuttingPage })));
+const MiningPage = lazy(() => import('./pages/MiningPage').then((m) => ({ default: m.MiningPage })));
+const FishingPage = lazy(() => import('./pages/FishingPage').then((m) => ({ default: m.FishingPage })));
+const FarmingPage = lazy(() => import('./pages/FarmingPage').then((m) => ({ default: m.FarmingPage })));
+const MushroomPage = lazy(() => import('./pages/MushroomPage').then((m) => ({ default: m.MushroomPage })));
 const KeyPage = lazy(() => import('./pages/KeyPage').then((m) => ({ default: m.KeyPage })));
 const MarketPricePage = lazy(() => import('./pages/MarketPricePage').then((m) => ({ default: m.MarketPricePage })));
 const MonsterBookDebuffPage = lazy(() => import('./pages/MonsterBookDebuffPage').then((m) => ({ default: m.MonsterBookDebuffPage })));
@@ -59,6 +64,11 @@ const pageElements: Record<string, JSX.Element> = {
   'craft-wizardry': <WizardryPage />,
   'craft-cooking': <CookingPage />,
   'craft-alchemy': <AlchemyPage />,
+  'gather-woodcutting': <WoodcuttingPage />,
+  'gather-mining': <MiningPage />,
+  'gather-fishing': <FishingPage />,
+  'gather-farming': <FarmingPage />,
+  'gather-mushroom': <MushroomPage />,
   breeding: <BreedingPage />,
   'mos-market': <MosMarketPage />,
   item: <WikiItemPage />,

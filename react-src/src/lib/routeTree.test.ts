@@ -26,6 +26,11 @@ describe('ancestorGroupIds', () => {
   it('craft-fungiculture 在 craft 群組內', () => {
     expect(ancestorGroupIds(NAV_TREE, 'craft-fungiculture')).toEqual(['price', 'price-craft']);
   });
+  it('gather 頁在 gather 群組內', () => {
+    for (const path of ['gather-woodcutting', 'gather-mining', 'gather-fishing', 'gather-farming', 'gather-mushroom']) {
+      expect(ancestorGroupIds(NAV_TREE, path)).toEqual(['price', 'price-gather']);
+    }
+  });
   it('直屬 Price Calculator 的頁面只回一層', () => {
     expect(ancestorGroupIds(NAV_TREE, 'market')).toEqual(['price']);
   });

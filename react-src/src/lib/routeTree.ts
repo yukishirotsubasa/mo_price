@@ -50,6 +50,13 @@ export const NAV_TREE: NavGroup[] = [
       page('craft-cooking', 'Cooking'),
       page('craft-alchemy', 'Alchemy'),
     ]),
+    group('price-gather', 'gather', [
+      page('gather-woodcutting', 'Woodcutting'),
+      page('gather-mining', 'Mining'),
+      page('gather-fishing', 'Fishing'),
+      page('gather-farming', 'Farming'),
+      page('gather-mushroom', 'Mushroom'),
+    ]),
     page('breeding', 'Breeding'),
     page('mos-market', 'MOS Market'),
   ]),
