@@ -46,7 +46,7 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 |---|---|---|---|---|
 | `parts1` | 完成 | High | price1 | 利潤與 ROI 顯示、來源徽章、材料明細元件 |
 | `parts2` | 完成 | High | parts1, price1 | 就地調價彈窗 |
-| `table1` | 完成 | High | test1 | DataTable：匯出 CSV、篩選開關、欄位預設隱藏 |
+| `table1` | 完成 | High | test1 | DataTable：篩選開關、欄位預設隱藏 |
 | `forging1` | 等待 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Forging 頁利潤、ROI、期望經驗、材料明細、等級變色 |
 | `forging2` | 等待 | Medium | forging1, recipe1 | Forging 頁 Furnace 冶煉表（23 筆） |
 | `carpentry1` | 等待 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Carpentry 頁排除不可製作與利潤、期望經驗、等級變色 |
