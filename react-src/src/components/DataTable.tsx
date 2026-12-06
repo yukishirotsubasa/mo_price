@@ -11,6 +11,8 @@ import { useAppContext } from '../context/AppContext';
 import { ItemDisplay, itemDisplayText } from './ItemDisplay';
 import { LevelCell } from './LevelCell';
 import { PlanAccordion } from './PlanAccordion';
+import { PriceCell } from './PriceCell';
+import { formatNumber } from '../lib/format';
 import { applyFilters, type TableFilter } from '../lib/tableFilters';
 
 interface DataTableProps<T> {
@@ -56,6 +58,7 @@ function nodeText(node: ReactNode, forSort = false): string {
     if (node.type === ItemDisplay) {
       return itemDisplayText(props.itemId, props.data, props.translate, props.showId);
     }
+    if (node.type === PriceCell) return formatNumber(props.value);
     if (node.type === LevelCell) return props.level === null || props.level === undefined ? '' : String(props.level);
     if (node.type === PlanAccordion) {
       const plans: unknown[] = props.plans ?? [];

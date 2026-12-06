@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DataTable } from '../components/DataTable';
 import { Modal } from '../components/Modal';
+import { PriceCell } from '../components/PriceCell';
 import { useAppContext } from '../context/AppContext';
 import { formatNumber } from '../lib/format';
 import {
@@ -12,6 +13,7 @@ import {
   readLastSheetUrl,
   readPriceUpdatedAt,
   rowsToCsv,
+  savePriceEdit,
   upsertPriceRow,
   writeLastSheetUrl,
   type PriceConflict,
@@ -128,6 +130,15 @@ export function MarketPricePage() {
     setPriceRows(upsertPriceRow(priceRows, next));
   };
 
+  // 總表儲存格寫入：三欄都變 0 時整列移除（與就地調價相同）
+  const commitPrice = (itemId: number, col: 1 | 2 | 3, value: number) => {
+    const existing = priceRows.find((row) => row[0] === itemId);
+    if (!existing) return;
+    const next: PriceRow = [...existing] as PriceRow;
+    next[col] = value;
+    setPriceRows(savePriceEdit(priceRows, next));
+  };
+
   const editorIds = [
     ...new Set([
       ...searchItems.map((item) => item.b_i),
@@ -222,9 +233,23 @@ export function MarketPricePage() {
           storageKey="tableHiddenColumns:market:price-list"
           headers={[t('Id'), t('Image'), t('Value'), t('market buy'), t('market sell'), t('custom price')]}
           rows={priceRows}
+          rowKey={(row) => row[0]}
           renderRow={(row) => {
             const item = data.itemBase.find((entry) => entry.b_i === row[0]);
-            return [row[0], itemCell(data, t, row[0]), formatNumber(item?.params?.price ?? ''), formatNumber(row[1]), formatNumber(row[2]), formatNumber(row[3])];
+            // 買價、賣價、自訂價可直接編輯；離開儲存格或按 Enter 寫入，排序以數值為準
+            const priceCell = (col: 1 | 2 | 3, label: string) => (
+              <span data-sort={row[col]}>
+                <PriceCell value={row[col]} label={label} onCommit={(value) => commitPrice(row[0], col, value)} />
+              </span>
+            );
+            return [
+              row[0],
+              itemCell(data, t, row[0]),
+              formatNumber(item?.params?.price ?? ''),
+              priceCell(1, t('market buy')),
+              priceCell(2, t('market sell')),
+              priceCell(3, t('custom price')),
+            ];
           }}
         />
       </div>
