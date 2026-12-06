@@ -227,9 +227,10 @@ export function recipeLevelRange(recipe: Recipe): { min: number; max: number } |
 /**
  * 成功率欄的文字：有玩家技能等級時為該等級的成功率；沒有時為 base_chance，
  * 有 max_chance 且大於 base 時顯示 `base~max`。
+ * 小數 3 位：採集頁的稀有產出機率最細到 0.008%（7649 版實測，其餘頁最多 1 位），多餘的 0 由 percent 去掉。
  */
 export function recipeChanceText(entry: RecipeReturn, skillLevel?: number) {
-  if (skillLevel !== undefined && Number.isFinite(skillLevel)) return percent(returnChance(entry, skillLevel), 1);
+  if (skillLevel !== undefined && Number.isFinite(skillLevel)) return percent(returnChance(entry, skillLevel), 3);
   const { min, max } = returnChanceRange(entry);
-  return max === null ? percent(min, 1) : `${percent(min, 1)}~${percent(max, 1)}`;
+  return max === null ? percent(min, 3) : `${percent(min, 3)}~${percent(max, 3)}`;
 }

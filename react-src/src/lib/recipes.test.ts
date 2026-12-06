@@ -60,6 +60,10 @@ describe('顯示文字', () => {
     expect(recipeChanceText(ret({ baseChance: 0.4 }))).toBe('40%');
     expect(recipeChanceText(ret({ baseChance: 0.4, maxChance: 0.9 }))).toBe('40%~90%');
     expect(recipeChanceText(ret({ chance: 0.25 }))).toBe('25%');
+    // 採集的稀有產出：小數最多 3 位，尾端的 0 去掉
+    expect(recipeChanceText(ret({ chance: 0.0015 }))).toBe('0.15%');
+    expect(recipeChanceText(ret({ chance: 0.00008 }))).toBe('0.008%');
+    expect(recipeChanceText(ret({ chance: 0.00058 }))).toBe('0.058%');
   });
 
   it('有技能等級：該等級的成功率；等級 60、level 40、base 0.4 為 60%', () => {
