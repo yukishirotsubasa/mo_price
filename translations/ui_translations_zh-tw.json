@@ -136,5 +136,16 @@
     "Player limit reached": "玩家數已達上限",
     "Enter a name": "請輸入名稱",
     "Name already exists": "名稱已存在",
-    "Delete": "刪除"
+    "Delete": "刪除",
+    "Expected XP": "期望經驗",
+    "Profitable only": "只看有賺",
+    "Hide missing prices": "隱藏缺價格",
+    "Material details": "材料明細",
+    "Furnace smelting": "爐具冶煉",
+    "Object": "物件",
+    "Output": "產出",
+    "Output price": "產出價",
+    "Material cost": "材料成本",
+    "Expected value": "期望產值",
+    "Difference": "差額"
 }

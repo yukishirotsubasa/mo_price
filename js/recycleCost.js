@@ -12,15 +12,11 @@ import { createItemNameMap, getItemSellPrice, getMaterialPrice, formatNumberWith
 export function generateRecycleCostTableData(FORGE_FORMULAS, generateTableHTML, createItemNameMap, itemBase, fletchingFormulas, arrowMaterialImg) {
     // 獲取 imageSheet 數據
     const imageSheet = window.allData?.imageSheet || null;
-    // 不可分解的 FORGE_FORMULAS key 清單取自 config/shared_lists.json；
-    // 載入失敗時 loadData() 已 reject，這裡不做空清單退路，避免靜默多列出項目
-    const exceptionFormulaIds = window.allData.sharedLists.recycle.exceptionFormulaIds;
-
     return Object.keys(FORGE_FORMULAS).flatMap(id => {
         const formula = FORGE_FORMULAS[id];
 
-        // 1. only_smelt為true的不可分解，可直接去除
-        if (exceptionFormulaIds.includes(Number(id)) || formula.only_smelt || itemBase[formula.item_id].params.no_smelt) {
+        // 1. 不可分解：公式 only_smelt、公式 no_smelt、道具 params.no_smelt 任一成立就不列
+        if (formula.only_smelt || formula.no_smelt || itemBase[formula.item_id].params.no_smelt) {
             return [];
         }
 

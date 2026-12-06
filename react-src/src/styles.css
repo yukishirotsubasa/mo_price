@@ -265,3 +265,6 @@ button.source-badge.is-clickable:hover { border-color: var(--accent); }
 .material-breakdown tr.is-top-cost td:last-child::after { content: ' ★'; }
 .price-editor-field { display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; gap: 8px; }
 .input.is-invalid { border-color: var(--danger); color: var(--danger); }
+.material-detail-cell { display: grid; gap: 6px; }
+.material-detail-summary { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.material-detail-toggle { padding: 0 6px; min-height: 24px; }

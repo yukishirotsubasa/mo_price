@@ -7,7 +7,6 @@
 ## Suggested Implementation Order
 
 ```text
-recipe1 -> forging1 -> forging2 -> carpentry1 -> recycle1
 enchant1 -> breeding1 -> market1 -> fletching1
 jewelry1 -> alchemy1 -> cooking1 -> wizardry1 -> fungiculture1
 woodcutting1 -> mining1 -> fishing1 -> farming1 -> mushroom1
@@ -34,7 +33,7 @@ Owns runtime `releaseJs` loading, typed release snapshots, item imagery, local m
 |---|---|---|---|---|
 | `price1` | 完成 | High | test1 | 價格層重構：純函式、價格 Map、價格來源 |
 | `xp1` | 完成 | High | test1 | 材料經驗表與期望經驗計算 |
-| `recipe1` | 等待 | High | price1 | object_base 配方轉換層、成功率、依序抽、期望產值與經驗 |
+| `recipe1` | 完成 | High | price1 | object_base 配方轉換層、成功率、依序抽、期望產值與經驗 |
 | `profile1` | 完成 | High | test1 | 玩家技能資料層、Context、排行榜解析與等級不足變色元件 |
 | `market1` | 等待 | Medium | test1, price1 | 市價頁：刪除確認、逐筆衝突、最後更新時間、總表搜尋 |
 
@@ -47,10 +46,10 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `parts1` | 完成 | High | price1 | 利潤與 ROI 顯示、來源徽章、材料明細元件 |
 | `parts2` | 完成 | High | parts1, price1 | 就地調價彈窗 |
 | `table1` | 完成 | High | test1 | DataTable：篩選開關、欄位預設隱藏 |
-| `forging1` | 等待 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Forging 頁利潤、ROI、期望經驗、材料明細、等級變色 |
-| `forging2` | 等待 | Medium | forging1, recipe1 | Forging 頁 Furnace 冶煉表（23 筆） |
-| `carpentry1` | 等待 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Carpentry 頁排除不可製作與利潤、期望經驗、等級變色 |
-| `recycle1` | 等待 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Recycle 新排除規則（新舊站）、差額與期望經驗 |
+| `forging1` | 完成 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Forging 頁利潤、ROI、期望經驗、材料明細、等級變色 |
+| `forging2` | 完成 | Medium | forging1, recipe1 | Forging 頁 Furnace 冶煉表（23 筆） |
+| `carpentry1` | 完成 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Carpentry 頁排除不可製作與利潤、期望經驗、等級變色 |
+| `recycle1` | 完成 | High | price1, xp1, parts1, parts2, table1, profile1, profile2 | Recycle 新排除規則（新舊站）、差額與期望經驗 |
 | `enchant1` | 等待 | Medium | price1, parts1, parts2, table1 | Enchanting 頁依所選方案的利潤與 ROI |
 | `breeding1` | 等待 | Medium | price1, parts1, table1, profile1, profile2 | Breeding 頁依所選方案的利潤與等級變色 |
 | `equipment1` | 完成 | Medium | profile1, profile2 | Equipment「我的數值」改由目前玩家供應 |

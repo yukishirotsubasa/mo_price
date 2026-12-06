@@ -1,6 +1,9 @@
 import type { CarpentryFormula, Formula, ItemBaseItem, PetItem, PriceRow, ReleaseData, SharedLists } from '../types';
-import { buildPriceMap, getItemSellPrice, getMaterialPrice, type PriceInput } from '../data/priceStore';
+import { buildPriceMap, getItemSellPrice, getMaterialPrice, resolveMaterialPrice, resolveSellPrice, type PriceInput, type PriceSource } from '../data/priceStore';
 import { asArray } from './format';
+import { computeProfit, hasMissingPrice, type MaterialLineInput } from './profit';
+import type { SkillName } from './playerProfile';
+import { carpentryExpectedXp, forgeExpectedXp, recycleExpectedXp } from './xp';
 
 export function flattenPattern(pattern: Formula['pattern']) {
   const counts = new Map<number, number>();
@@ -36,26 +39,46 @@ export function sequenceChanceRows<T extends { base_chance?: number; chance?: nu
   });
 }
 
+/** 公式的需求等級欄位對應的技能：`level` 為 forging、`fletching_level` 為 fletching、`wizardry_level` 為 wizardry */
+export function formulaLevelSkill(formula: Pick<Formula, 'level' | 'fletching_level' | 'wizardry_level'>): SkillName | null {
+  if (formula.level !== undefined && formula.level !== null) return 'forging';
+  if (formula.fletching_level !== undefined && formula.fletching_level !== null) return 'fletching';
+  if (formula.wizardry_level !== undefined && formula.wizardry_level !== null) return 'wizardry';
+  return null;
+}
+
 export function forgeCostRows(data: ReleaseData, priceRows: PriceRow[]) {
   const rows = buildPriceMap(priceRows);
   return Object.entries(data.forgeFormulas).flatMap(([id, formula]) => {
     if (!formula || formula.chance === 0) return [];
     const materials = [...flattenPattern(formula.pattern).entries()];
-    const materialPrice = materials.reduce(
-      (sum, [itemId, count]) => sum + getMaterialPrice(itemId, data.itemBase, rows) * count,
-      0,
-    );
+    const materialLines: MaterialLineInput[] = materials.map(([itemId, count]) => {
+      const { price, source } = resolveMaterialPrice(itemId, data.itemBase, rows);
+      return { itemId, count, unitPrice: price, source };
+    });
+    const materialPrice = materialLines.reduce((sum, line) => sum + line.unitPrice * line.count, 0);
     const chance = Number(formula.chance ?? 0);
+    const cost = chance > 0 ? materialPrice / chance : Infinity;
+    const sell = resolveSellPrice(formula.item_id, data, rows);
+    const missingPrice = hasMissingPrice([...materialLines.map((line) => line.source), sell.source]);
+    const { profit, roi } = computeProfit(sell.price, cost, missingPrice);
     return [
       {
         id,
         itemId: formula.item_id,
         level: formula.level ?? formula.fletching_level ?? formula.wizardry_level ?? '',
+        levelSkill: formulaLevelSkill(formula),
         materials,
+        materialLines,
         materialPrice,
         chance,
-        cost: chance > 0 ? materialPrice / chance : Infinity,
-        sellPrice: getItemSellPrice(formula.item_id, data, rows),
+        cost,
+        sellPrice: sell.price,
+        sellSource: sell.source,
+        profit,
+        roi,
+        expectedXp: forgeExpectedXp(formula, data.forgeMaterialXp ?? {}),
+        missingPrice,
       },
     ];
   });
@@ -69,47 +92,77 @@ export function carpentryAll(formulas: ReleaseData['carpentryFormulas']) {
   ] as CarpentryFormula[];
 }
 
-export function carpentryCostRows(data: ReleaseData, priceRows: PriceRow[]) {
-  const rows = buildPriceMap(priceRows);
-  return carpentryAll(data.carpentryFormulas).map((formula) => {
-    const materials = formula.consumes ?? [];
-    const cost = materials.reduce((sum, material) => {
-      return sum + getMaterialPrice(material.id, data.itemBase, rows) * material.count;
-    }, 0);
-    return {
-      itemId: formula.item_id,
-      level: formula.level ?? '',
-      materials: materials.map((m) => [m.id, m.count] as [number, number]),
-      cost,
-      sellPrice: getItemSellPrice(formula.item_id, data, rows),
-    };
-  });
+/** Price Calculator 才排除：沒有 `consumes`（無材料可計價）或 `craftable` 為 false（遊戲內不能製作）的公式 */
+export function isCarpentryCraftable(formula: Pick<CarpentryFormula, 'consumes' | 'craftable'>) {
+  return Array.isArray(formula.consumes) && formula.consumes.length > 0 && formula.craftable !== false;
 }
 
-/**
- * @param exceptionFormulaIds 不可分解的 FORGE_FORMULAS key，來自 config/shared_lists.json
- */
-export function recycleRows(data: ReleaseData, exceptionFormulaIds: number[], priceRows: PriceRow[]) {
+export function carpentryCostRows(data: ReleaseData, priceRows: PriceRow[]) {
   const rows = buildPriceMap(priceRows);
-  const exceptions = new Set(exceptionFormulaIds);
+  return carpentryAll(data.carpentryFormulas)
+    .filter(isCarpentryCraftable)
+    .map((formula) => {
+      const consumes = formula.consumes ?? [];
+      const materialLines: MaterialLineInput[] = consumes.map((material) => {
+        const { price, source } = resolveMaterialPrice(material.id, data.itemBase, rows);
+        return { itemId: material.id, count: material.count, unitPrice: price, source };
+      });
+      const cost = materialLines.reduce((sum, line) => sum + line.unitPrice * line.count, 0);
+      const sell = resolveSellPrice(formula.item_id, data, rows);
+      const missingPrice = hasMissingPrice([...materialLines.map((line) => line.source), sell.source]);
+      const { profit, roi } = computeProfit(sell.price, cost, missingPrice);
+      return {
+        itemId: formula.item_id,
+        level: formula.level ?? '',
+        materials: consumes.map((m) => [m.id, m.count] as [number, number]),
+        materialLines,
+        cost,
+        sellPrice: sell.price,
+        sellSource: sell.source,
+        profit,
+        roi,
+        expectedXp: carpentryExpectedXp(formula, data.carpentryMaterialXp ?? {}),
+        missingPrice,
+      };
+    });
+}
+
+/** Recycle 不列的公式：公式 `only_smelt`、公式 `no_smelt`、道具 `params.no_smelt` 任一成立 */
+export function isRecycleExcluded(formula: Pick<Formula, 'only_smelt' | 'no_smelt'>, item: ItemBaseItem | undefined) {
+  return Boolean(formula.only_smelt || formula.no_smelt || item?.params?.no_smelt);
+}
+
+export function recycleRows(data: ReleaseData, priceRows: PriceRow[]) {
+  const rows = buildPriceMap(priceRows);
   return Object.entries(data.forgeFormulas).flatMap(([id, formula]) => {
     const item = data.itemBase[formula.item_id] ?? data.itemBase.find((entry) => entry.b_i === formula.item_id);
-    if (exceptions.has(Number(id)) || formula.only_smelt || item?.params?.no_smelt) return [];
+    if (isRecycleExcluded(formula, item)) return [];
     const materials = [...flattenPattern(formula.pattern).entries()];
-    const materialWorth = materials.reduce(
-      (sum, [itemId, count]) => sum + getItemSellPrice(itemId, data, rows) * count,
-      0,
-    );
+    const materialSources: PriceSource[] = [];
+    const materialWorth = materials.reduce((sum, [itemId, count]) => {
+      const { price, source } = resolveSellPrice(itemId, data, rows);
+      materialSources.push(source);
+      return sum + price * count;
+    }, 0);
     const chance = formula.recycle_chance ?? 0.5;
+    const worth = materialWorth * chance;
+    const priceResult = resolveMaterialPrice(formula.item_id, data.itemBase, rows);
+    const missingPrice = hasMissingPrice([...materialSources, priceResult.source]);
     return [
       {
         id,
         itemId: formula.item_id,
         level: formula.level ?? formula.fletching_level ?? formula.wizardry_level ?? '',
+        levelSkill: formulaLevelSkill(formula),
         materials,
         chance,
-        price: getMaterialPrice(formula.item_id, data.itemBase, rows),
-        worth: materialWorth * chance,
+        price: priceResult.price,
+        priceSource: priceResult.source,
+        worth,
+        /** 差額 = worth − price；缺價格為 null */
+        profit: computeProfit(worth, priceResult.price, missingPrice).profit,
+        expectedXp: recycleExpectedXp(formula, data.forgeMaterialXp ?? {}),
+        missingPrice,
       },
     ];
   });

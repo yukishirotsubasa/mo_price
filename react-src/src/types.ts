@@ -54,6 +54,7 @@ export interface Formula {
   hidden?: boolean;
   only_smelt?: boolean;
   recycle_chance?: number;
+  no_smelt?: boolean;
 }
 
 export interface CarpentryFormula {
@@ -161,10 +162,6 @@ export interface SharedLists {
     targetItemRows: number[][];
     /** 附魔產物 item id -> 可用鍛造公式與預設公式 */
     forgeBranches: Record<string, { formulaIds: number[]; defaultFormulaId: number }>;
-  };
-  recycle: {
-    /** FORGE_FORMULAS 的 key，不是 item id */
-    exceptionFormulaIds: number[];
   };
   monsterWorth: {
     hideNameKeywords: string[];
