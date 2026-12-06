@@ -11,6 +11,21 @@ describe('ancestorGroupIds', () => {
   it('craft-fletching 在 craft 群組內', () => {
     expect(ancestorGroupIds(NAV_TREE, 'craft-fletching')).toEqual(['price', 'price-craft']);
   });
+  it('craft-jewelry 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'craft-jewelry')).toEqual(['price', 'price-craft']);
+  });
+  it('craft-alchemy 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'craft-alchemy')).toEqual(['price', 'price-craft']);
+  });
+  it('craft-cooking 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'craft-cooking')).toEqual(['price', 'price-craft']);
+  });
+  it('craft-wizardry 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'craft-wizardry')).toEqual(['price', 'price-craft']);
+  });
+  it('craft-fungiculture 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'craft-fungiculture')).toEqual(['price', 'price-craft']);
+  });
   it('直屬 Price Calculator 的頁面只回一層', () => {
     expect(ancestorGroupIds(NAV_TREE, 'market')).toEqual(['price']);
   });

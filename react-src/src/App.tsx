@@ -12,6 +12,11 @@ const ExplanationPage = lazy(() => import('./pages/ExplanationPage').then((m) =>
 const FletchingPage = lazy(() => import('./pages/FletchingPage').then((m) => ({ default: m.FletchingPage })));
 const FirelordSetPage = lazy(() => import('./pages/FirelordSetPage').then((m) => ({ default: m.FirelordSetPage })));
 const ForgingCostPage = lazy(() => import('./pages/ForgingCostPage').then((m) => ({ default: m.ForgingCostPage })));
+const JewelryPage = lazy(() => import('./pages/JewelryPage').then((m) => ({ default: m.JewelryPage })));
+const AlchemyPage = lazy(() => import('./pages/AlchemyPage').then((m) => ({ default: m.AlchemyPage })));
+const CookingPage = lazy(() => import('./pages/CookingPage').then((m) => ({ default: m.CookingPage })));
+const WizardryPage = lazy(() => import('./pages/WizardryPage').then((m) => ({ default: m.WizardryPage })));
+const FungiculturePage = lazy(() => import('./pages/FungiculturePage').then((m) => ({ default: m.FungiculturePage })));
 const KeyPage = lazy(() => import('./pages/KeyPage').then((m) => ({ default: m.KeyPage })));
 const MarketPricePage = lazy(() => import('./pages/MarketPricePage').then((m) => ({ default: m.MarketPricePage })));
 const MonsterBookDebuffPage = lazy(() => import('./pages/MonsterBookDebuffPage').then((m) => ({ default: m.MonsterBookDebuffPage })));
@@ -49,6 +54,11 @@ const pageElements: Record<string, JSX.Element> = {
   recycle: <RecyclePage />,
   'firelord-set': <FirelordSetPage />,
   'craft-fletching': <FletchingPage />,
+  'craft-jewelry': <JewelryPage />,
+  'craft-fungiculture': <FungiculturePage />,
+  'craft-wizardry': <WizardryPage />,
+  'craft-cooking': <CookingPage />,
+  'craft-alchemy': <AlchemyPage />,
   breeding: <BreedingPage />,
   'mos-market': <MosMarketPage />,
   item: <WikiItemPage />,

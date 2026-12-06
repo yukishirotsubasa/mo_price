@@ -7,7 +7,6 @@
 ## Suggested Implementation Order
 
 ```text
-jewelry1 -> alchemy1 -> cooking1 -> wizardry1 -> fungiculture1
 woodcutting1 -> mining1 -> fishing1 -> farming1 -> mushroom1
 ```
 
@@ -53,11 +52,11 @@ Owns React route implementations for Wiki, price calculators, market tools, vers
 | `breeding1` | 完成 | Medium | price1, parts1, table1, profile1, profile2 | Breeding 頁依所選方案的利潤與等級變色 |
 | `equipment1` | 完成 | Medium | profile1, profile2 | Equipment「我的數值」改由目前玩家供應 |
 | `fletching1` | 完成 | Medium | price1, xp1, parts1, parts2, table1, profile1, profile2, sidebar1 | craft/Fletching 頁 |
-| `jewelry1` | 等待 | Medium | recipe1, parts1, parts2, table1, profile2, sidebar1 | craft/Jewelry 頁與共用 craft 技能頁元件 |
-| `alchemy1` | 等待 | Medium | jewelry1 | craft/Alchemy 頁 |
-| `cooking1` | 等待 | Medium | jewelry1 | craft/Cooking 頁 |
-| `wizardry1` | 等待 | Medium | jewelry1 | craft/Wizardry 頁 |
-| `fungiculture1` | 等待 | Medium | jewelry1 | craft/Fungiculture 頁（孢子製作） |
+| `jewelry1` | 完成 | Medium | recipe1, parts1, parts2, table1, profile2, sidebar1 | craft/Jewelry 頁與共用 craft 技能頁元件 |
+| `alchemy1` | 完成 | Medium | jewelry1 | craft/Alchemy 頁 |
+| `cooking1` | 完成 | Medium | jewelry1 | craft/Cooking 頁 |
+| `wizardry1` | 完成 | Medium | jewelry1 | craft/Wizardry 頁 |
+| `fungiculture1` | 完成 | Medium | jewelry1 | craft/Fungiculture 頁（孢子製作） |
 | `woodcutting1` | 等待 | Medium | recipe1, parts1, parts2, table1, profile2, sidebar1 | gather 群組、woodcutting 頁與共用 gather 技能頁元件 |
 | `mining1` | 等待 | Medium | woodcutting1 | gather/mining 頁 |
 | `fishing1` | 等待 | Medium | woodcutting1 | gather/fishing 頁 |
