@@ -1,11 +1,13 @@
+import { useMemo } from 'react';
 import { DataTable } from '../components/DataTable';
 import { useAppContext } from '../context/AppContext';
 import { asArray, formatNumber } from '../lib/format';
-import { getItemSellPrice } from '../data/priceStore';
+import { buildPriceMap, getItemSellPrice } from '../data/priceStore';
 import { Page, itemCell } from './common';
 
 export function MosMarketPage() {
-  const { data, t } = useAppContext();
+  const { data, priceRows, t } = useAppContext();
+  const priceMap = useMemo(() => buildPriceMap(priceRows), [priceRows]);
   if (!data) return null;
   const rows = data.itemPacks.filter((pack) => pack.enabled !== false && Number(pack.price_mos) > 0);
   return (
@@ -14,7 +16,7 @@ export function MosMarketPage() {
         headers={[t('Name'), t('Item'), t('mos'), t('price'), t('worth')]}
         rows={rows}
         renderRow={(pack) => {
-          const total = asArray<any>(pack.items).reduce((sum, item) => sum + getItemSellPrice(item.id, data) * Number(item.count ?? 1), 0);
+          const total = asArray<any>(pack.items).reduce((sum, item) => sum + getItemSellPrice(item.id, data, priceMap) * Number(item.count ?? 1), 0);
           return [
             t(String(pack.name ?? '')),
             <div className="cell-list">

@@ -95,6 +95,8 @@ export interface PetItem {
   params?: Dict<any>;
 }
 
+export type MaterialXpTable = Record<string, number>;
+
 export interface ReleaseData {
   versionPath: string;
   versionLabel: string;
@@ -117,6 +119,12 @@ export interface ReleaseData {
   monsterBook: Dict<any>;
   fletchingFormulas: Dict<any>;
   arrowMaterialImg: Dict<any>;
+  /** FORGE_MATERIAL_XP：材料 id → 每個材料的製作經驗；不在表中視為 0 */
+  forgeMaterialXp: MaterialXpTable;
+  /** FLETCHING_MATERIAL_XP，規則同上 */
+  fletchingMaterialXp: MaterialXpTable;
+  /** CARPENTRY_MATERIAL_XP，規則同上 */
+  carpentryMaterialXp: MaterialXpTable;
   itemPacks: Array<Dict<any>>;
   /** 玩家外觀部位圖表（HEADS／BODIES／HELMETS…），每筆指向 IMAGE_SHEET 的圖片位置 */
   bodyParts: Record<string, BodyPartTable>;

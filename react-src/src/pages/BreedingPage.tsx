@@ -4,20 +4,21 @@ import { PlanAccordion } from '../components/PlanAccordion';
 import { useAppContext } from '../context/AppContext';
 import { breedingRows } from '../lib/calculations';
 import { formatNumber, percent } from '../lib/format';
-import { getMaterialPrice } from '../data/priceStore';
+import { buildPriceMap, getMaterialPrice } from '../data/priceStore';
 import { Page, itemCell } from './common';
 
 export function BreedingPage() {
-  const { data, t } = useAppContext();
+  const { data, priceRows, t } = useAppContext();
   // 每列各自記住選到的 adjustment；未選過的用該列期望值最高的方案（舊版預設顯示 bestPlan）
   const [selectedPlans, setSelectedPlans] = useState<Record<string, number>>({});
-  const rows = useMemo(() => (data ? breedingRows(data) : []), [data]);
+  const rows = useMemo(() => (data ? breedingRows(data, priceRows) : []), [data, priceRows]);
+  const priceMap = useMemo(() => buildPriceMap(priceRows), [priceRows]);
   if (!data) return null;
   // 比照舊版 generateParentInfo：寵物圖片 / 保險成本（便宜時加 ✓）/ 食物與每條消耗量
   const parentCell = (parent: (typeof rows)[number]['parent1']) => {
     const itemId = parent.params?.item_id;
     const insurance = (parent.params?.insurance_cost ?? [0, 0]) as number[];
-    const itemPrice = itemId ? getMaterialPrice(itemId, data.itemBase) : 0;
+    const itemPrice = itemId ? getMaterialPrice(itemId, data.itemBase, priceMap) : 0;
     const cheap = insurance[0] < itemPrice * 0.25;
     const eatInterval = Number(parent.params?.eat_interval) || 1;
     const eats = Object.entries((parent.params?.eats ?? {}) as Record<string, number>);

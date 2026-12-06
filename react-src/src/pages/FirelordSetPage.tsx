@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
 import { PlanAccordion } from '../components/PlanAccordion';
 import { useAppContext } from '../context/AppContext';
@@ -7,7 +7,7 @@ import { formatNumber, percent } from '../lib/format';
 import { Page, itemCell } from './common';
 
 export function FirelordSetPage() {
-  const { data, sharedLists, t } = useAppContext();
+  const { data, sharedLists, priceRows, t } = useAppContext();
   // 二維設定攤平成按鈕順序；新版不需要複製舊版的換行
   const targetItemIds = (sharedLists?.firelordSet.targetItemRows ?? []).flat();
   const [selected, setSelected] = useState(targetItemIds[0]);
@@ -16,8 +16,11 @@ export function FirelordSetPage() {
     useMarketPrice: {},
     selectedForgeFormula: {},
   });
+  const firelordRows = useMemo(
+    () => (data && sharedLists ? buildFirelordRows(data, selected, firelordState, sharedLists, priceRows) : []),
+    [data, sharedLists, selected, firelordState, priceRows],
+  );
   if (!data || !sharedLists) return null;
-  const firelordRows = buildFirelordRows(data, selected, firelordState, sharedLists);
   const setSelectedPlan = (itemId: number, planIndex: number) => {
     setFirelordState((current) => ({
       ...current,

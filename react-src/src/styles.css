@@ -8,6 +8,7 @@
   --line: #d7e0ea;
   --accent: #0f766e;
   --danger: #b91c1c;
+  --gain: #15803d;
   --warn-bg: #fff7ed;
   --warn-line: #fed7aa;
   --shadow: 0 10px 26px rgba(20, 30, 40, 0.08);
@@ -25,6 +26,7 @@
   --line: #38434f;
   --accent: #2dd4bf;
   --danger: #fca5a5;
+  --gain: #86efac;
   --warn-bg: #3a2b1f;
   --warn-line: #925c2f;
   --shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
@@ -235,3 +237,21 @@ table.is-virtual thead th { white-space: nowrap; }
 /* 總和大字，後面小字為 = 玩家數值 + 裝備加成（換算前） */
 .stat-big { font-size: 1.6em; font-weight: 750; }
 .stat-raw { color: var(--muted); font-size: 0.85em; }
+
+/* 損益共用元件：利潤／ROI 顏色、價格來源徽章、材料明細 */
+.profit-cell { white-space: nowrap; }
+.profit-positive { color: var(--gain); font-weight: 600; }
+.profit-negative { color: var(--danger); font-weight: 600; }
+.profit-empty { color: var(--muted); }
+.source-badge { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 0.75em; line-height: 1.6; white-space: nowrap; vertical-align: middle; }
+.source-badge.source-custom { border-color: var(--accent); color: var(--accent); }
+.source-badge.source-none { border-color: var(--danger); color: var(--danger); }
+button.source-badge.is-clickable { cursor: pointer; font: inherit; font-size: 0.75em; line-height: 1.6; }
+button.source-badge.is-clickable:hover { border-color: var(--accent); }
+.material-breakdown { border-collapse: collapse; font-size: 0.9em; }
+.material-breakdown th, .material-breakdown td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.material-breakdown tfoot td { font-weight: 600; }
+.material-breakdown tr.is-top-cost td { background: var(--warn-bg); font-weight: 600; }
+.material-breakdown tr.is-top-cost td:last-child::after { content: ' ★'; }
+.price-editor-field { display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; gap: 8px; }
+.input.is-invalid { border-color: var(--danger); color: var(--danger); }

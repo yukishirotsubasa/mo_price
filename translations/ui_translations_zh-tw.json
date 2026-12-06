@@ -103,5 +103,21 @@
     "No saved loadouts": "沒有已存配裝",
     "Equip": "穿上",
     "necklace": "項鍊",
-    "ring": "戒指"
+    "ring": "戒指",
+    "Custom": "自訂",
+    "Market": "市價",
+    "Wiki": "Wiki",
+    "NPC 50%": "NPC 50%",
+    "NPC 40%": "NPC 40%",
+    "No price": "無價格",
+    "Profit": "利潤",
+    "ROI": "ROI",
+    "Material": "材料",
+    "Unit price": "單價",
+    "Quantity": "數量",
+    "Subtotal": "小計",
+    "Cost share": "佔比",
+    "Edit price": "調整價格",
+    "Save": "儲存",
+    "Cancel": "取消"
 }

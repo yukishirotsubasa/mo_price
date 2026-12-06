@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
 import { PlanAccordion } from '../components/PlanAccordion';
 import { useAppContext } from '../context/AppContext';
@@ -7,9 +7,10 @@ import { formatNumber, percent } from '../lib/format';
 import { Page, itemCell } from './common';
 
 export function EnchantPage() {
-  const { data, t } = useAppContext();
+  const { data, priceRows, t } = useAppContext();
   // 選中的方案以 itemId 為鍵分開記錄，所以切換一列不會動到其他列；未選過的列預設第一個（期望成本最低）
   const [selectedPlans, setSelectedPlans] = useState<Record<number, number>>({});
+  const rows = useMemo(() => (data ? enchantRows(data, priceRows) : []), [data, priceRows]);
   if (!data) return null;
   const luckyStoneId = 593;
   return (
@@ -26,7 +27,7 @@ export function EnchantPage() {
           t('prod'),
           t('prod id'),
         ]}
-        rows={enchantRows(data)}
+        rows={rows}
         renderRow={(row) => {
           const selectedIndex = row.plans[selectedPlans[row.itemId] ?? 0] ? selectedPlans[row.itemId] ?? 0 : 0;
           const planLabel = (plan: (typeof row.plans)[number]) => (

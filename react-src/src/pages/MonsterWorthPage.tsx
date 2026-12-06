@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
 import { NpcImage, useNpcRenderEnv } from '../components/NpcImage';
 import { useAppContext } from '../context/AppContext';
@@ -26,11 +26,14 @@ function statCell(value: unknown) {
 }
 
 export function MonsterWorthPage() {
-  const { data, sharedLists, t } = useAppContext();
+  const { data, sharedLists, priceRows, t } = useAppContext();
   const [filters, setFilters] = useState({ boss: true, rare: true, elite: true });
   const env = useNpcRenderEnv(data);
+  const rows = useMemo(
+    () => (data && sharedLists ? monsterWorthRows(data, filters, sharedLists.monsterWorth.hideNameKeywords, priceRows) : []),
+    [data, sharedLists, filters, priceRows],
+  );
   if (!data || !sharedLists) return null;
-  const rows = monsterWorthRows(data, filters, sharedLists.monsterWorth.hideNameKeywords);
   return (
     <Page
       title={t('monster worth')}

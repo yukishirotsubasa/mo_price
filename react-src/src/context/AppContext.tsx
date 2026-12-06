@@ -18,6 +18,10 @@ interface AppContextValue {
   error: string | null;
   priceRows: PriceRow[];
   setPriceRows: (rows: PriceRow[]) => void;
+  /** 就地調價彈窗正在編輯的物品 id；沒開時為 null */
+  priceEditorItemId: number | null;
+  openPriceEditor: (itemId: number) => void;
+  closePriceEditor: () => void;
   languages: LanguageOption[];
   language: string;
   setLanguage: (language: string) => void;
@@ -34,6 +38,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [priceRows, setPriceRows] = useState<PriceRow[]>(() => readPriceRows());
+  const [priceEditorItemId, setPriceEditorItemId] = useState<number | null>(null);
   const [languages, setLanguages] = useState<LanguageOption[]>([]);
   const [language, setLanguage] = useState(() => localStorage.getItem('selectedLanguage') ?? 'en');
   const [remoteTranslations, setRemoteTranslations] = useState<Record<string, string>>({});
@@ -104,6 +109,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         error,
         priceRows,
         setPriceRows,
+        priceEditorItemId,
+        openPriceEditor: setPriceEditorItemId,
+        closePriceEditor: () => setPriceEditorItemId(null),
         languages,
         language,
         setLanguage,

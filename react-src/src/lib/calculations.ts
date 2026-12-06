@@ -1,5 +1,5 @@
-import type { CarpentryFormula, Formula, ItemBaseItem, PetItem, ReleaseData, SharedLists } from '../types';
-import { getItemSellPrice, getMaterialPrice, readPriceRows } from '../data/priceStore';
+import type { CarpentryFormula, Formula, ItemBaseItem, PetItem, PriceRow, ReleaseData, SharedLists } from '../types';
+import { buildPriceMap, getItemSellPrice, getMaterialPrice, type PriceInput } from '../data/priceStore';
 import { asArray } from './format';
 
 export function flattenPattern(pattern: Formula['pattern']) {
@@ -36,8 +36,8 @@ export function sequenceChanceRows<T extends { base_chance?: number; chance?: nu
   });
 }
 
-export function forgeCostRows(data: ReleaseData) {
-  const rows = readPriceRows();
+export function forgeCostRows(data: ReleaseData, priceRows: PriceRow[]) {
+  const rows = buildPriceMap(priceRows);
   return Object.entries(data.forgeFormulas).flatMap(([id, formula]) => {
     if (!formula || formula.chance === 0) return [];
     const materials = [...flattenPattern(formula.pattern).entries()];
@@ -69,8 +69,8 @@ export function carpentryAll(formulas: ReleaseData['carpentryFormulas']) {
   ] as CarpentryFormula[];
 }
 
-export function carpentryCostRows(data: ReleaseData) {
-  const rows = readPriceRows();
+export function carpentryCostRows(data: ReleaseData, priceRows: PriceRow[]) {
+  const rows = buildPriceMap(priceRows);
   return carpentryAll(data.carpentryFormulas).map((formula) => {
     const materials = formula.consumes ?? [];
     const cost = materials.reduce((sum, material) => {
@@ -89,8 +89,8 @@ export function carpentryCostRows(data: ReleaseData) {
 /**
  * @param exceptionFormulaIds 不可分解的 FORGE_FORMULAS key，來自 config/shared_lists.json
  */
-export function recycleRows(data: ReleaseData, exceptionFormulaIds: number[]) {
-  const rows = readPriceRows();
+export function recycleRows(data: ReleaseData, exceptionFormulaIds: number[], priceRows: PriceRow[]) {
+  const rows = buildPriceMap(priceRows);
   const exceptions = new Set(exceptionFormulaIds);
   return Object.entries(data.forgeFormulas).flatMap(([id, formula]) => {
     const item = data.itemBase[formula.item_id] ?? data.itemBase.find((entry) => entry.b_i === formula.item_id);
@@ -115,9 +115,15 @@ export function recycleRows(data: ReleaseData, exceptionFormulaIds: number[]) {
   });
 }
 
-export function getEnchantingPlans(slot: number, level: number, forge: ReleaseData['forge'], itemBase: ItemBaseItem[]) {
+export function getEnchantingPlans(
+  slot: number,
+  level: number,
+  forge: ReleaseData['forge'],
+  itemBase: ItemBaseItem[],
+  rows: PriceInput,
+) {
   const luckyStoneId = 593;
-  const luckyStonePrice = getMaterialPrice(luckyStoneId, itemBase);
+  const luckyStonePrice = getMaterialPrice(luckyStoneId, itemBase, rows);
   let chancesToUse: Record<string, (level: number) => number> | null = null;
   if (slot === 1) chancesToUse = forge.enchantingChancesCapes as any;
   else if (slot === 4) chancesToUse = forge.enchantingChancesWeapon as any;
@@ -128,7 +134,7 @@ export function getEnchantingPlans(slot: number, level: number, forge: ReleaseDa
   const byProbability = new Map<number, { combo: [number, number]; probability: number; cost: number }>();
   Object.entries(chancesToUse).forEach(([scrollId, chanceFunction]) => {
     if (typeof chanceFunction !== 'function') return;
-    const scrollPrice = getMaterialPrice(Number(scrollId), itemBase);
+    const scrollPrice = getMaterialPrice(Number(scrollId), itemBase, rows);
     const baseProbability = chanceFunction(level);
     for (let luckyCount = 0; luckyCount <= 3; luckyCount += 1) {
       const probability = Number((baseProbability + luckyCount * 0.1).toFixed(2));
@@ -155,8 +161,8 @@ export function getEnchantingPlans(slot: number, level: number, forge: ReleaseDa
   return filtered;
 }
 
-export function enchantRows(data: ReleaseData) {
-  const rows = readPriceRows();
+export function enchantRows(data: ReleaseData, priceRows: PriceRow[]) {
+  const rows = buildPriceMap(priceRows);
   return data.itemBase.flatMap((item, index) => {
     const params = item?.params;
     if (!params?.enchant_id) return [];
@@ -164,7 +170,7 @@ export function enchantRows(data: ReleaseData) {
     if (slot === 3 && item.b_t === 3) slot = 7;
     const level = itemLevelFromParams(params);
     const price = getMaterialPrice(item.b_i ?? index, data.itemBase, rows);
-    const allPlans = getEnchantingPlans(slot, level, data.forge, data.itemBase).map((plan) => {
+    const allPlans = getEnchantingPlans(slot, level, data.forge, data.itemBase, rows).map((plan) => {
       const chance = Math.min(1, plan.probability + (Number(params.enchant_bonus) || 0));
       return {
         ...plan,
@@ -203,8 +209,9 @@ export function monsterWorthRows(
   data: ReleaseData,
   filters: { boss: boolean; rare: boolean; elite: boolean },
   hideNameKeywords: string[],
+  priceRows: PriceRow[],
 ) {
-  const rows = readPriceRows();
+  const rows = buildPriceMap(priceRows);
   const [bossKeyword, rareKeyword, eliteKeyword] = hideNameKeywords;
   return data.npcBase
     .filter((monster) => {
@@ -286,7 +293,7 @@ export interface BreedingRow {
  * 比照舊版 breedingCost.js › calculateCheapestFoodCost：
  * 每種食物算出餵飽所需數量，只看數量 > 0 的，取 unitCost * quantity 最小的那一種。
  */
-export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem[]): BreedingFoodCost {
+export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem[], rows: PriceInput): BreedingFoodCost {
   const eats = (parent.params?.eats ?? {}) as Record<string, unknown>;
   const eatInterval = Number(parent.params?.eat_interval) || 1;
   const happiness = Number(parent.params?.happiness) || 0;
@@ -295,7 +302,7 @@ export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem
   Object.entries(eats).forEach(([itemId, eatValue]) => {
     const quantity = Math.ceil((happiness - eatInterval) / (Number(eatValue) * eatInterval));
     if (!(quantity > 0)) return;
-    const unitCost = getMaterialPrice(Number(itemId), itemBase);
+    const unitCost = getMaterialPrice(Number(itemId), itemBase, rows);
     const totalCost = unitCost * quantity;
     if (totalCost < minTotalCost) {
       minTotalCost = totalCost;
@@ -309,19 +316,19 @@ export function cheapestBreedingFoodCost(parent: PetItem, itemBase: ItemBaseItem
  * 父代基本成本：保險價與道具價 25% 取小。
  * 沒有 `item_id` 時道具價那一項是 0（舊版行為），不是 Infinity。
  */
-function breedingParentBaseCost(parent: PetItem, itemBase: ItemBaseItem[]) {
+function breedingParentBaseCost(parent: PetItem, itemBase: ItemBaseItem[], rows: PriceInput) {
   const insuranceCost = Number(parent.params?.insurance_cost?.[0]) || 0;
-  const itemPrice = parent.params?.item_id ? getMaterialPrice(parent.params.item_id, itemBase) * 0.25 : 0;
+  const itemPrice = parent.params?.item_id ? getMaterialPrice(parent.params.item_id, itemBase, rows) * 0.25 : 0;
   return { value: Math.min(insuranceCost, itemPrice), insurance: insuranceCost < itemPrice };
 }
 
 /** 比照舊版成本算式的項目順序：parent1 基本成本、parent1 食物（>0 才列）、parent2 同 */
-function breedingCostParts(parents: PetItem[], itemBase: ItemBaseItem[]) {
+function breedingCostParts(parents: PetItem[], itemBase: ItemBaseItem[], rows: PriceInput) {
   const parts: BreedingCostPart[] = [];
   let total = 0;
   parents.forEach((parent) => {
-    const base = breedingParentBaseCost(parent, itemBase);
-    const food = cheapestBreedingFoodCost(parent, itemBase);
+    const base = breedingParentBaseCost(parent, itemBase, rows);
+    const food = cheapestBreedingFoodCost(parent, itemBase, rows);
     parts.push({ kind: 'base', value: base.value, insurance: base.insurance });
     if (food.totalCost > 0) parts.push({ kind: 'food', unitCost: food.unitCost, quantity: food.quantity });
     total += base.value + food.totalCost;
@@ -338,7 +345,7 @@ export function maxBreedingAdjustment(returns: Array<Record<string, any>>) {
 }
 
 /** 每個 adjustment（0 到 getMaxAdjustment）各一個方案，機率連乘前面各筆的失敗率。 */
-export function breedingPlans(like: Record<string, any>, data: ReleaseData): BreedingPlan[] {
+export function breedingPlans(like: Record<string, any>, data: ReleaseData, rows: PriceInput): BreedingPlan[] {
   const returns = asArray<Record<string, any>>(like.returns);
   if (!returns.length) return [];
   const maxAdjustment = maxBreedingAdjustment(returns);
@@ -353,7 +360,7 @@ export function breedingPlans(like: Record<string, any>, data: ReleaseData): Bre
       const actualChance = cumulativeFailureRate * adjustedChance;
       cumulativeFailureRate *= 1 - adjustedChance;
       const pet = data.pets[entry.pet_id];
-      const itemPrice = pet?.params?.item_id ? getItemSellPrice(pet.params.item_id, data) : 0;
+      const itemPrice = pet?.params?.item_id ? getItemSellPrice(pet.params.item_id, data, rows) : 0;
       const expectedValue = actualChance * itemPrice;
       totalValue += expectedValue;
       return { petId: Number(entry.pet_id), actualChance, itemPrice, expectedValue };
@@ -367,7 +374,8 @@ export function breedingPlans(like: Record<string, any>, data: ReleaseData): Bre
  * 比照舊版 generateBreedingCombinations：外層走過的 parent1 的 `b_i` 記入快取，
  * 之後任何 `like.pet_id` 已在快取中的組合跳過，因此 A|B 與 B|A 只留一列。
  */
-export function breedingRows(data: ReleaseData): BreedingRow[] {
+export function breedingRows(data: ReleaseData, priceRows: PriceRow[]): BreedingRow[] {
+  const prices = buildPriceMap(priceRows);
   const rows: BreedingRow[] = [];
   const completedCache = new Set<number>();
   data.pets.forEach((parent1) => {
@@ -376,9 +384,9 @@ export function breedingRows(data: ReleaseData): BreedingRow[] {
       const parent2 = data.pets[like.pet_id];
       if (!parent2 || completedCache.has(Number(like.pet_id))) return;
       // 比照舊版 generatePlanInfo：依 totalValue 由高到低排序，最佳方案在最上方（同值維持原順序）
-      const plans = [...breedingPlans(like, data)].sort((a, b) => b.totalValue - a.totalValue);
+      const plans = [...breedingPlans(like, data, prices)].sort((a, b) => b.totalValue - a.totalValue);
       const bestPlanIndex = 0;
-      const { parts: costParts, total: cost } = breedingCostParts([parent1, parent2], data.itemBase);
+      const { parts: costParts, total: cost } = breedingCostParts([parent1, parent2], data.itemBase, prices);
       const eatInterval1 = Number(parent1.params?.eat_interval) || 0;
       const eatInterval2 = Number(parent2.params?.eat_interval) || 0;
       const happiness1 = Number(parent1.params?.happiness) || 0;
@@ -477,8 +485,9 @@ export function buildFirelordRows(
   startItemId: number,
   state: FirelordState,
   sharedLists: SharedLists,
+  priceRowList: PriceRow[],
 ) {
-  const priceRows = readPriceRows();
+  const priceRows = buildPriceMap(priceRowList);
   const rows: FirelordRow[] = [];
   const appendedChainKeys = new Set<string>();
 
@@ -509,7 +518,7 @@ export function buildFirelordRows(
     const bonus = Number(item.params.enchant_bonus) || 0;
     const priceInfo = rowPrice(itemId);
     const plans = filterEnchantPlans(
-      getEnchantingPlans(itemSlot(item), level, data.forge, data.itemBase).map((plan) => {
+      getEnchantingPlans(itemSlot(item), level, data.forge, data.itemBase, priceRows).map((plan) => {
         const chance = Math.min(1, plan.probability + bonus);
         return {
           kind: 'enchant' as const,
@@ -644,9 +653,10 @@ export function keyLevelGroups<T extends { level?: unknown }>(returns: T[]): T[]
 export function keyWorthSummaryColumns(
   data: Pick<ReleaseData, 'itemBase' | 'npcBase'>,
   returns: KeyReturn[],
+  priceRows: PriceRow[],
   excludedLevels: number[] = [],
-  rows = readPriceRows(),
 ) {
+  const rows = buildPriceMap(priceRows);
   const groups = keyLevelGroups(returns);
   const columns: Array<{ level: unknown; total: number }> = [];
   groups.forEach((group, index) => {

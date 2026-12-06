@@ -1,9 +1,10 @@
 import { DataTable } from '../components/DataTable';
 import { keyWorthSummaryColumns } from '../lib/calculations';
-import { getItemSellPrice } from '../data/priceStore';
-import { type ReleaseData } from '../types';
+import { buildPriceMap, getItemSellPrice } from '../data/priceStore';
+import { type PriceRow, type ReleaseData } from '../types';
 
-export function keyValueRows(data: ReleaseData, returns: any[]) {
+export function keyValueRows(data: ReleaseData, returns: any[], priceRows: PriceRow[]) {
+  const prices = buildPriceMap(priceRows);
   let cumulative = 1;
   return returns.map((ret) => {
     const actualChance = cumulative * Number(ret.base_chance ?? 0);
@@ -13,7 +14,7 @@ export function keyValueRows(data: ReleaseData, returns: any[]) {
       itemId: ret.id,
       baseChance: Number(ret.base_chance ?? 0),
       actualChance,
-      price: getItemSellPrice(ret.id, data),
+      price: getItemSellPrice(ret.id, data, prices),
     };
   });
 }

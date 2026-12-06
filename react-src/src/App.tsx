@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AppProvider, useAppContext } from './context/AppContext';
+import { PriceEditorModal } from './components/PriceEditorModal';
 import { useHashRoute } from './hooks/useHashRoute';
 const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
 const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
@@ -152,7 +153,7 @@ function Sidebar({ route }: { route: string }) {
 
 function AppContent() {
   const route = useHashRoute(rootRoute.path);
-  const { loading, error, t } = useAppContext();
+  const { loading, error, t, priceEditorItemId } = useAppContext();
   const current = allRoutes.find((item) => item.path === route) ?? rootRoute;
   const mainRef = useRef<HTMLElement>(null);
   const firstRoute = useRef(true);
@@ -178,6 +179,7 @@ function AppContent() {
         {error ? <div className="notice">Error: {error}</div> : null}
         {!loading && !error ? <Suspense fallback={<div className="notice">Loading...</div>}>{current.element}</Suspense> : null}
       </main>
+      {priceEditorItemId !== null ? <PriceEditorModal itemId={priceEditorItemId} /> : null}
     </div>
   );
 }

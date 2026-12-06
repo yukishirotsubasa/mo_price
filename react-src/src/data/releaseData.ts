@@ -16,6 +16,9 @@ declare global {
     MonsterBook?: unknown;
     FLETCHING_FORMULAS?: unknown;
     ARROW_MATERIAL_IMG?: unknown;
+    FORGE_MATERIAL_XP?: unknown;
+    FLETCHING_MATERIAL_XP?: unknown;
+    CARPENTRY_MATERIAL_XP?: unknown;
     ItemPacks?: unknown;
     BODY_PARTS?: unknown;
     GENDER_HEADS?: unknown;
@@ -76,8 +79,8 @@ function displayVersionDate(date: string) {
   return date.replace(/(\d{4})_(\d{2})(\d{2})/, '$1-$2-$3');
 }
 
-function requireGlobal<T>(name: keyof Window, fallback?: T): T {
-  const value = window[name] as T | undefined;
+function requireGlobal<T>(name: keyof Window, fallback?: T, source: Partial<Window> = window): T {
+  const value = source[name] as T | undefined;
   if (value === undefined || value === null) {
     if (fallback !== undefined) return fallback;
     throw new Error(`releaseJs global ${String(name)} not found`);
@@ -136,6 +139,49 @@ export interface LoadReleaseOptions {
   prepareSkillQuest?: boolean;
 }
 
+/**
+ * 由全域（預設 window）組出 ReleaseData。
+ * 測試傳入 jsdom window 以在 node 環境載入 release 檔。
+ */
+export function buildReleaseData(
+  versionPath: string,
+  versionLabel: string,
+  options: LoadReleaseOptions = {},
+  source: Partial<Window> = window,
+): ReleaseData {
+  const itemBase = requireGlobal('item_base', [], source) as ReleaseData['itemBase'];
+  const skillQuest = requireGlobal('SkillQuest', {}, source) as ReleaseData['skillQuest'];
+  const skillQuestReady = options.prepareSkillQuest ? prepareSkillQuest(skillQuest, itemBase) : false;
+
+  return {
+    versionPath,
+    versionLabel,
+    itemBase,
+    forgeFormulas: requireGlobal('FORGE_FORMULAS', {}, source) as ReleaseData['forgeFormulas'],
+    carpentryFormulas: requireGlobal('CARPENTRY_FORMULAS', {}, source) as ReleaseData['carpentryFormulas'],
+    npcBase: requireGlobal('npc_base', [], source) as ReleaseData['npcBase'],
+    pets: requireGlobal('pets', [], source) as ReleaseData['pets'],
+    skillQuest,
+    skillQuestReady,
+    objectBase: requireGlobal('object_base', [], source) as ReleaseData['objectBase'],
+    forge: requireGlobal('Forge', {}, source) as ReleaseData['forge'],
+    imageSheet: requireGlobal('IMAGE_SHEET', {}, source) as ReleaseData['imageSheet'],
+    items: requireGlobal('Items', {}, source) as ReleaseData['items'],
+    monsterBook: requireGlobal('MonsterBook', {}, source) as ReleaseData['monsterBook'],
+    fletchingFormulas: requireGlobal('FLETCHING_FORMULAS', {}, source) as ReleaseData['fletchingFormulas'],
+    arrowMaterialImg: requireGlobal('ARROW_MATERIAL_IMG', {}, source) as ReleaseData['arrowMaterialImg'],
+    forgeMaterialXp: requireGlobal('FORGE_MATERIAL_XP', {}, source) as ReleaseData['forgeMaterialXp'],
+    fletchingMaterialXp: requireGlobal('FLETCHING_MATERIAL_XP', {}, source) as ReleaseData['fletchingMaterialXp'],
+    carpentryMaterialXp: requireGlobal('CARPENTRY_MATERIAL_XP', {}, source) as ReleaseData['carpentryMaterialXp'],
+    itemPacks: requireGlobal('ItemPacks', [], source) as ReleaseData['itemPacks'],
+    bodyParts: requireGlobal('BODY_PARTS', {}, source) as ReleaseData['bodyParts'],
+    genderHeads: requireGlobal('GENDER_HEADS', {}, source) as ReleaseData['genderHeads'],
+    genderBodys: requireGlobal('GENDER_BODYS', {}, source) as ReleaseData['genderBodys'],
+    genderPants: requireGlobal('GENDER_PANTS', {}, source) as ReleaseData['genderPants'],
+    noHeadHelmets: requireGlobal('NO_HEAD_HELMETS', [], source) as ReleaseData['noHeadHelmets'],
+  };
+}
+
 export async function loadReleaseData(
   versionPath: string,
   versionLabel = versionPath,
@@ -157,34 +203,7 @@ export async function loadReleaseData(
     document.head.appendChild(script);
   });
 
-  const itemBase = requireGlobal('item_base', []) as ReleaseData['itemBase'];
-  const skillQuest = requireGlobal('SkillQuest', {}) as ReleaseData['skillQuest'];
-  const skillQuestReady = options.prepareSkillQuest ? prepareSkillQuest(skillQuest, itemBase) : false;
-
-  return {
-    versionPath,
-    versionLabel,
-    itemBase,
-    forgeFormulas: requireGlobal('FORGE_FORMULAS', {}) as ReleaseData['forgeFormulas'],
-    carpentryFormulas: requireGlobal('CARPENTRY_FORMULAS', {}) as ReleaseData['carpentryFormulas'],
-    npcBase: requireGlobal('npc_base', []) as ReleaseData['npcBase'],
-    pets: requireGlobal('pets', []) as ReleaseData['pets'],
-    skillQuest,
-    skillQuestReady,
-    objectBase: requireGlobal('object_base', []) as ReleaseData['objectBase'],
-    forge: requireGlobal('Forge', {}) as ReleaseData['forge'],
-    imageSheet: requireGlobal('IMAGE_SHEET', {}) as ReleaseData['imageSheet'],
-    items: requireGlobal('Items', {}) as ReleaseData['items'],
-    monsterBook: requireGlobal('MonsterBook', {}) as ReleaseData['monsterBook'],
-    fletchingFormulas: requireGlobal('FLETCHING_FORMULAS', {}) as ReleaseData['fletchingFormulas'],
-    arrowMaterialImg: requireGlobal('ARROW_MATERIAL_IMG', {}) as ReleaseData['arrowMaterialImg'],
-    itemPacks: requireGlobal('ItemPacks', []) as ReleaseData['itemPacks'],
-    bodyParts: requireGlobal('BODY_PARTS', {}) as ReleaseData['bodyParts'],
-    genderHeads: requireGlobal('GENDER_HEADS', {}) as ReleaseData['genderHeads'],
-    genderBodys: requireGlobal('GENDER_BODYS', {}) as ReleaseData['genderBodys'],
-    genderPants: requireGlobal('GENDER_PANTS', {}) as ReleaseData['genderPants'],
-    noHeadHelmets: requireGlobal('NO_HEAD_HELMETS', []) as ReleaseData['noHeadHelmets'],
-  };
+  return buildReleaseData(versionPath, versionLabel, options);
 }
 
 export async function loadLatestReleaseData() {

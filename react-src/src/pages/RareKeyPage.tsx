@@ -8,7 +8,7 @@ import { Page, itemCell } from './common';
 import { keyValueRows, keyWorthSummary } from './keyShared';
 
 export function RareKeyPage() {
-  const { data, sharedLists, t } = useAppContext();
+  const { data, sharedLists, priceRows, t } = useAppContext();
   const rareKeyObjectId = sharedLists?.rareKey.objectId;
   const targetObject = rareKeyObjectId === undefined ? undefined : data?.objectBase[rareKeyObjectId];
   const requirements = useMemo(() => {
@@ -25,12 +25,18 @@ export function RareKeyPage() {
   useEffect(() => {
     if (selected === undefined && first !== undefined) setSelected(first);
   }, [first, selected]);
-  if (!data || !sharedLists) return null;
-  const results = selected === undefined ? [] : requirements.get(selected) ?? [];
-  const returns = results.flatMap((result) =>
-    asArray<any>(result.returns).filter((ret) => asArray<any>(ret.consumes).some((consume) => consume.id === selected)),
+  const returns = useMemo(() => {
+    const results = selected === undefined ? [] : requirements.get(selected) ?? [];
+    return results.flatMap((result) =>
+      asArray<any>(result.returns).filter((ret) => asArray<any>(ret.consumes).some((consume) => consume.id === selected)),
+    );
+  }, [requirements, selected]);
+  const rows = useMemo(() => (data ? keyValueRows(data, returns, priceRows) : []), [data, returns, priceRows]);
+  const summaryColumns = useMemo(
+    () => (data ? keyWorthSummaryColumns(data, returns, priceRows) : []),
+    [data, returns, priceRows],
   );
-  const rows = keyValueRows(data, returns);
+  if (!data || !sharedLists) return null;
   return (
     <Page title="Rare Key">
       <div className="stack">
@@ -42,7 +48,7 @@ export function RareKeyPage() {
             </button>
           ))}
         </div>
-        {keyWorthSummary(keyWorthSummaryColumns(data, returns))}
+        {keyWorthSummary(summaryColumns)}
         <DataTable
           headers={[t('HP'), t('Image'), t('base chance'), t('real chance'), t('price')]}
           rows={rows}
