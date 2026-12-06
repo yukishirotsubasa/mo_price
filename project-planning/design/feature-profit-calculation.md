@@ -21,8 +21,9 @@ Price Calculator 底下的成本頁（Forging、Carpentry、Enchant、Recycle、
 
 ## 範圍
 
-- 做：Forging、Carpentry、Enchant、Recycle、Breeding（寵物）加利潤相關欄位；價格來源徽章；缺價格處理；材料明細；就地調價；DataTable 的「只看有賺」「隱藏缺價格」「匯出 CSV」「欄位預設隱藏」；期望經驗；價格層重構
+- 做：Forging、Carpentry、Enchant、Recycle、Breeding（寵物）加利潤相關欄位；價格來源徽章；缺價格處理；材料明細；就地調價；DataTable 的「只看有賺」「隱藏缺價格」「欄位預設隱藏」；期望經驗；價格層重構
 - 做：Recycle 排除規則改版，且新舊兩站同步
+- 不做：DataTable 匯出 CSV（使用者指示移除；市價頁的匯出 CSV 是另一個功能，見 ui-market-price）
 - 不做：賺錢排行首頁（使用者指示）
 - 不做：NPC 固定價的特殊處理（極少數道具，使用者指示不特別製作）
 - 不做：每小時收益（使用者指示改為加算經驗值）
@@ -70,7 +71,6 @@ ROI = 利潤 ÷ 期望成本；期望成本為 0 時顯示 `—`。利潤與 ROI
 | 項目 | 規則 |
 |---|---|
 | 「只看有賺」「隱藏缺價格」 | 工具列開關，預設關，不持久化；由頁面傳入判斷函式才會出現 |
-| 匯出 CSV | 匯出目前可見的列與欄（過濾、排序後），以儲存格純文字輸出，UTF-8 含 BOM，檔名為目前路由名稱加 `.csv` |
 | 欄位預設隱藏 | 頁面可指定哪幾欄預設隱藏；使用者用欄位選單改過後以既有的 `tableHiddenColumns:*` 為準 |
 
 Enchant 與 Forging 的 Id、prod id 欄預設隱藏。
@@ -108,7 +108,8 @@ Fletching 465 個全有（已實測，releaseJs 內，2026-12-06）。經驗成�
 - `2026-12-06` 選用 Carpentry 只在計算頁排除「沒有 consumes 或 craftable 為 false」，Wiki 頁不排除（使用者指定）
 - `2026-12-06` 選用 Recycle 採規則「only_smelt、道具 no_smelt、公式 no_smelt」，拋棄 `exceptionFormulaIds`，新舊站同步（使用者指定）；否決 同物品只留編號最小的公式（使用者選擇 B）
 - `2026-12-06` 選用 計算函式為純函式、價格列由呼叫端傳入；建價格 Map；頁面 useMemo
-- `2026-12-06` 選用 匯出 CSV 為 UTF-8 含 BOM；缺 `*_MATERIAL_XP` 的材料視為 0
+- `2026-12-06` 選用 缺 `*_MATERIAL_XP` 的材料視為 0
+- `2026-12-06` 推翻「DataTable 匯出 CSV（UTF-8 含 BOM）」，改為 DataTable 不提供匯出（使用者指示移除）
 - `2026-12-06` 選用 介面狀態不持久化（使用者指定）；說明頁不修改（使用者指定）
 - `2026-12-06` 選用 各頁利潤定義如設計表（Forging 售價減材料價除成功率、Carpentry 售價減材料價、Enchant 與 Breeding 隨所選方案、Recycle 為差額）；ROI = 利潤 ÷ 期望成本，成本為 0 顯示 `—`
 - `2026-12-06` 選用 利潤與 ROI 為正用綠色、為負用警示色並加 ▲、▼ 符號，為 0 不上色

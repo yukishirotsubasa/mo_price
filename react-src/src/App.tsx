@@ -82,6 +82,11 @@ function Sidebar({ route }: { route: string }) {
   const languageOptions = languages.length > 0 ? languages : [{ code: language, name: language }];
   // 群組預設摺疊，點標題展開／收合；初始只展開目前頁的所有上層群組，之後的展開狀態不記住
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(ancestorGroupIds(NAV_TREE, route)));
+  // 換頁（網址列、上一頁／下一頁）後，把新頁的所有上層群組補展開；不收合使用者已展開的群組
+  useEffect(() => {
+    const ancestors = ancestorGroupIds(NAV_TREE, route);
+    setOpenGroups((prev) => (ancestors.every((id) => prev.has(id)) ? prev : new Set([...prev, ...ancestors])));
+  }, [route]);
   const toggleGroup = (id: string) =>
     setOpenGroups((prev) => {
       const next = new Set(prev);

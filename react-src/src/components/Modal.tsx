@@ -5,17 +5,23 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
 /**
  * 對話框：role=dialog、開啟時把焦點移進去並在 Tab 時循環、關閉後還原焦點。
  * 有傳 onClose 才支援 Esc；資料衝突這類必須二選一的對話框不傳，避免誤觸等同於某個選項。
+ * closeOnBackdrop：點彈窗外（暗色背景）也呼叫 onClose；預設不開，避免輸入到一半誤觸而遺失。
+ * 不顯示標題時傳 ariaLabel（供螢幕閱讀器），不傳 title。
  */
 export function Modal({
   title,
+  ariaLabel,
   children,
   actions,
   onClose,
+  closeOnBackdrop = false,
 }: {
-  title: string;
+  title?: string;
+  ariaLabel?: string;
   children: ReactNode;
   actions: ReactNode;
   onClose?: () => void;
+  closeOnBackdrop?: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -59,9 +65,23 @@ export function Modal({
   }, []);
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={dialogRef}>
-        <h2 id={titleId}>{title}</h2>
+    <div
+      className="modal-backdrop"
+      // 只在背景本身按下時關閉；在彈窗內按下後拖曳到外面放開不算
+      onMouseDown={(event) => {
+        if (closeOnBackdrop && event.target === event.currentTarget) onCloseRef.current?.();
+      }}
+    >
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : ariaLabel}
+        tabIndex={-1}
+        ref={dialogRef}
+      >
+        {title ? <h2 id={titleId}>{title}</h2> : null}
         <div>{children}</div>
         <div className="control-row">{actions}</div>
       </div>

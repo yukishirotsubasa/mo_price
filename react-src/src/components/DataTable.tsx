@@ -11,7 +11,7 @@ import { useAppContext } from '../context/AppContext';
 import { ItemDisplay, itemDisplayText } from './ItemDisplay';
 import { LevelCell } from './LevelCell';
 import { PlanAccordion } from './PlanAccordion';
-import { applyFilters, buildCsv, routeFileBase, type TableFilter } from '../lib/tableExport';
+import { applyFilters, type TableFilter } from '../lib/tableFilters';
 
 interface DataTableProps<T> {
   headers: string[];
@@ -245,22 +245,6 @@ export function DataTable<T>({
     resetScroll();
   };
 
-  const exportCsv = () => {
-    const body = order.map((rowIndex) => {
-      const cells = renderRow(rows[rowIndex], rowIndex);
-      return visibleCols.map((col) => nodeText(cells[col]));
-    });
-    const csv = buildCsv(visibleCols.map((col) => headers[col]), body);
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${routeFileBase(window.location.hash)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
-
   let start = 0;
   let end = order.length;
   if (useVirtual) {
@@ -294,9 +278,6 @@ export function DataTable<T>({
               {t(filter.label)}
             </label>
           ))}
-          <button className="button" type="button" onClick={exportCsv}>
-            {t('Export CSV')}
-          </button>
           <details className="col-menu">
             <summary className="button">{t('Columns')}</summary>
             <div className="col-menu-list">

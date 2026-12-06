@@ -89,7 +89,7 @@ Fletching 與 Forging 同屬公式型：期望成本是「成功一件」的材�
 7649 版共 190 筆，分布在 woodcutting、mining、fishing 各物件的前兩個 return。
 
 **頁面共用**：craft 與 gather 各用一個共用頁面元件，以技能參數區分，每頁各自註冊路由（見 [ui-sidebar-menu.md](ui-sidebar-menu.md)）。
-等級不足的配方，需求等級欄用玩家設定的變色規則。價格來源徽章、缺價格處理、材料明細、匯出等沿用 [feature-profit-calculation.md](feature-profit-calculation.md)。
+等級不足的配方，需求等級欄用玩家設定的變色規則。價格來源徽章、缺價格處理、材料明細等沿用 [feature-profit-calculation.md](feature-profit-calculation.md)。
 
 ## 決策紀錄
 
