@@ -1,0 +1,70 @@
+---
+keywords: [側邊欄, 多層選單, Sidebar, RouteItem, craft, gather, lottery, Price Calculator, 玩家下拉]
+updated: 2026-12-06
+---
+
+# 側邊欄選單
+
+## 畫面用途
+
+全站導覽。使用者從這裡進入各頁、切換語言與主題、切換玩家與更新技能等級。僅針對 PC 瀏覽器設計。
+
+## 區塊
+
+| 區塊 | 內容 | 來源資料 |
+|---|---|---|
+| 語言與主題 | 語言下拉、主題切換按鈕（現有） | 全站設定 |
+| 玩家 | 玩家下拉（手動、各玩家、新增玩家、刪除目前玩家）、更新按鈕、編輯等級按鈕、上次更新時間、更新失敗訊息 | [feature-player-profile.md](feature-player-profile.md) |
+| 編輯等級彈窗 | 按編輯等級開啟，列出 19 項技能的數字輸入（戰鬥、製作、採集分組），修改即寫回目前玩家 | 目前玩家的技能 |
+| 頂層連結 | 版本比較、Wiki 價格比較 | 路由設定 |
+| 選單樹 | Price Calculator、Wiki、Emulator 三個群組，群組內可再有子群組，皆可展開收合 | 路由設定 |
+| 底部 | old website 連結、目前版本標籤 | 現有 |
+
+**Price Calculator 選單樹**（路徑欄位的路徑沿用既有 hash，新頁為新路徑）：
+
+| 項目 | 路徑 |
+|---|---|
+| explanation | `explanation` |
+| Market Price Integration | `market` |
+| monster worth | `monster-worth` |
+| lottery（子群組） | Open Item `open-item`、Key `key`、Rare Key `rare-key`、Present `present` |
+| craft（子群組） | Forging `forging-cost`、Jewelry `craft-jewelry`、Fletching `craft-fletching`、Carpentry `carpentry-cost`、Alchemy `craft-alchemy`、Cooking `craft-cooking`、Wizardry `craft-wizardry`、Fungiculture `craft-fungiculture`、Enchanting `enchanting-cost`、Recycle `recycle`、Firelord Set `firelord-set` |
+| gather（子群組） | woodcutting `gather-woodcutting`、mining `gather-mining`、fishing `gather-fishing`、farming `gather-farming`、mushroom `gather-mushroom` |
+| Breeding | `breeding` |
+| MOS Market | `mos-market` |
+
+Wiki 與 Emulator 群組內容不變。
+
+## 互動流程
+
+1. 點群組或子群組標題 → 展開或收合，可多層；同層可同時展開多個
+2. 點選單項 → 切換頁面；直接用網址進入某頁時，該頁的所有上層群組初始展開
+3. 切換玩家 → 全站的成功率、等級變色與 Equipment 的「我的數值」同步改用該玩家
+4. 按更新 → 向排行榜請求，成功更新「上次更新」，失敗顯示「更新失敗」
+5. 按編輯等級 → 開彈窗，修改任一技能的數字即寫回目前玩家；清空代表沒有資料；Esc 或關閉鈕關閉
+
+## 狀態
+
+| 狀態 | 觸發條件 | 畫面呈現 |
+|---|---|---|
+| 初始 | 首次進入 | 群組全部收合，僅目前頁的上層群組展開；玩家為「手動」 |
+| 載入中 | 更新請求中 | 更新按鈕停用 |
+| 空結果 | 沒有任何已存玩家 | 下拉只有「手動」，更新按鈕停用 |
+| 錯誤 | 更新失敗 | 顯示「更新失敗」，舊等級保留 |
+| 冷卻 | 同一玩家 60 秒內再次按更新 | 更新按鈕停用 |
+
+## 導航
+
+- 既有路徑一律不變，已分享的連結不失效
+- 選單樹的展開狀態不記住，重新整理後回到初始
+- 沒有 Ctrl+K 頁面搜尋
+
+## 決策紀錄
+
+- `2026-12-06` 選用 側邊欄改為多層選單（使用者提出：Price Calculator 底下有 explanation、Market Price Integration、monster worth、lottery、craft，craft 底下有各技能分頁）
+- `2026-12-06` 選用 選單樹內容如上；lottery 含 Open Item、Key、Rare Key、Present；craft 含 Enchanting、Recycle、Firelord Set
+- `2026-12-06` 選用 既有 hash 路徑不變，選單層級只影響顯示
+- `2026-12-06` 選用 技能等級的手動修改放在側欄「編輯等級」按鈕開啟的彈窗，沿用既有 `Modal` 元件
+- `2026-12-06` 選用 僅針對 PC 版，不做手機版（使用者指定）
+- `2026-12-06` 否決 Ctrl+K 頁面搜尋（使用者：不做）
+- `2026-12-06` 否決 選單展開狀態的持久化（使用者：其他持久化項目不進行）

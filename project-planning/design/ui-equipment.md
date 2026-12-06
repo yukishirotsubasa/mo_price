@@ -1,6 +1,6 @@
 ---
 keywords: [Equipment, equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Equipment 畫面
@@ -19,7 +19,7 @@ updated: 2026-12-05
 | 已存配裝（Saved loadouts） | 名稱輸入與 Save；已存清單附 Load、Delete；分享代碼（唯讀）、Copy code、Copy link、貼上代碼與 Apply | localStorage、目前配裝 |
 | 裝備狀態 | Accuracy、Strength、Defense、Magic、Archery、Speed 六格：大字總和，後接小字 `= 玩家數值 + 裝備加成 (換算前)` | 我的數值＋目前配裝 |
 | 已裝備 | 右上 Unequip all；部位、圖示、名稱、Unequip 四欄，每個可配裝部位一列 | 目前配裝 |
-| 我的數值 | Health、Accuracy、Strength、Defense、Magic、Archery 六張卡片：卡片上緣是數值名稱，同一列右側為該欄的需求勾選器（預設勾選），下方為數字輸入（寬 50px）；卡片有邊框與底色，彼此分隔 | 使用者輸入 |
+| 我的數值 | Health、Accuracy、Strength、Defense、Magic、Archery 六張卡片：卡片上緣是數值名稱，同一列右側為該欄的需求勾選器（預設勾選），下方為數字輸入（寬 50px）；卡片有邊框與底色，彼此分隔 | 目前玩家的戰鬥技能（見 [feature-player-profile.md](feature-player-profile.md)），輸入會寫回該玩家 |
 | 裝備表（item list） | 上方為部位下拉；表有圖示、名稱、部位、需求、Aim／Power／Armor／Magic／Archery／Speed、穿上或卸下按鈕，並有搜尋、排序、欄位開關 | 過濾後的 `item_base` |
 
 - 沒有玩家視覺預覽。
@@ -28,7 +28,7 @@ updated: 2026-12-05
 
 ## 互動流程
 
-1. 輸入數值 → 裝備表隱藏任一 `min_*` 高於該值的裝備；清空欄位恢復；裝備狀態的總和同步更新
+1. 輸入數值 → 裝備表隱藏任一 `min_*` 高於該值的裝備；清空欄位恢復；裝備狀態的總和同步更新；數值同時寫回目前玩家，切換玩家或在側欄更新技能後這六格跟著變
 2. 取消勾選某欄 → 該欄不再列入「必須有需求」的判斷；全部取消則不做需求過濾
 3. 選部位（裝備表上方）→ 裝備表只留該部位
 4. 點裝備表的穿上 → 該部位換成這件；再點同一件則卸下
@@ -65,3 +65,4 @@ release 資料載入失敗時走全站共用的錯誤呈現，本頁不另外處
 - `2026-12-05` 選用 Your stats、Equipment status、Equipped 三個標題文字移除（連同本輪新增的翻譯）
 - `2026-12-05` 選用 需求勾選器移到各數值標題旁，每個數值自成一張卡片以區隔
 - `2026-12-05` 選用 裝備表需求欄只依最高需求數值排序
+- `2026-12-06` 選用 「我的數值」改由目前玩家供應（見 feature-player-profile.md）；需求勾選器與部位篩選不持久化

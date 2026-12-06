@@ -2,6 +2,9 @@
 
 ## 全域
 
+- [tech-stack.md](tech-stack.md) — 新站（react-src）的語言、框架、建置與測試選型
+  keywords: 技術棧, React, Vite, TypeScript, vitest, jsdom, 測試
+
 ## 功能
 
 - [design/feature-player-vision.md](design/feature-player-vision.md) — 玩家視覺配裝：從 release 資料以 TS 組出靜態角色圖，含手動與隨機配裝、染色、Visible 暫時隱藏、分享字串與 localStorage 保存
@@ -11,6 +14,12 @@
 
 - [design/feature-equipment-loadout.md](design/feature-equipment-loadout.md) — 玩家數值配裝：依玩家數值與需求過濾裝備，加總並換算 Accuracy／Strength／Defense／Magic／Archery／Speed，存 localStorage
   keywords: 玩家數值配裝, Equipment, min_*, 需求過濾, 數值換算, equipment.ts
+- [design/feature-player-profile.md](design/feature-player-profile.md) — 玩家技能設定：從排行榜手動更新技能等級、多玩家切換、等級不足變色，供成功率與 Equipment 使用
+  keywords: 玩家設定, 玩家技能, playerskills, 技能等級匯入, 玩家切換, 更新失敗, 等級不足變色, player.profiles
+- [design/feature-profit-calculation.md](design/feature-profit-calculation.md) — 成本頁損益：利潤與 ROI、價格來源徽章、缺價格處理、就地調價、期望經驗、價格層與 Recycle 排除規則
+  keywords: 損益計算, 利潤, ROI, 價格來源, 期望成本, 期望經驗, getMaterialPrice, 就地調價, Recycle
+- [design/feature-craft-recipes.md](design/feature-craft-recipes.md) — 製作與採集配方：object_base results 轉統一格式，成功率隨技能、依序抽、期望產值與期望經驗，craft 與 gather 各技能頁
+  keywords: 配方轉換層, object_base, results, craft, gather, 成功率, next, we_only, Jewelry, Alchemy, Kettle
 
 ## 畫面
 
@@ -18,5 +27,9 @@
   keywords: Player Vision, Emulator, player-vision, PlayerVisionPage, 裝備表, 縮圖
 - [design/ui-equipment.md](design/ui-equipment.md) — 側欄 Emulator 分類下的 Equipment 頁：已存配裝與分享、我的數值、裝備狀態、已裝備表、裝備表
   keywords: Equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器
+- [design/ui-sidebar-menu.md](design/ui-sidebar-menu.md) — 側邊欄多層選單：Price Calculator 的 lottery、craft、gather 子群組、玩家下拉與更新、路徑不變
+  keywords: 側邊欄, 多層選單, Sidebar, RouteItem, craft, gather, lottery, 玩家下拉
+- [design/ui-market-price.md](design/ui-market-price.md) — Market Price Integration 頁：載入匯出、編輯器、價格總表、逐筆衝突視窗、刪除確認、最後更新時間
+  keywords: Market Price Integration, MarketPricePage, 市價編輯, 衝突視窗, price_data, 價格最後更新時間
 
 ## 其他規劃文件

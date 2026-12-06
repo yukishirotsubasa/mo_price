@@ -1,6 +1,6 @@
 ---
 keywords: [玩家數值配裝, Equipment, equipment-loadout, min_*, 需求過濾, 數值換算, EquipmentPage, equipment.ts]
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # 玩家數值配裝
@@ -46,7 +46,9 @@ left hand(4)、right hand(3)、necklace(7)、ring(8)、pet(12，物品為寵物�
 **雙手武器**：`params.disable_slot === 3`（實測 116 件）穿上後 right hand 停用，並移除已穿的 right hand 物品。
 
 **總和顯示**：每個戰鬥數值顯示 `總和 = 玩家數值 + 裝備加成 (換算前原值)`。總和為大字，等號後為小字。
-玩家數值取自「我的數值」輸入，空白當 0；Speed 沒有對應輸入，玩家數值固定為 0。Health 只用來過濾，不進總和。
+玩家數值取自「我的數值」，空白當 0；Speed 沒有對應輸入，玩家數值固定為 0。Health 只用來過濾，不進總和。
+「我的數值」六格（health、accuracy、strength、defense、magic、archery）讀寫目前玩家的戰鬥技能，
+玩家的建立、更新與切換見 [feature-player-profile.md](feature-player-profile.md)；需求勾選與部位篩選不持久化。
 
 **換算**（來源：release_2026_1025（7649）`Player.update_combat_attributes`，Grep 定位後讀相關行；
 已實測：對照頁面輸出與手算，資料來源：releaseJs 內）。先把已穿物品的各欄位加總，再轉換：
@@ -79,3 +81,4 @@ left hand(4)、right hand(3)、necklace(7)、ring(8)、pet(12，物品為寵物�
 - `2026-12-05` 選用 Speed 沒有裝備時為 0
 - `2026-12-05` 選用 Equipment bonus 改名 Equipment status，顯示 `總和 = 玩家數值 + 裝備加成 (換算前原值)`，玩家數值沒有則當 0
 - `2026-12-05` 推翻「寵物（slot 12）不列入可配裝部位」，改為列入，部位名稱 pet
+- `2026-12-06` 選用 「我的數值」改由目前玩家供應並寫回該玩家（使用者要求玩家技能匯入對 Equipment 也有幫助）；需求勾選與部位篩選維持不持久化（使用者指定僅持久化玩家技能）
