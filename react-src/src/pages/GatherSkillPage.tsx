@@ -3,7 +3,7 @@ import { DataTable } from '../components/DataTable';
 import { SourceBadge } from '../components/SourceBadge';
 import { useAppContext } from '../context/AppContext';
 import { formatNumber } from '../lib/format';
-import { gatherRows, isGathering, levelRangeText, type GatherRow } from '../lib/gatherRows';
+import { farmingSeedLevels, gatherRows, isGathering, levelRangeText, type GatherRow } from '../lib/gatherRows';
 import { isLevelShort, type SkillName } from '../lib/playerProfile';
 import { hideMissingPriceFilter } from '../lib/profitFilters';
 import { buildRecipes } from '../lib/recipes';
@@ -24,9 +24,14 @@ export function GatherSkillPage({ skill, title }: { skill: SkillName; title: str
   // 只收沒有 consumes 的配方；同技能有消耗材料的是製作（例如 fungiculture 的孢子製作），歸 craft 頁
   const recipes = useMemo(() => (data ? buildRecipes(data.objectBase).filter(isGathering) : []), [data]);
   const skillLevel = activePlayer.skills[skill];
+  // farming 的需求等級在種子的 min_farming，不在 return 的 level
+  const seedLevels = useMemo(
+    () => (data && skill === 'farming' ? farmingSeedLevels(data.itemBase) : undefined),
+    [data, skill],
+  );
   const rows = useMemo(
-    () => (data ? gatherRows(recipes, skill, data, priceRows, skillLevel) : []),
-    [data, recipes, skill, priceRows, skillLevel],
+    () => (data ? gatherRows(recipes, skill, data, priceRows, skillLevel, seedLevels) : []),
+    [data, recipes, skill, priceRows, skillLevel, seedLevels],
   );
   if (!data) return null;
   return (

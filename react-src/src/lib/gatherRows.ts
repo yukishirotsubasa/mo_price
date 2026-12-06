@@ -15,18 +15,44 @@ export function levelRangeText(range: { min: number; max: number } | null): stri
   return range.min === range.max ? String(range.min) : `${range.min}~${range.max}`;
 }
 
-/** 某技能的採集配方轉成頁面列；skillLevel 為目前玩家該技能的等級，沒有時成功率為 base_chance */
+/**
+ * farming 的種植需求：種子物品 `item_base[].params.farming_id` 指向 object_base 的物件，
+ * `min_farming` 是種這個物件要的等級。回傳 物件 id → 需求等級；同一物件有多個種子時取最低。
+ * 沒有 farming_id 的物品（海藻、莓果、蜂巢等）不在表內。
+ */
+export function farmingSeedLevels(itemBase: ReleaseData['itemBase']): Map<number, number> {
+  const levels = new Map<number, number>();
+  for (const item of itemBase) {
+    if (item?.params?.farming_id == null || item?.params?.min_farming == null) continue;
+    const farmingId = Number(item.params.farming_id);
+    const minFarming = Number(item.params.min_farming);
+    if (!Number.isFinite(farmingId) || !Number.isFinite(minFarming)) continue;
+    const known = levels.get(farmingId);
+    if (known === undefined || minFarming < known) levels.set(farmingId, minFarming);
+  }
+  return levels;
+}
+
+/**
+ * 某技能的採集配方轉成頁面列；skillLevel 為目前玩家該技能的等級，沒有時成功率為 base_chance。
+ * levelOverrides（物件 id → 需求等級）有該物件時，需求等級欄改用它，沒有則用 return 的 level。
+ */
 export function gatherRows(
   recipes: Recipe[],
   skill: string,
   data: Pick<ReleaseData, 'itemBase' | 'npcBase'>,
   priceRows: PriceInput,
   skillLevel?: number,
+  levelOverrides?: ReadonlyMap<number, number>,
 ): GatherRow[] {
-  return craftRows(recipes, skill, data, priceRows, skillLevel).map((row) => ({
-    ...row,
-    expectedValue: row.missingPrice ? null : row.value.expectedValue,
-  }));
+  return craftRows(recipes, skill, data, priceRows, skillLevel).map((row) => {
+    const override = levelOverrides?.get(row.recipe.objectIndex);
+    return {
+      ...row,
+      levelRange: override === undefined ? row.levelRange : { min: override, max: override },
+      expectedValue: row.missingPrice ? null : row.value.expectedValue,
+    };
+  });
 }
 
 /** 只收沒有消耗材料的配方（採集）；有 consumes 的同技能配方是製作，屬於 craft 頁 */

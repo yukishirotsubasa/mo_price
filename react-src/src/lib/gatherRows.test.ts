@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ReleaseData } from '../types';
 import { loadReleaseForTest } from '../test/loadRelease';
-import { gatherRows, isGathering, levelRangeText } from './gatherRows';
+import { farmingSeedLevels, gatherRows, isGathering, levelRangeText } from './gatherRows';
 import { buildRecipes, type Recipe, type RecipeReturn } from './recipes';
 
 const ret = (partial: Partial<RecipeReturn>): RecipeReturn => ({ id: 1, level: 1, xp: 0, count: 1, ...partial });
@@ -25,6 +25,23 @@ describe('levelRangeText', () => {
   });
   it('沒有 return：空字串', () => {
     expect(levelRangeText(null)).toBe('');
+  });
+});
+
+describe('farmingSeedLevels', () => {
+  const item = (b_i: number, params?: Record<string, unknown>) => ({ b_i, name: 'x', params }) as never;
+  it('farming_id 對應物件、取 min_farming；同物件多個種子取最低；缺任一欄位略過', () => {
+    const levels = farmingSeedLevels([
+      item(1, { farming_id: 306, min_farming: 5 }),
+      item(2, { farming_id: 306, min_farming: 2 }),
+      item(3, { min_farming: 20 }),
+      item(4, { farming_id: 400 }),
+      item(5),
+    ]);
+    expect([...levels]).toEqual([[306, 2]]);
+  });
+  it('level 為 0 的種子也算', () => {
+    expect(farmingSeedLevels([item(1, { farming_id: 7, min_farming: 0 })]).get(7)).toBe(0);
   });
 });
 
@@ -123,6 +140,26 @@ describe('7649 資料的 gather 列', () => {
     const byId = (id: number) => row.recipe.returns.findIndex((entry) => entry.id === id);
     expect(row.chanceTexts[byId(8)]).toBe('70%');
     expect(row.chanceTexts[byId(12)]).toBe('45%');
+  });
+
+  it('farming 需求等級取種子的 min_farming：41 個物件有種子，28 個與 return level 不同', () => {
+    const seedLevels = farmingSeedLevels(raw.itemBase);
+    const rows = gatherRows(recipes, 'farming', raw, [], undefined, seedLevels);
+    const seeded = rows.filter((row) => seedLevels.has(row.recipe.objectIndex));
+    expect(seeded).toHaveLength(41);
+    const byObject = (id: number) => rows.find((row) => row.recipe.objectIndex === id)?.levelRange;
+    expect(byObject(307)).toEqual({ min: 2, max: 2 });
+    expect(byObject(317)).toEqual({ min: 45, max: 45 });
+    expect(byObject(689)).toEqual({ min: 110, max: 110 });
+    expect(byObject(655)).toEqual({ min: 120, max: 120 });
+    // 沒有種子的物件仍用 return 的 level
+    expect(byObject(639)).toEqual({ min: 50, max: 50 });
+    expect(byObject(1020)).toEqual({ min: 1, max: 1 });
+    const changed = seeded.filter((row) => {
+      const original = gatherRows(recipes, 'farming', raw, []).find((r) => r.key === row.key)?.levelRange;
+      return original?.min !== row.levelRange?.min;
+    });
+    expect(changed).toHaveLength(28);
   });
 
   it('farming 第一列只有 id 220，成功率 100%、期望經驗 5', () => {
