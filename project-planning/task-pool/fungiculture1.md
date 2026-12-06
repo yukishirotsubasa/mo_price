@@ -2,7 +2,7 @@
 
 ## 目標
 
-Price Calculator › craft 底下新增 Fungiculture 頁，列出 24 筆孢子製作配方：消耗 1 個蘑菇、成功時產出 2 個孢子，依玩家 fungiculture 等級計算成功率、淨利、ROI 與期望經驗。
+Price Calculator › craft 底下新增 Fungiculture 頁，列出 24 筆孢子製作配方：消耗 1 個蘑菇、成功時產出 2 個孢子，依玩家 fungiculture 等級計算成功率、淨利、期望經驗與每經驗花費。
 
 ## 範圍
 
@@ -37,7 +37,7 @@ Price Calculator › craft 底下新增 Fungiculture 頁，列出 24 筆孢子�
    預期：進入 `#/craft-fungiculture`；工具列計數 `24 / 24`
    前提的查法：2026-12-06 在 dev server 掃 `window.object_base`，`skill` 為 `fungiculture` 的 results 共 48 筆，其中有 `consumes` 的 24 筆都在索引 42（Inventory）、其餘 24 筆是蘑菇物件
 2. 看需求等級最低（1）的那一列（消耗物品 id 4215、產出物品 id 4239）
-   預期：沒有玩家資料時成功率 90%；產出數量為 2；期望經驗為 1.8（0.9 × `xp` 2）；材料成本等於 4215 的買價
+   預期：沒有玩家資料時成功率 90%；產出數量為 2；期望經驗為 1.8（0.9 × `xp` 2），每經驗花費等於淨利 ÷ 1.8；材料成本等於 4215 的買價
    前提的查法：2026-12-06 在 dev server 讀 `window.object_base[42].params.results[40]`，`skill` 為 `fungiculture`，`requires` 為 `[1016, 4215]`，其 return 為 `id` 4239、`level` 1、`base_chance` 0.9、`count` 2、`xp` 2、`consumes` 為 4215 一個，無 `max_chance`
 3. 側欄新增玩家並把 fungiculture 設為 11
    預期：該列成功率變 100%（`min(0.9 + (11 − 1) ÷ 100, 1)`）；期望產值 = 2 × 產出物品的賣價

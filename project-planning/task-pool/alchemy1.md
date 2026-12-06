@@ -2,7 +2,7 @@
 
 ## 目標
 
-Price Calculator › craft 底下新增 Alchemy 頁，列出 192 筆煉金配方（Alchemy Table、Kettle、Furnace、Water Well），依玩家 alchemy 等級計算成功率、淨利、ROI 與期望經驗，多個產出依序抽。
+Price Calculator › craft 底下新增 Alchemy 頁，列出 192 筆煉金配方（Alchemy Table、Kettle、Furnace、Water Well），依玩家 alchemy 等級計算成功率、淨利、期望經驗與每經驗花費，多個產出依序抽。
 
 ## 範圍
 

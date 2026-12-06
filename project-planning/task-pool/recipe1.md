@@ -2,13 +2,13 @@
 
 ## 目標
 
-有一個純函式層，把 `object_base[i].params.results[]` 轉成統一的配方列，並能依玩家技能等級與價格算出成功率、依序抽的實際機率、材料成本、期望產值、淨利、ROI 與期望經驗。頁面尚未使用，但數字由 7649 資料的測試證明。
+有一個純函式層，把 `object_base[i].params.results[]` 轉成統一的配方列，並能依玩家技能等級與價格算出成功率、依序抽的實際機率、材料成本、期望產值、淨利與期望經驗。頁面尚未使用，但數字由 7649 資料的測試證明。
 
 ## 範圍
 
 - 做：新檔 `react-src/src/lib/recipes.ts`：載入配方時丟掉 `we_only` 為 true 的 return；轉換 `skill`、物件（索引與名稱）、`requires`（不計成本）、`consumes`、`returns[]`（`id`、`level`、`base_chance`、`max_chance`、`xp`、`count`）
 - 做：成功率三種算法（`base_chance` 加 `max_chance`；只有 `base_chance` 上限 100%；只有 `chance` 固定）與依序抽的實際機率（前項失敗率連乘）
-- 做：材料成本、期望產值（Σ 實際機率 × 售價 × 產出數量，`count` 沒有則 1）、淨利、ROI（材料成本 0 時為空值）、期望經驗（Σ 實際機率 × `xp`）、缺價格旗標
+- 做：材料成本、期望產值（Σ 實際機率 × 售價 × 產出數量，`count` 沒有則 1）、淨利、期望經驗（Σ 實際機率 × `xp`）、缺價格旗標
 - 做：沒有玩家等級時，以技能等級等於 return 的 `level` 計算（即顯示 `base_chance`）
 - 不做：craft 與 gather 的頁面（屬於 jewelry1、woodcutting1 等各頁 task）
 - 不做：Breeding 祭壇（本輪不做）、`health` 寶箱表、farming 的 `damage`、`duration`（本次計畫不涵蓋）
@@ -47,4 +47,4 @@
 - 以 `object_base` 的 `results` 為製作與採集配方的單一來源，轉換成統一格式；Alchemy Table 與 Kettle 不再另讀 `*_FORMULAS`
 - 成功率三種算法；成功率下限為 0；returns 依序擲；`requires` 不消耗；經驗成功才給；不算每小時
 - 活動限定 `we_only` 的任何顯示與計算都不做
-- 淨利 = 期望產值 − 材料成本（沒有成功時材料全部消失）；ROI = 淨利 ÷ 材料成本
+- 淨利 = 期望產值 − 材料成本（沒有成功時材料全部消失）

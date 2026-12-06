@@ -36,7 +36,7 @@ Price Calculator 底下新增 gather 群組與 woodcutting 頁，列出 16 個�
 ### 人工驗收
 
 1. `npm run dev` → 側欄 Price Calculator › gather › woodcutting
-   預期：進入 `#/gather-woodcutting`；工具列計數 `16 / 16`；沒有利潤與 ROI 欄
+   預期：進入 `#/gather-woodcutting`；工具列計數 `16 / 16`；沒有利潤與每經驗花費欄（採集頁沒有材料成本，只有期望產值）
    前提的查法：2026-12-06 在 dev server 掃 `window.object_base`，`skill` 為 `woodcutting` 的 results 共 16 筆（排除 `we_only` 後共 34 個 return）
 2. 把語言切成 English，在搜尋框輸入 `Graveyard`，再輸入 `Headless`
    預期：兩次都沒有任何列（活動限定的 5594、5599 號道具不顯示）

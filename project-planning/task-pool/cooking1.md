@@ -2,7 +2,7 @@
 
 ## 目標
 
-Price Calculator › craft 底下新增 Cooking 頁，列出 118 筆烹飪配方（Campfire、Kettle），依玩家 cooking 等級計算成功率、淨利、ROI 與期望經驗。
+Price Calculator › craft 底下新增 Cooking 頁，列出 118 筆烹飪配方（Campfire、Kettle），依玩家 cooking 等級計算成功率、淨利、期望經驗與每經驗花費。
 
 ## 範圍
 

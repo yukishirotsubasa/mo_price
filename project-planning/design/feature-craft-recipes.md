@@ -74,14 +74,14 @@ Fletching 例外：沒有 `fletching` 技能出現在 `object_base`，它用 `FL
 | 材料成本 | `consumes` 各項 `getMaterialPrice × count` 加總；`requires` 視為不消耗，不計成本；`requires_one_from` 視為工具，忽略 |
 | 期望產值 | Σ 實際機率 × `getItemSellPrice(id)` × 產出數量（`count`，沒有則 1） |
 | 淨利 | 期望產值 − 材料成本（沒有成功時材料全部消失） |
-| ROI | 淨利 ÷ 材料成本；材料成本為 0 顯示 `—` |
 | 期望經驗 | Σ 實際機率 × `xp`（成功產出物品才有經驗，使用者說明） |
+| 每經驗花費 | 淨利 ÷ 期望經驗；淨利為空值或期望經驗為 0 顯示 `—`（定義見 [feature-profit-calculation.md](feature-profit-calculation.md)） |
 
 fungiculture 的 `count` 為產出數量：消耗 1 個蘑菇、成功時產出 2 個孢子（使用者確認）。
 Fletching 與 Forging 同屬公式型：期望成本是「成功一件」的材料成本 ÷ 成功率，期望經驗見 [feature-profit-calculation.md](feature-profit-calculation.md)。
-兩種定義的 ROI 數值相同。
+兩種定義的每經驗花費數值相同（推導見 feature-profit-calculation）。
 
-**採集頁**：沒有材料成本。每個 result 一列，期望產值與期望經驗同上；欄位含物件名稱、需求等級、產出（物品圖加各項自身的成功率）、期望產值、期望經驗。
+**採集頁**：沒有材料成本，所以沒有淨利與每經驗花費。每個 result 一列，期望產值與期望經驗同上；欄位含物件名稱、需求等級、產出（物品圖加各項自身的成功率）、期望產值、期望經驗。
 需求等級欄顯示該列所有 return 的 `最低~最高`（相同則只顯示一個數字），玩家該技能等級低於最低需求才變色。
 `requires_one_from` 的工具不顯示。排序為 `object_base` 索引再 results 順序。
 
@@ -96,7 +96,7 @@ Fletching 與 Forging 同屬公式型：期望成本是「成功一件」的材�
 - `2026-12-06` 選用 以 `object_base` 的 `results` 為製作與採集配方的單一來源，轉換成統一格式；Alchemy Table 與 Kettle 不再另讀 `*_FORMULAS`
 - `2026-12-06` 選用 每個技能各自一頁（craft 與 gather 底下），共用同一個頁面元件（使用者提出多層選單後確認）
 - `2026-12-06` 選用 成功率三種算法（使用者指定：只有 base_chance 者上限 100%、只有 chance 者為固定值）
-- `2026-12-06` 選用 製作類配方以「每次動作」計算（淨利 = 期望產值 − 材料成本，ROI = 淨利 ÷ 材料成本）；Fletching 與 Forging 為公式型，期望成本以成功一件計
+- `2026-12-06` 選用 製作類配方以「每次動作」計算（淨利 = 期望產值 − 材料成本）；Fletching 與 Forging 為公式型，期望成本以成功一件計
 - `2026-12-06` 選用 沒有玩家等級時以技能等級等於 return 的 `level` 計算，成功率欄在有 `max_chance` 且大於 base 時顯示 `base~max`
 - `2026-12-06` 選用 成功率下限為 0
 - `2026-12-06` 選用 採集頁需求等級欄顯示最低到最高，低於最低才變色
@@ -105,3 +105,4 @@ Fletching 與 Forging 同屬公式型：期望成本是「成功一件」的材�
 - `2026-12-06` 選用 fungiculture 的 `count` 為產出數量（使用者確認）
 - `2026-12-06` 選用 Forging 頁另開一張冶煉表放 object_base 的 23 筆，不與 `FORGE_FORMULAS` 列混在同一張表
 - `2026-12-06` 否決 活動限定 `we_only` 的任何顯示與計算（使用者指定）；否決 Breeding 祭壇頁（使用者：本輪不做）；否決 farming 的 damage 欄位（使用者：不使用）
+- `2026-12-06` 推翻「craft 頁顯示 ROI」，改為不提供 ROI 欄位，並在有淨利與期望經驗的 craft 頁加每經驗花費欄（使用者指定）

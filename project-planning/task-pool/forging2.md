@@ -2,12 +2,12 @@
 
 ## 目標
 
-Forging 頁在原本的公式表下方多一張冶煉表，列出 Furnace 與 Magma Furnace 的 23 筆 forging 配方，顯示依玩家 forging 等級計算的成功率、每次的材料成本、期望產值、淨利、ROI 與期望經驗。
+Forging 頁在原本的公式表下方多一張冶煉表，列出 Furnace 與 Magma Furnace 的 23 筆 forging 配方，顯示依玩家 forging 等級計算的成功率、每次的材料成本、期望產值、淨利與期望經驗。
 
 ## 範圍
 
 - 做：以配方轉換層取 `forging` 技能的配方（7649 版 23 筆，依 `object_base` 索引再依 results 順序排列：Furnace（35）先於 Magma Furnace（1095））
-- 做：新表欄位：物件名稱、成品圖、需求等級（等級不足變色，技能為 forging）、材料、材料成本、成功率（有玩家等級時為該等級的成功率，沒有時為 `base_chance`）、期望產值、淨利、ROI、期望經驗；材料可展開明細；產出價旁放來源徽章
+- 做：新表欄位：物件名稱、成品圖、需求等級（等級不足變色，技能為 forging）、材料、材料成本、成功率（有玩家等級時為該等級的成功率，沒有時為 `base_chance`）、期望產值、淨利、期望經驗；材料可展開明細；產出價旁放來源徽章
 - 做：工具列「只看有賺」「隱藏缺價格」；本任務新增字串補 `translations/ui_translations_zh-tw.json` 與 `ui_translations_zh.json`
 - 不做：`FORGE_FORMULAS` 主表的任何改動（屬於 forging1）
 - 不做：把這 23 筆混進主表（本次計畫不涵蓋；兩者計算單位不同，主表是每件成品、這張是每次動作）

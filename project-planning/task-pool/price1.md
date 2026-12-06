@@ -10,7 +10,7 @@
 - 做：`specialItemIds` 依 `npcBase` 快取，不再每次取價重掃
 - 做：`calculations.ts` 內所有函式改為接收價格列參數；`readPriceRows()` 不再出現在計算函式內
 - 做：所有呼叫端改成傳入 Context 的 `priceRows` 並以 `useMemo` 包住計算：ForgingCostPage、CarpentryCostPage、EnchantPage、RecyclePage、BreedingPage、FirelordSetPage、MonsterWorthPage、OpenItemPage、KeyPage、RareKeyPage、PresentPage、MosMarketPage
-- 不做：利潤、ROI、來源徽章等任何畫面上的新欄位（屬於 parts1 與各頁 task）
+- 不做：利潤、來源徽章等任何畫面上的新欄位（屬於 parts1 與各頁 task）
 - 不做：NPC 固定價的特殊處理（本次計畫不涵蓋）
 
 ## 依賴

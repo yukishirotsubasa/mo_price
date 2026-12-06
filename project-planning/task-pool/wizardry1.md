@@ -2,7 +2,7 @@
 
 ## 目標
 
-Price Calculator › craft 底下新增 Wizardry 頁，列出 29 筆各元素祭壇的配方，依玩家 wizardry 等級計算成功率、淨利、ROI 與期望經驗。
+Price Calculator › craft 底下新增 Wizardry 頁，列出 29 筆各元素祭壇的配方，依玩家 wizardry 等級計算成功率、淨利、期望經驗與每經驗花費。
 
 ## 範圍
 

@@ -1,14 +1,14 @@
-# carpentry1 — Carpentry 頁：排除不可製作、利潤、ROI、期望經驗、等級變色
+# carpentry1 — Carpentry 頁：排除不可製作、利潤、期望經驗、等級變色
 
 ## 目標
 
-Carpentry 成本頁不再列出不可製作的家具，並為每列補上利潤、ROI、期望經驗、材料明細、成品價來源徽章與等級不足變色；Wiki 的 carpentry 頁不受影響。
+Carpentry 成本頁不再列出不可製作的家具，並為每列補上利潤、期望經驗、材料明細、成品價來源徽章與等級不足變色；Wiki 的 carpentry 頁不受影響。
 
 ## 範圍
 
 - 做：`carpentryCostRows` 排除沒有 `consumes` 或 `craftable` 為 false 的公式（只影響 Price Calculator 這頁）；7649 版由 272 列變 208 列
-- 做：補利潤（售價 − 材料價，沒有失敗機制）、ROI、期望經驗（`CARPENTRY_MATERIAL_XP` 加總，無折扣）、缺價格旗標、材料明細資料
-- 做：`CarpentryCostPage` 新欄位：利潤、ROI、期望經驗；成品價旁的來源徽章；材料可展開明細；`level` 欄用等級不足變色（技能 carpentry）；工具列「只看有賺」「隱藏缺價格」
+- 做：補利潤（售價 − 材料價，沒有失敗機制）、期望經驗（`CARPENTRY_MATERIAL_XP` 加總，無折扣）、缺價格旗標、材料明細資料
+- 做：`CarpentryCostPage` 新欄位：利潤、期望經驗；成品價旁的來源徽章；材料可展開明細；`level` 欄用等級不足變色（技能 carpentry）；工具列「只看有賺」「隱藏缺價格」
 - 做：本任務新增字串補 `translations/ui_translations_zh-tw.json` 與 `ui_translations_zh.json`
 - 不做：Wiki carpentry 頁的排除（維持顯示全部，屬於本次計畫不涵蓋）
 - 不做：Forging 頁（屬於 forging1）
@@ -41,7 +41,7 @@ Carpentry 成本頁不再列出不可製作的家具，並為每列補上利潤�
 1. 改前先開 `#/carpentry`（Wiki carpentry）記下工具列計數，改後再開（對照：實作前取基準）
    預期：計數相同，沒有因本任務減少
 2. `npm run dev` → 開 `#/carpentry-cost`
-   預期：工具列計數 `208 / 208`；欄位含利潤、ROI、期望經驗
+   預期：工具列計數 `208 / 208`；欄位含利潤、期望經驗
 3. 把玩家（側欄新增）carpentry 設為 50
    預期：`level` 欄數字大於 50 的列變成警示色（7649 版有 64 列大於 50），不大於 50 的不變
 4. 展開任一列材料明細
@@ -52,6 +52,6 @@ Carpentry 成本頁不再列出不可製作的家具，並為每列補上利潤�
 ## 設計決策
 
 - Carpentry 只在 Price Calculator 排除「沒有 consumes 或 craftable 為 false」，Wiki 頁不排除
-- 利潤 = 售價 − 材料價（沒有失敗機制）；ROI = 利潤 ÷ 期望成本
+- 利潤 = 售價 − 材料價（沒有失敗機制）
 - 期望經驗：Carpentry 為 `CARPENTRY_MATERIAL_XP` 加總，缺表視為 0
 - 等級不足只變色，不加文字；carpentry 公式的需求等級對應 carpentry 技能
