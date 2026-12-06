@@ -9,6 +9,22 @@ import {
   resolveLanguage,
   type LanguageOption,
 } from '../lib/i18n';
+import {
+  addPlayer as addPlayerTo,
+  applyFetchedSkills,
+  fetchPlayerSkills,
+  getActivePlayer,
+  readProfiles,
+  removePlayer as removePlayerFrom,
+  setActive,
+  setSkillLevel,
+  writeProfiles,
+  MANUAL_PLAYER,
+  type AddPlayerResult,
+  type PlayerProfile,
+  type ProfilesState,
+  type SkillName,
+} from '../lib/playerProfile';
 import type { PriceRow, ReleaseData, SharedLists } from '../types';
 
 interface AppContextValue {
@@ -28,6 +44,19 @@ interface AppContextValue {
   t: (key: string) => string;
   theme: string;
   setTheme: (theme: string) => void;
+  /** 玩家清單（第一個固定是 manual） */
+  players: PlayerProfile[];
+  /** 目前玩家；永遠有值，沒選時為 manual */
+  activePlayer: PlayerProfile;
+  /** 新增並切換到新玩家；空白、重名或已滿 10 人時拒絕 */
+  addPlayer: (name: string) => AddPlayerResult;
+  /** 刪除命名玩家；manual 不可刪 */
+  removePlayer: (name: string) => void;
+  setActivePlayer: (name: string) => void;
+  /** 設定目前玩家的單一技能等級；null 為清除 */
+  setSkillLevel: (skill: SkillName, level: number | null) => void;
+  /** 向排行榜更新指定玩家（預設目前玩家）；冷卻中回 cooldown，失敗保留舊資料 */
+  refreshPlayer: (name?: string) => Promise<'ok' | 'failed' | 'cooldown'>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -40,6 +69,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [priceRows, setPriceRows] = useState<PriceRow[]>(() => readPriceRows());
   const [priceEditorItemId, setPriceEditorItemId] = useState<number | null>(null);
   const [languages, setLanguages] = useState<LanguageOption[]>([]);
+  const [profiles, setProfiles] = useState<ProfilesState>(() => readProfiles());
+  // 非同步更新回來時要接在最新的狀態上，不能用發出請求當下的快照
+  const profilesRef = useRef(profiles);
   const [language, setLanguage] = useState(() => localStorage.getItem('selectedLanguage') ?? 'en');
   const [remoteTranslations, setRemoteTranslations] = useState<Record<string, string>>({});
   const [uiTranslations, setUiTranslations] = useState<Record<string, string>>({});
@@ -95,6 +127,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // 只在使用者操作時才寫入，沒操作過不會憑空出現 player.profiles
+  const commitProfiles = (next: ProfilesState) => {
+    if (next === profilesRef.current) return;
+    profilesRef.current = next;
+    setProfiles(next);
+    writeProfiles(next);
+  };
+
+  const addPlayer = (name: string) => {
+    const result = addPlayerTo(profilesRef.current, name);
+    if (result.ok) commitProfiles(result.state);
+    return result;
+  };
+
+  const refreshPlayer = async (name?: string) => {
+    const target = name ?? profilesRef.current.active;
+    if (target === MANUAL_PLAYER) return 'failed' as const;
+    const result = await fetchPlayerSkills(target);
+    if (!result.ok) return result.reason;
+    commitProfiles(applyFetchedSkills(profilesRef.current, target, result.skills, Date.now()));
+    return 'ok' as const;
+  };
+
   const t = useMemo(
     () => createTranslator(language, remoteTranslations, uiTranslations),
     [language, remoteTranslations, uiTranslations],
@@ -118,6 +173,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         t,
         theme,
         setTheme: setThemeState,
+        players: profiles.players,
+        activePlayer: getActivePlayer(profiles),
+        addPlayer,
+        removePlayer: (name) => commitProfiles(removePlayerFrom(profilesRef.current, name)),
+        setActivePlayer: (name) => commitProfiles(setActive(profilesRef.current, name)),
+        setSkillLevel: (skill, level) =>
+          commitProfiles(setSkillLevel(profilesRef.current, profilesRef.current.active, skill, level)),
+        refreshPlayer,
       }}
     >
       {children}

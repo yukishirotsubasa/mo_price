@@ -1,7 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AppProvider, useAppContext } from './context/AppContext';
+import { PlayerPanel } from './components/PlayerPanel';
 import { PriceEditorModal } from './components/PriceEditorModal';
 import { useHashRoute } from './hooks/useHashRoute';
+import { NAV_TREE, TOP_PAGES, ancestorGroupIds, flattenPages, type NavGroup, type NavPage } from './lib/routeTree';
 const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
 const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
 const EnchantPage = lazy(() => import('./pages/EnchantPage').then((m) => ({ default: m.EnchantPage })));
@@ -30,84 +32,83 @@ const WikiItemPage = lazy(() => import('./pages/WikiItemPage').then((m) => ({ de
 const WikiNpcPage = lazy(() => import('./pages/WikiNpcPage').then((m) => ({ default: m.WikiNpcPage })));
 const WikiPetsPage = lazy(() => import('./pages/WikiPetsPage').then((m) => ({ default: m.WikiPetsPage })));
 
+const pageElements: Record<string, JSX.Element> = {
+  'version-comparison': <VersionComparisonPage />,
+  'price-comparison': <PriceComparisonPage />,
+  explanation: <ExplanationPage />,
+  market: <MarketPricePage />,
+  'monster-worth': <MonsterWorthPage />,
+  'open-item': <OpenItemPage />,
+  key: <KeyPage />,
+  'rare-key': <RareKeyPage />,
+  present: <PresentPage />,
+  'forging-cost': <ForgingCostPage />,
+  'carpentry-cost': <CarpentryCostPage />,
+  'enchanting-cost': <EnchantPage />,
+  recycle: <RecyclePage />,
+  'firelord-set': <FirelordSetPage />,
+  breeding: <BreedingPage />,
+  'mos-market': <MosMarketPage />,
+  item: <WikiItemPage />,
+  carpentry: <WikiCarpentryPage />,
+  forging: <WikiForgePage />,
+  npc: <WikiNpcPage />,
+  pet: <WikiPetsPage />,
+  'skill-quest': <SkillQuestPage />,
+  objects: <ObjectBasePage />,
+  'monster-book': <MonsterBookPage />,
+  'monster-book-debuff': <MonsterBookDebuffPage />,
+  'player-vision': <PlayerVisionPage />,
+  equipment: <EquipmentPage />,
+};
+
 interface RouteItem {
   path: string;
   label: string;
   element: JSX.Element;
 }
 
-const priceRoutes: RouteItem[] = [
-  // 舊版側欄 Price 群組第一項就是「說明」，順序與之對齊
-  { path: 'explanation', label: 'explanation', element: <ExplanationPage /> },
-  { path: 'market', label: 'Market Price Integration', element: <MarketPricePage /> },
-  { path: 'forging-cost', label: 'forging', element: <ForgingCostPage /> },
-  { path: 'carpentry-cost', label: 'Carpentry', element: <CarpentryCostPage /> },
-  { path: 'monster-worth', label: 'monster worth', element: <MonsterWorthPage /> },
-  { path: 'enchanting-cost', label: 'Enchanting', element: <EnchantPage /> },
-  { path: 'open-item', label: 'Open Item', element: <OpenItemPage /> },
-  { path: 'key', label: 'Key', element: <KeyPage /> },
-  { path: 'rare-key', label: 'Rare Key', element: <RareKeyPage /> },
-  { path: 'present', label: 'Present', element: <PresentPage /> },
-  { path: 'breeding', label: 'Breeding', element: <BreedingPage /> },
-  { path: 'recycle', label: 'Recycle', element: <RecyclePage /> },
-  { path: 'firelord-set', label: 'Firelord Set', element: <FirelordSetPage /> },
-  { path: 'mos-market', label: 'MOS Market', element: <MosMarketPage /> },
-];
-
-const wikiRoutes: RouteItem[] = [
-  { path: 'item', label: 'Item', element: <WikiItemPage /> },
-  { path: 'carpentry', label: 'carpentry', element: <WikiCarpentryPage /> },
-  { path: 'forging', label: 'forging', element: <WikiForgePage /> },
-  { path: 'npc', label: 'npc', element: <WikiNpcPage /> },
-  { path: 'pet', label: 'Pet', element: <WikiPetsPage /> },
-  { path: 'skill-quest', label: 'Skill Quest', element: <SkillQuestPage /> },
-  { path: 'objects', label: 'objects', element: <ObjectBasePage /> },
-  { path: 'monster-book', label: 'Monster Book', element: <MonsterBookPage /> },
-  { path: 'monster-book-debuff', label: 'Monster Book Debuff', element: <MonsterBookDebuffPage /> },
-];
-
-const emulatorRoutes: RouteItem[] = [
-  { path: 'player-vision', label: 'Player Vision', element: <PlayerVisionPage /> },
-  { path: 'equipment', label: 'Equipment', element: <EquipmentPage /> },
-];
-
-const rootRoute: RouteItem = { path: 'version-comparison', label: 'Version Comparison', element: <VersionComparisonPage /> };
-// 頂層連結：版本比較與其下方的 Wiki Price 比較
-const priceComparisonRoute: RouteItem = { path: 'price-comparison', label: 'Wiki Price Comparison', element: <PriceComparisonPage /> };
-const topRoutes = [rootRoute, priceComparisonRoute];
-const allRoutes = [...topRoutes, ...priceRoutes, ...wikiRoutes, ...emulatorRoutes];
+const DEFAULT_ROUTE = TOP_PAGES[0].path;
+const allRoutes: RouteItem[] = [...TOP_PAGES, ...flattenPages(NAV_TREE)].map((item) => ({
+  path: item.path,
+  label: item.label,
+  element: pageElements[item.path],
+}));
+const rootRoute = allRoutes[0];
 
 function Sidebar({ route }: { route: string }) {
   const { t, languages, language, setLanguage, theme, setTheme, data } = useAppContext();
   // 清單還沒回來時先放目前語言一項，避免下拉在載入期間顯示空值
   const languageOptions = languages.length > 0 ? languages : [{ code: language, name: language }];
-  // 與舊版一致：群組預設摺疊，點標題展開／收合。
-  // 例外：直接以網址進入群組內頁面時，該群組初始為展開，避免目前頁面藏在摺疊選單裡。
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
-    price: priceRoutes.some((item) => item.path === route),
-    wiki: wikiRoutes.some((item) => item.path === route),
-    emulator: emulatorRoutes.some((item) => item.path === route),
-  }));
-  const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
-  const renderGroup = (id: string, title: string, routes: RouteItem[]) => {
-    const open = !!openGroups[id];
+  // 群組預設摺疊，點標題展開／收合；初始只展開目前頁的所有上層群組，之後的展開狀態不記住
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(ancestorGroupIds(NAV_TREE, route)));
+  const toggleGroup = (id: string) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const renderLink = (item: NavPage) => (
+    <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
+      {t(item.label)}
+    </a>
+  );
+  const renderGroup = (node: NavGroup) => {
+    const open = openGroups.has(node.id);
     return (
-      <div className="route-group">
+      <div className="route-group" key={node.id}>
         <button
           className={`route-group-toggle ${open ? 'open' : ''}`}
           type="button"
           aria-expanded={open}
-          onClick={() => toggleGroup(id)}
+          onClick={() => toggleGroup(node.id)}
         >
-          {t(title)}
+          {t(node.label)}
         </button>
         {open ? (
           <div className="nav-list">
-            {routes.map((item) => (
-              <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
-                {t(item.label)}
-              </a>
-            ))}
+            {node.children.map((child) => (child.kind === 'group' ? renderGroup(child) : renderLink(child)))}
           </div>
         ) : null}
       </div>
@@ -135,14 +136,9 @@ function Sidebar({ route }: { route: string }) {
           {theme === 'dark' ? '☀️' : '🌙'}
         </button>
       </div>
-      {topRoutes.map((item) => (
-        <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
-          {t(item.label)}
-        </a>
-      ))}
-      {renderGroup('price', 'Price Calculator', priceRoutes)}
-      {renderGroup('wiki', 'Wiki', wikiRoutes)}
-      {renderGroup('emulator', 'Emulator', emulatorRoutes)}
+      <PlayerPanel />
+      {TOP_PAGES.map(renderLink)}
+      {NAV_TREE.map(renderGroup)}
       <a className="nav-link old-site-link" href="../index.html">old website</a>
       <div className="route-group meta">
         <div>{data?.versionLabel ?? ''}</div>
@@ -152,7 +148,7 @@ function Sidebar({ route }: { route: string }) {
 }
 
 function AppContent() {
-  const route = useHashRoute(rootRoute.path);
+  const route = useHashRoute(DEFAULT_ROUTE);
   const { loading, error, t, priceEditorItemId } = useAppContext();
   const current = allRoutes.find((item) => item.path === route) ?? rootRoute;
   const mainRef = useRef<HTMLElement>(null);

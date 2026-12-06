@@ -12,7 +12,8 @@ import {
   convertStats,
   decodeLoadout,
   defaultChecks,
-  emptyLevels,
+  levelsFromSkills,
+  parseLevelInput,
   encodeLoadout,
   equipItem,
   hasTwoHandedDisable,
@@ -25,7 +26,6 @@ import {
   unequipSlot,
   type EquipSlot,
   type Loadout,
-  type PlayerLevels,
   type RequirementChecks,
   type RequirementKey,
   type StatKey,
@@ -86,7 +86,9 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
     return (id: number) => index.get(id);
   }, [data.itemBase]);
 
-  const [levels, setLevels] = useState<PlayerLevels>(emptyLevels);
+  // 我的數值由目前玩家供應，輸入寫回該玩家；需求勾選與部位篩選仍是頁面內 state
+  const { activePlayer, setSkillLevel } = useAppContext();
+  const levels = useMemo(() => levelsFromSkills(activePlayer.skills), [activePlayer.skills]);
   const [checks, setChecks] = useState<RequirementChecks>(defaultChecks);
   const [slot, setSlot] = useState<number | null>(null);
   const [loadout, setLoadout] = useState<Loadout>(() => {
@@ -139,7 +141,10 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
     return def ? slotLabel(def) : '';
   };
 
-  const setLevel = (key: RequirementKey, value: string) => setLevels((prev) => ({ ...prev, [key]: value }));
+  const setLevel = (key: RequirementKey, text: string) => {
+    const parsed = parseLevelInput(text);
+    if (parsed.ok) setSkillLevel(key, parsed.level);
+  };
   const setCheck = (key: RequirementKey, value: boolean) => setChecks((prev) => ({ ...prev, [key]: value }));
 
   const toggleItem = useCallback(

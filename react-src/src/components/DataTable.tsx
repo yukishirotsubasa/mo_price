@@ -9,7 +9,9 @@ import {
 } from 'react';
 import { useAppContext } from '../context/AppContext';
 import { ItemDisplay, itemDisplayText } from './ItemDisplay';
+import { LevelCell } from './LevelCell';
 import { PlanAccordion } from './PlanAccordion';
+import { applyFilters, buildCsv, routeFileBase, type TableFilter } from '../lib/tableExport';
 
 interface DataTableProps<T> {
   headers: string[];
@@ -26,6 +28,10 @@ interface DataTableProps<T> {
   freezeFirst?: boolean;
   /** 欄位開關存進 localStorage 的 key；預設由目前路由與欄數組成 */
   storageKey?: string;
+  /** 工具列開關（只在有工具列時出現）；預設全關、不持久化，多個同時開為且。傳入的陣列請保持穩定（常數或 useMemo） */
+  filters?: TableFilter<T>[];
+  /** 預設隱藏的欄索引；使用者用欄位選單改過後以 localStorage 的 tableHiddenColumns:* 為準 */
+  defaultHidden?: number[];
 }
 
 type SortState = { col: number; dir: 'asc' | 'desc' } | null;
@@ -50,6 +56,7 @@ function nodeText(node: ReactNode, forSort = false): string {
     if (node.type === ItemDisplay) {
       return itemDisplayText(props.itemId, props.data, props.translate, props.showId);
     }
+    if (node.type === LevelCell) return props.level === null || props.level === undefined ? '' : String(props.level);
     if (node.type === PlanAccordion) {
       const plans: unknown[] = props.plans ?? [];
       const index = plans[props.selectedIndex] ? props.selectedIndex : 0;
@@ -68,15 +75,24 @@ function defaultStorageKey(columnCount: number) {
   return `${HIDDEN_COLUMNS_PREFIX}${route}:${columnCount}`;
 }
 
-/** 讀不到、格式不對或欄位索引超出範圍時一律當作沒存過，不讓壞資料擋住表格 */
-function readHiddenColumns(key: string, columnCount: number): Set<number> {
+/** 讀不到、格式不對時回傳 null（當作沒存過）；欄位索引超出範圍的值略過，不讓壞資料擋住表格 */
+function readStoredHidden(key: string, columnCount: number): Set<number> | null {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    if (!Array.isArray(parsed)) return new Set();
+    const raw = localStorage.getItem(key);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
     return new Set(parsed.filter((value): value is number => Number.isInteger(value) && value >= 0 && value < columnCount));
   } catch {
-    return new Set();
+    return null;
   }
+}
+
+/** 有存過就以存的為準，沒存過才用頁面指定的預設隱藏欄 */
+function readHiddenColumns(key: string, columnCount: number, defaultHidden: number[] | undefined): Set<number> {
+  const stored = readStoredHidden(key, columnCount);
+  if (stored) return stored;
+  return new Set((defaultHidden ?? []).filter((value) => Number.isInteger(value) && value >= 0 && value < columnCount));
 }
 
 function toNumber(text: string) {
@@ -94,6 +110,8 @@ export function DataTable<T>({
   rowKey,
   freezeFirst,
   storageKey,
+  filters,
+  defaultHidden,
 }: DataTableProps<T>) {
   const { t } = useAppContext();
   const hasToolbar = toolbar ?? rows.length >= TOOLBAR_MIN_ROWS;
@@ -103,7 +121,9 @@ export function DataTable<T>({
   const deferredQuery = useDeferredValue(query);
   const [sort, setSort] = useState<SortState>(null);
   const hiddenKey = storageKey ?? defaultStorageKey(headers.length);
-  const [hidden, setHidden] = useState<Set<number>>(() => (hasToolbar ? readHiddenColumns(hiddenKey, headers.length) : new Set()));
+  const [hidden, setHidden] = useState<Set<number>>(() => (hasToolbar ? readHiddenColumns(hiddenKey, headers.length, defaultHidden) : new Set()));
+
+  const [activeFilters, setActiveFilters] = useState<Set<string>>(() => new Set());
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -131,6 +151,7 @@ export function DataTable<T>({
 
   const order = useMemo(() => {
     let indices = rows.map((_, index) => index);
+    if (filters && hasToolbar) indices = applyFilters(indices, rows, filters, activeFilters);
     if (!texts) return indices;
     if (terms.length > 0) {
       indices = indices.filter((index) => {
@@ -159,7 +180,7 @@ export function DataTable<T>({
     return indices;
     // terms 由 deferredQuery 衍生，用字串當依賴避免每次渲染都換陣列
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, texts, sortTexts, deferredQuery, sort, visibleCols]);
+  }, [rows, texts, sortTexts, deferredQuery, sort, visibleCols, filters, activeFilters, hasToolbar]);
 
   const useVirtual = virtual && order.length > VIRTUAL_MIN_ROWS;
 
@@ -199,7 +220,8 @@ export function DataTable<T>({
   const saveHidden = (next: Set<number>) => {
     setHidden(next);
     try {
-      if (next.size === 0) localStorage.removeItem(hiddenKey);
+      // 有預設隱藏時，「全部顯示」也要明確存下來，否則重新載入會又套回預設
+      if (next.size === 0 && !defaultHidden?.length) localStorage.removeItem(hiddenKey);
       else localStorage.setItem(hiddenKey, JSON.stringify([...next].sort((a, b) => a - b)));
     } catch {
       // localStorage 不可用（隱私模式、容量滿）時只是不記住，不影響操作
@@ -211,6 +233,32 @@ export function DataTable<T>({
     if (next.has(col)) next.delete(col);
     else next.add(col);
     saveHidden(next);
+  };
+
+  const toggleFilter = (id: string) => {
+    setActiveFilters((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    resetScroll();
+  };
+
+  const exportCsv = () => {
+    const body = order.map((rowIndex) => {
+      const cells = renderRow(rows[rowIndex], rowIndex);
+      return visibleCols.map((col) => nodeText(cells[col]));
+    });
+    const csv = buildCsv(visibleCols.map((col) => headers[col]), body);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${routeFileBase(window.location.hash)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   let start = 0;
@@ -240,6 +288,15 @@ export function DataTable<T>({
           <span className="muted table-count" aria-live="polite">
             {order.length.toLocaleString('en-US')} / {rows.length.toLocaleString('en-US')}
           </span>
+          {filters?.map((filter) => (
+            <label key={filter.id} className="table-filter">
+              <input type="checkbox" checked={activeFilters.has(filter.id)} onChange={() => toggleFilter(filter.id)} />
+              {t(filter.label)}
+            </label>
+          ))}
+          <button className="button" type="button" onClick={exportCsv}>
+            {t('Export CSV')}
+          </button>
           <details className="col-menu">
             <summary className="button">{t('Columns')}</summary>
             <div className="col-menu-list">

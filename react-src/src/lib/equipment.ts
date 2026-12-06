@@ -1,5 +1,6 @@
 import { SLOT_DEFS } from './playerLook';
 import type { ItemBaseItem } from '../types';
+import type { SkillLevels } from './playerProfile';
 
 /**
  * Equipment 頁（玩家數值配裝）的純運算：部位、需求過濾、數值加總與換算。
@@ -76,6 +77,24 @@ export type PlayerLevels = Record<RequirementKey, string>;
 
 export function emptyLevels(): PlayerLevels {
   return { health: '', accuracy: '', strength: '', defense: '', magic: '', archery: '' };
+}
+
+/** 玩家技能（數字）轉成輸入框用的字串；沒有資料的技能為空字串 */
+export function levelsFromSkills(skills: SkillLevels): PlayerLevels {
+  const levels = emptyLevels();
+  for (const key of REQUIREMENT_KEYS) {
+    const value = skills[key];
+    levels[key] = value === undefined ? '' : String(value);
+  }
+  return levels;
+}
+
+/** 輸入框文字轉成要寫回玩家的值：空白為 null（沒有資料）；非數字、負數、小數被拒絕 */
+export function parseLevelInput(text: string): { ok: true; level: number | null } | { ok: false } {
+  if (text.trim() === '') return { ok: true, level: null };
+  const value = Number(text);
+  if (!Number.isInteger(value) || value < 0) return { ok: false };
+  return { ok: true, level: value };
 }
 
 /** 勾選＝只顯示「有這項需求」的裝備 */
