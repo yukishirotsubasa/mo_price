@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { DataTable } from '../components/DataTable';
 import { LevelCell } from '../components/LevelCell';
-import { profitCell } from '../components/ProfitCell';
+import { profitCell, profitPerXpCell } from '../components/ProfitCell';
 import { SourceBadge } from '../components/SourceBadge';
 import { useAppContext } from '../context/AppContext';
 import { recycleRows } from '../lib/calculations';
@@ -19,7 +19,7 @@ export function RecyclePage() {
   return (
     <Page title={t('Recycle')}>
       <DataTable
-        headers={[t('Id'), t('Image'), t('level'), t('pattern'), t('Chance'), t('price'), t('worth'), t('Difference'), t('Expected XP')]}
+        headers={[t('Id'), t('Image'), t('level'), t('pattern'), t('Chance'), t('price'), t('worth'), t('Difference'), t('Expected XP'), t('Cost per XP')]}
         rows={rows}
         filters={profitFilters}
         defaultHidden={DEFAULT_HIDDEN}
@@ -35,6 +35,7 @@ export function RecyclePage() {
           formatNumber(row.worth, 2),
           profitCell(row.profit),
           formatNumber(row.expectedXp, 2),
+          profitPerXpCell(row.profitPerXp),
         ]}
       />
     </Page>

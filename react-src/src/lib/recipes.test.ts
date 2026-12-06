@@ -105,7 +105,7 @@ describe('期望值', () => {
     ...partial,
   });
 
-  it('產值、成本、淨利、ROI 與期望經驗', () => {
+  it('產值、成本、淨利、期望經驗與每經驗花費', () => {
     const value = evaluateRecipe(
       recipe({
         consumes: [{ id: 2, count: 3 }],
@@ -118,9 +118,9 @@ describe('期望值', () => {
     // 0.5 × 100 + 0.5 × 40 × 2 = 90
     expect(value.expectedValue).toBeCloseTo(90);
     expect(value.profit).toBeCloseTo(60);
-    expect(value.roi).toBeCloseTo(2);
     // 0.5 × 20 + 0.5 × 10
     expect(value.expectedXp).toBeCloseTo(15);
+    expect(value.profitPerXp).toBeCloseTo(4);
     expect(value.missingPrice).toBe(false);
     expect(value.returns.map((entry) => entry.actualChance)).toEqual([0.5, 0.5]);
   });
@@ -135,12 +135,13 @@ describe('期望值', () => {
     expect(value.profit).toBe(100);
   });
 
-  it('材料成本 0（採集）：ROI 為空值，淨利照算', () => {
+  it('材料成本 0（採集）：淨利照算，沒有經驗時每經驗花費為空值', () => {
     const value = evaluateRecipe(recipe({ returns: [ret({ id: 1, chance: 0.25 })] }), data, rows);
     expect(value.materialCost).toBe(0);
     expect(value.expectedValue).toBe(25);
     expect(value.profit).toBe(25);
-    expect(value.roi).toBeNull();
+    expect(value.expectedXp).toBe(0);
+    expect(value.profitPerXp).toBeNull();
   });
 
   it('玩家技能等級提高成功率', () => {
@@ -149,7 +150,7 @@ describe('期望值', () => {
     expect(evaluateRecipe(r, data, rows, 30).expectedValue).toBeCloseTo(70);
   });
 
-  it('缺價格：旗標為真，淨利與 ROI 為空值', () => {
+  it('缺價格：旗標為真，淨利與每經驗花費為空值', () => {
     const value = evaluateRecipe(
       recipe({ consumes: [{ id: 999, count: 1 }], returns: [ret({ id: 1, baseChance: 1 })] }),
       data,
@@ -157,7 +158,7 @@ describe('期望值', () => {
     );
     expect(value.missingPrice).toBe(true);
     expect(value.profit).toBeNull();
-    expect(value.roi).toBeNull();
+    expect(value.profitPerXp).toBeNull();
   });
 });
 

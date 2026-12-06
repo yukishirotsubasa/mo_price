@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { DataTable } from '../components/DataTable';
 import { LevelCell } from '../components/LevelCell';
 import { MaterialDetailCell } from '../components/MaterialDetailCell';
-import { profitCell, roiCell } from '../components/ProfitCell';
+import { profitCell, profitPerXpCell } from '../components/ProfitCell';
 import { SourceBadge } from '../components/SourceBadge';
 import { useAppContext } from '../context/AppContext';
 import { forgeCostRows } from '../lib/calculations';
@@ -54,8 +54,8 @@ function FurnaceTable() {
           t('Output price'),
           t('Expected value'),
           t('Profit'),
-          t('ROI'),
           t('Expected XP'),
+          t('Cost per XP'),
         ]}
         rows={rows}
         storageKey="tableHiddenColumns:forging-cost:furnace"
@@ -101,8 +101,8 @@ function FurnaceTable() {
             </div>,
             formatNumber(value.expectedValue, 2),
             profitCell(value.profit),
-            roiCell(value.roi),
             formatNumber(value.expectedXp, 2),
+            profitPerXpCell(value.profitPerXp),
           ];
         }}
       />
@@ -127,8 +127,8 @@ export function ForgingCostPage() {
           t('cost'),
           t('sell price'),
           t('Profit'),
-          t('ROI'),
           t('Expected XP'),
+          t('Cost per XP'),
         ]}
         rows={rows}
         filters={profitFilters}
@@ -147,8 +147,8 @@ export function ForgingCostPage() {
             {formatNumber(row.sellPrice)} <SourceBadge source={row.sellSource} translate={t} itemId={row.itemId} />
           </span>,
           profitCell(row.profit),
-          roiCell(row.roi),
           formatNumber(row.expectedXp, 2),
+          profitPerXpCell(row.profitPerXp),
         ]}
       />
       <FurnaceTable />

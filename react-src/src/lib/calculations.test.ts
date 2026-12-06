@@ -17,11 +17,10 @@ describe('forgeCostRows 新欄位（合成資料）', () => {
     [2, 0, 0, 100],
   ];
 
-  it('材料價 40、成功率 0.5、售價 100：期望成本 80、利潤 20、ROI 0.25', () => {
+  it('材料價 40、成功率 0.5、售價 100：期望成本 80、利潤 20', () => {
     const [row] = forgeCostRows(synthetic({}), prices);
     expect(row.cost).toBe(80);
     expect(row.profit).toBe(20);
-    expect(row.roi).toBeCloseTo(0.25);
     expect(row.missingPrice).toBe(false);
     expect(row.sellSource).toBe('custom');
     expect(row.materialLines).toEqual([{ itemId: 1, count: 1, unitPrice: 40, source: 'custom' }]);
@@ -32,14 +31,19 @@ describe('forgeCostRows 新欄位（合成資料）', () => {
     expect(row.expectedXp).toBe(75);
   });
 
-  it('任一材料來源為 none：利潤與 ROI 為空值', () => {
+  it('每經驗花費：每次嘗試的期望利潤（0.5 × 20）÷ 期望經驗 75', () => {
+    const [row] = forgeCostRows(synthetic({}), prices);
+    expect(row.profitPerXp).toBeCloseTo(10 / 75);
+  });
+
+  it('任一材料來源為 none：利潤與每經驗花費為空值', () => {
     const [row] = forgeCostRows(synthetic({}), [[2, 0, 0, 100]]);
     expect(row.missingPrice).toBe(true);
     expect(row.profit).toBeNull();
-    expect(row.roi).toBeNull();
+    expect(row.profitPerXp).toBeNull();
   });
 
-  it('成品查不到價格：利潤與 ROI 為空值', () => {
+  it('成品查不到價格：利潤為空值', () => {
     const [row] = forgeCostRows(synthetic({}), [[1, 0, 0, 40]]);
     expect(row.missingPrice).toBe(true);
     expect(row.profit).toBeNull();
@@ -108,17 +112,17 @@ describe('carpentryCostRows 排除與新欄位（合成資料）', () => {
     );
     expect(row.cost).toBe(120);
     expect(row.profit).toBe(-20);
-    expect(row.roi).toBeCloseTo(-1 / 6);
     expect(row.expectedXp).toBe(35);
+    expect(row.profitPerXp).toBeCloseTo(-20 / 35);
     expect(row.missingPrice).toBe(false);
     expect(row.sellSource).toBe('custom');
   });
 
-  it('缺價格：利潤與 ROI 為空值', () => {
+  it('缺價格：利潤與每經驗花費為空值', () => {
     const [row] = carpentryCostRows(synthetic([{ item_id: 9, level: 4, consumes: [{ id: 77, count: 1 }] }]), prices);
     expect(row.missingPrice).toBe(true);
     expect(row.profit).toBeNull();
-    expect(row.roi).toBeNull();
+    expect(row.profitPerXp).toBeNull();
   });
 });
 
@@ -161,6 +165,9 @@ describe('recycleRows 排除與新欄位（合成資料）', () => {
     // 材料賣價 160；50%：worth 80、差額 30、期望經驗 15；25%：worth 40、差額 -10、期望經驗 7.5
     expect(rows[0]).toMatchObject({ chance: 0.5, worth: 80, price: 50, profit: 30, expectedXp: 15, missingPrice: false });
     expect(rows[1]).toMatchObject({ chance: 0.25, worth: 40, profit: -10, expectedXp: 7.5 });
+    // 差額 ÷ 期望經驗，兩者皆為每次嘗試的期望值
+    expect(rows[0].profitPerXp).toBeCloseTo(2);
+    expect(rows[1].profitPerXp).toBeCloseTo(-10 / 7.5);
     expect(rows[0].priceSource).toBe('market');
   });
 

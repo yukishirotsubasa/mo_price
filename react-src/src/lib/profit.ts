@@ -1,9 +1,8 @@
 import type { PriceSource } from '../data/priceStore';
 
-/** 利潤與 ROI；空值（null）代表缺價格或無法計算，顯示 `—`、排序排最後 */
+/** 利潤；空值（null）代表缺價格或無法計算，顯示 `—`、排序排最後 */
 export interface ProfitResult {
   profit: number | null;
-  roi: number | null;
 }
 
 /** 任一來源是 `none`（查不到價格）就算缺價格 */
@@ -18,16 +17,24 @@ export function mergeMissingPrice(...flags: boolean[]) {
 }
 
 /**
- * 利潤 = 售價 − 期望成本；ROI = 利潤 ÷ 期望成本。
- * 缺價格時兩者皆空；期望成本為 0（或不是有限數字，例如成功率 0 時的 Infinity）時 ROI 為空，
- * 利潤仍照算；售價不是有限數字時兩者皆空。
+ * 利潤 = 售價 − 期望成本。
+ * 缺價格、售價或期望成本不是有限數字（例如成功率 0 時的 Infinity）時為空。
  */
 export function computeProfit(sellPrice: number, expectedCost: number, missingPrice = false): ProfitResult {
   if (missingPrice || !Number.isFinite(sellPrice) || !Number.isFinite(expectedCost)) {
-    return { profit: null, roi: null };
+    return { profit: null };
   }
-  const profit = sellPrice - expectedCost;
-  return { profit, roi: expectedCost === 0 ? null : profit / expectedCost };
+  return { profit: sellPrice - expectedCost };
+}
+
+/**
+ * 每經驗花費 = 利潤 ÷ 經驗；兩者必須是同一基準（都是每次嘗試的期望值，或都是成功一件）。
+ * 利潤為空值、經驗為 0 或兩者不是有限數字時為空。
+ */
+export function profitPerXp(profit: number | null | undefined, xp: number | null | undefined): number | null {
+  if (profit === null || profit === undefined || xp === null || xp === undefined) return null;
+  if (!Number.isFinite(profit) || !Number.isFinite(xp) || xp === 0) return null;
+  return profit / xp;
 }
 
 /** 排序用數值：空值給空字串，DataTable 的排序會把空儲存格排最後 */

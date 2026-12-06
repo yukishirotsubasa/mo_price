@@ -5,35 +5,57 @@ import {
   hasMissingPrice,
   materialBreakdown,
   mergeMissingPrice,
+  profitPerXp,
   profitSign,
   sortValue,
 } from './profit';
 
 describe('computeProfit', () => {
-  it('正：售價 150、成本 100 → 利潤 50、ROI 0.5', () => {
-    expect(computeProfit(150, 100)).toEqual({ profit: 50, roi: 0.5 });
+  it('正：售價 150、成本 100 → 利潤 50', () => {
+    expect(computeProfit(150, 100)).toEqual({ profit: 50 });
   });
 
-  it('負：售價 80、成本 100 → 利潤 -20、ROI -0.2', () => {
-    const result = computeProfit(80, 100);
-    expect(result.profit).toBe(-20);
-    expect(result.roi).toBeCloseTo(-0.2);
+  it('負：售價 80、成本 100 → 利潤 -20', () => {
+    expect(computeProfit(80, 100)).toEqual({ profit: -20 });
   });
 
-  it('零：售價等於成本 → 利潤 0、ROI 0', () => {
-    expect(computeProfit(100, 100)).toEqual({ profit: 0, roi: 0 });
+  it('零：售價等於成本 → 利潤 0', () => {
+    expect(computeProfit(100, 100)).toEqual({ profit: 0 });
   });
 
-  it('成本為 0：利潤照算、ROI 為空值', () => {
-    expect(computeProfit(100, 0)).toEqual({ profit: 100, roi: null });
+  it('成本為 0：利潤照算', () => {
+    expect(computeProfit(100, 0)).toEqual({ profit: 100 });
   });
 
-  it('成本為 Infinity（成功率 0）：兩者皆空值', () => {
-    expect(computeProfit(100, Infinity)).toEqual({ profit: null, roi: null });
+  it('成本為 Infinity（成功率 0）：空值', () => {
+    expect(computeProfit(100, Infinity)).toEqual({ profit: null });
   });
 
-  it('缺價格：兩者皆空值，即使數字看起來可算', () => {
-    expect(computeProfit(150, 100, true)).toEqual({ profit: null, roi: null });
+  it('缺價格：空值，即使數字看起來可算', () => {
+    expect(computeProfit(150, 100, true)).toEqual({ profit: null });
+  });
+});
+
+describe('profitPerXp', () => {
+  it('利潤 100、經驗 4 → 25；負利潤照算', () => {
+    expect(profitPerXp(100, 4)).toBe(25);
+    expect(profitPerXp(-30, 3)).toBe(-10);
+  });
+
+  it('經驗為 0：空值', () => {
+    expect(profitPerXp(100, 0)).toBeNull();
+  });
+
+  it('利潤為空值或不是有限數字：空值', () => {
+    expect(profitPerXp(null, 4)).toBeNull();
+    expect(profitPerXp(undefined, 4)).toBeNull();
+    expect(profitPerXp(Infinity, 4)).toBeNull();
+    expect(profitPerXp(100, null)).toBeNull();
+    expect(profitPerXp(100, NaN)).toBeNull();
+  });
+
+  it('利潤為 0：結果為 0', () => {
+    expect(profitPerXp(0, 5)).toBe(0);
   });
 });
 

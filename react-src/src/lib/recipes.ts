@@ -1,7 +1,7 @@
 import { resolveMaterialPrice, resolveSellPrice, type PriceInput, type PriceSource } from '../data/priceStore';
 import type { ReleaseData } from '../types';
 import { asArray, percent } from './format';
-import { computeProfit, hasMissingPrice, materialBreakdown, type MaterialLine } from './profit';
+import { computeProfit, hasMissingPrice, materialBreakdown, profitPerXp, type MaterialLine } from './profit';
 
 /** 配方內的一項物品：id 與數量 */
 export interface RecipeItem {
@@ -163,10 +163,10 @@ export interface RecipeValue {
   expectedValue: number;
   /** 期望產值 − 材料成本；缺價格為 null */
   profit: number | null;
-  /** 淨利 ÷ 材料成本；缺價格或材料成本為 0 為 null */
-  roi: number | null;
   /** Σ 實際機率 × xp（成功才給經驗） */
   expectedXp: number;
+  /** 淨利 ÷ 期望經驗（皆為每次動作的期望值）；淨利為空值或期望經驗為 0 為 null */
+  profitPerXp: number | null;
   missingPrice: boolean;
 }
 
@@ -204,15 +204,15 @@ export function evaluateRecipe(
   const expectedValue = returns.reduce((sum, entry) => sum + entry.actualChance * entry.sellPrice * entry.count, 0);
   const expectedXp = returns.reduce((sum, entry) => sum + entry.actualChance * entry.xp, 0);
   const missingPrice = hasMissingPrice([...materials.lines.map((line) => line.source), ...returns.map((entry) => entry.source)]);
-  const { profit, roi } = computeProfit(expectedValue, materials.total, missingPrice);
+  const { profit } = computeProfit(expectedValue, materials.total, missingPrice);
   return {
     returns,
     materials: materials.lines,
     materialCost: materials.total,
     expectedValue,
     profit,
-    roi,
     expectedXp,
+    profitPerXp: profitPerXp(profit, expectedXp),
     missingPrice,
   };
 }

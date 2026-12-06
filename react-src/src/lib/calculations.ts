@@ -1,7 +1,7 @@
 import type { CarpentryFormula, Formula, ItemBaseItem, PetItem, PriceRow, ReleaseData, SharedLists } from '../types';
 import { buildPriceMap, getItemSellPrice, getMaterialPrice, resolveMaterialPrice, resolveSellPrice, type PriceInput, type PriceSource } from '../data/priceStore';
 import { asArray } from './format';
-import { computeProfit, hasMissingPrice, type MaterialLineInput } from './profit';
+import { computeProfit, hasMissingPrice, profitPerXp, type MaterialLineInput } from './profit';
 import type { SkillName } from './playerProfile';
 import { carpentryExpectedXp, forgeExpectedXp, recycleExpectedXp } from './xp';
 
@@ -61,7 +61,8 @@ export function forgeCostRows(data: ReleaseData, priceRows: PriceRow[]) {
     const cost = chance > 0 ? materialPrice / chance : Infinity;
     const sell = resolveSellPrice(formula.item_id, data, rows);
     const missingPrice = hasMissingPrice([...materialLines.map((line) => line.source), sell.source]);
-    const { profit, roi } = computeProfit(sell.price, cost, missingPrice);
+    const { profit } = computeProfit(sell.price, cost, missingPrice);
+    const expectedXp = forgeExpectedXp(formula, data.forgeMaterialXp ?? {});
     return [
       {
         id,
@@ -76,8 +77,9 @@ export function forgeCostRows(data: ReleaseData, priceRows: PriceRow[]) {
         sellPrice: sell.price,
         sellSource: sell.source,
         profit,
-        roi,
-        expectedXp: forgeExpectedXp(formula, data.forgeMaterialXp ?? {}),
+        expectedXp,
+        /** 每次嘗試的期望利潤（成功率 × 成功一件的利潤）÷ 每次嘗試的期望經驗（失敗拿一半） */
+        profitPerXp: profitPerXp(profit === null ? null : chance * profit, expectedXp),
         missingPrice,
       },
     ];
@@ -110,7 +112,8 @@ export function carpentryCostRows(data: ReleaseData, priceRows: PriceRow[]) {
       const cost = materialLines.reduce((sum, line) => sum + line.unitPrice * line.count, 0);
       const sell = resolveSellPrice(formula.item_id, data, rows);
       const missingPrice = hasMissingPrice([...materialLines.map((line) => line.source), sell.source]);
-      const { profit, roi } = computeProfit(sell.price, cost, missingPrice);
+      const { profit } = computeProfit(sell.price, cost, missingPrice);
+      const expectedXp = carpentryExpectedXp(formula, data.carpentryMaterialXp ?? {});
       return {
         itemId: formula.item_id,
         level: formula.level ?? '',
@@ -120,8 +123,8 @@ export function carpentryCostRows(data: ReleaseData, priceRows: PriceRow[]) {
         sellPrice: sell.price,
         sellSource: sell.source,
         profit,
-        roi,
-        expectedXp: carpentryExpectedXp(formula, data.carpentryMaterialXp ?? {}),
+        expectedXp,
+        profitPerXp: profitPerXp(profit, expectedXp),
         missingPrice,
       };
     });
@@ -148,6 +151,8 @@ export function recycleRows(data: ReleaseData, priceRows: PriceRow[]) {
     const worth = materialWorth * chance;
     const priceResult = resolveMaterialPrice(formula.item_id, data.itemBase, rows);
     const missingPrice = hasMissingPrice([...materialSources, priceResult.source]);
+    const profit = computeProfit(worth, priceResult.price, missingPrice).profit;
+    const expectedXp = recycleExpectedXp(formula, data.forgeMaterialXp ?? {});
     return [
       {
         id,
@@ -160,8 +165,10 @@ export function recycleRows(data: ReleaseData, priceRows: PriceRow[]) {
         priceSource: priceResult.source,
         worth,
         /** 差額 = worth − price；缺價格為 null */
-        profit: computeProfit(worth, priceResult.price, missingPrice).profit,
-        expectedXp: recycleExpectedXp(formula, data.forgeMaterialXp ?? {}),
+        profit,
+        expectedXp,
+        /** 差額 ÷ 期望經驗（worth 已乘回收成功率，期望經驗也是，同為每次嘗試的期望值） */
+        profitPerXp: profitPerXp(profit, expectedXp),
         missingPrice,
       },
     ];
