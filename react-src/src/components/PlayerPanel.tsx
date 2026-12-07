@@ -43,13 +43,14 @@ export function PlayerPanel() {
     const result = addPlayer(newName);
     if (result.ok) {
       setDialog(null);
+      // 新玩家直接做第一次抓取
+      void update(result.state.active);
       return;
     }
     setAddError(t(result.reason === 'full' ? 'Player limit reached' : result.reason === 'empty' ? 'Enter a name' : 'Name already exists'));
   };
 
-  const update = async () => {
-    const name = activePlayer.name;
+  const update = async (name: string) => {
     setRefreshing(true);
     setFailedFor(null);
     try {
@@ -79,7 +80,7 @@ export function PlayerPanel() {
       </select>
       <div className="control-row">
         {!isManual ? (
-          <button className="button" type="button" disabled={refreshing || remaining > 0} onClick={update}>
+          <button className="button" type="button" disabled={refreshing || remaining > 0} onClick={() => update(activePlayer.name)}>
             {t('Update')}
           </button>
         ) : null}

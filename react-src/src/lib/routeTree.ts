@@ -71,7 +71,7 @@ export const NAV_TREE: NavGroup[] = [
     page('monster-book', 'Monster Book'),
     page('monster-book-debuff', 'Monster Book Debuff'),
   ]),
-  group('emulator', 'Emulator', [page('player-vision', 'Player Vision'), page('equipment', 'Equipment')]),
+  group('emulator', 'Emulator', [page('player-vision', 'Player Vision'), page('equipment', 'Equipment'), page('combat-level', 'Combat level')]),
 ];
 
 /** 樹中所有頁面，依選單順序攤平 */

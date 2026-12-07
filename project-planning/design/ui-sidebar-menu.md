@@ -1,6 +1,6 @@
 ---
 keywords: [側邊欄, 多層選單, Sidebar, RouteItem, craft, gather, lottery, Price Calculator, 玩家下拉]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # 側邊欄選單
@@ -33,14 +33,14 @@ updated: 2026-12-06
 | Breeding | `breeding` |
 | MOS Market | `mos-market` |
 
-Wiki 與 Emulator 群組內容不變。
+Wiki 群組內容不變。Emulator 群組：Player Vision `player-vision`、Equipment `equipment`、Combat Level `combat-level`。
 
 ## 互動流程
 
 1. 點群組或子群組標題 → 展開或收合，可多層；同層可同時展開多個
 2. 點選單項 → 切換頁面；每次換頁（含網址列、上一頁／下一頁）後，該頁的所有上層群組都會補展開，不收合使用者已展開的群組
 3. 切換玩家 → 全站的成功率、等級變色與 Equipment 的「我的數值」同步改用該玩家
-4. 按更新 → 向排行榜請求，成功更新「上次更新」，失敗顯示「更新失敗」
+4. 按更新或新增玩家成功 → 向排行榜請求，成功更新「上次更新」，失敗顯示「更新失敗」
 5. 按編輯等級 → 開彈窗，修改任一技能的數字即寫回目前玩家；清空代表沒有資料；Esc、關閉鈕或點彈窗外都會關閉
 
 ## 狀態

@@ -146,5 +146,7 @@
     "Delete price": "删除价格",
     "Delete the price of this item?": "确定要删除此物品的价格吗？",
     "gather": "采集",
-    "Mushroom": "蘑菇"
+    "Mushroom": "蘑菇",
+    "Current level": "当前",
+    "Adjusted level": "调整后"
 }

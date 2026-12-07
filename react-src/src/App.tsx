@@ -6,6 +6,7 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { NAV_TREE, TOP_PAGES, ancestorGroupIds, flattenPages, type NavGroup, type NavPage } from './lib/routeTree';
 const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
 const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
+const CombatLevelPage = lazy(() => import('./pages/CombatLevelPage').then((m) => ({ default: m.CombatLevelPage })));
 const EnchantPage = lazy(() => import('./pages/EnchantPage').then((m) => ({ default: m.EnchantPage })));
 const EquipmentPage = lazy(() => import('./pages/EquipmentPage').then((m) => ({ default: m.EquipmentPage })));
 const ExplanationPage = lazy(() => import('./pages/ExplanationPage').then((m) => ({ default: m.ExplanationPage })));
@@ -82,6 +83,7 @@ const pageElements: Record<string, JSX.Element> = {
   'monster-book-debuff': <MonsterBookDebuffPage />,
   'player-vision': <PlayerVisionPage />,
   equipment: <EquipmentPage />,
+  'combat-level': <CombatLevelPage />,
 };
 
 interface RouteItem {
