@@ -37,7 +37,8 @@ const RecyclePage = lazy(() => import('./pages/RecyclePage').then((m) => ({ defa
 const SkillQuestPage = lazy(() => import('./pages/SkillQuestPage').then((m) => ({ default: m.SkillQuestPage })));
 const PlayerVisionPage = lazy(() => import('./pages/PlayerVisionPage').then((m) => ({ default: m.PlayerVisionPage })));
 const PriceComparisonPage = lazy(() => import('./pages/PriceComparisonPage').then((m) => ({ default: m.PriceComparisonPage })));
-const VersionComparisonPage = lazy(() => import('./pages/VersionComparisonPage').then((m) => ({ default: m.VersionComparisonPage })));
+const TowerPage = lazy(() => import('./pages/TowerPage').then((m) => ({ default: m.TowerPage })));
+const VersionComparisonPage =lazy(() => import('./pages/VersionComparisonPage').then((m) => ({ default: m.VersionComparisonPage })));
 const WikiCarpentryPage = lazy(() => import('./pages/WikiCarpentryPage').then((m) => ({ default: m.WikiCarpentryPage })));
 const WikiForgePage = lazy(() => import('./pages/WikiForgePage').then((m) => ({ default: m.WikiForgePage })));
 const WikiItemPage = lazy(() => import('./pages/WikiItemPage').then((m) => ({ default: m.WikiItemPage })));
@@ -84,6 +85,7 @@ const pageElements: Record<string, JSX.Element> = {
   'player-vision': <PlayerVisionPage />,
   equipment: <EquipmentPage />,
   'combat-level': <CombatLevelPage />,
+  tower: <TowerPage />,
 };
 
 interface RouteItem {

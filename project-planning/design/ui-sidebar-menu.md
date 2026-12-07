@@ -33,7 +33,7 @@ updated: 2026-12-08
 | Breeding | `breeding` |
 | MOS Market | `mos-market` |
 
-Wiki 群組內容不變。Emulator 群組：Player Vision `player-vision`、Equipment `equipment`、Combat Level `combat-level`。
+Wiki 群組內容不變。Emulator 群組：Player Vision `player-vision`、Equipment `equipment`、Combat Level `combat-level`、Tower `tower`。
 
 ## 互動流程
 
@@ -70,3 +70,4 @@ Wiki 群組內容不變。Emulator 群組：Player Vision `player-vision`、Equi
 - `2026-12-06` 選用 僅針對 PC 版，不做手機版（使用者指定）
 - `2026-12-06` 否決 Ctrl+K 頁面搜尋（使用者：不做）
 - `2026-12-06` 否決 選單展開狀態的持久化（使用者：其他持久化項目不進行）
+- `2026-12-08` 選用 Emulator 群組最底下加 Tower（使用者指定）

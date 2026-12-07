@@ -148,5 +148,9 @@
     "gather": "採集",
     "Mushroom": "蘑菇",
     "Current level": "目前",
-    "Adjusted level": "調整後"
+    "Adjusted level": "調整後",
+    "Bonus Exp": "額外經驗",
+    "total health": "總生命",
+    "total bonus exp": "總額外經驗",
+    "Up to floor": "樓層"
 }

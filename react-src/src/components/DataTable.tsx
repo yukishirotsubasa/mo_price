@@ -34,6 +34,13 @@ interface DataTableProps<T> {
   filters?: TableFilter<T>[];
   /** 預設隱藏的欄索引；使用者用欄位選單改過後以 localStorage 的 tableHiddenColumns:* 為準 */
   defaultHidden?: number[];
+  /** 不放工具列（搜尋、欄位開關），只保留點欄名排序 */
+  sortOnly?: boolean;
+  /** 進頁時的排序（欄索引與方向） */
+  defaultSort?: SortState;
+  /** 點列的回呼；index 是 rows 的原始索引 */
+  onRowClick?: (row: T, index: number) => void;
+  rowClassName?: (row: T, index: number) => string | undefined;
 }
 
 type SortState = { col: number; dir: 'asc' | 'desc' } | null;
@@ -115,16 +122,23 @@ export function DataTable<T>({
   storageKey,
   filters,
   defaultHidden,
+  sortOnly = false,
+  defaultSort = null,
+  onRowClick,
+  rowClassName,
 }: DataTableProps<T>) {
   const { t } = useAppContext();
-  const hasToolbar = toolbar ?? rows.length >= TOOLBAR_MIN_ROWS;
+  // hasToolbar 代表可排序／篩選；showToolbar 才是畫面上有沒有那一列控制項
+  const hasToolbar = sortOnly || (toolbar ?? rows.length >= TOOLBAR_MIN_ROWS);
+  const showToolbar = hasToolbar && !sortOnly;
   const frozen = freezeFirst ?? headers.length >= 4;
 
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
-  const [sort, setSort] = useState<SortState>(null);
+  const [sort, setSort] = useState<SortState>(defaultSort);
   const hiddenKey = storageKey ?? defaultStorageKey(headers.length);
-  const [hidden, setHidden] = useState<Set<number>>(() => (hasToolbar ? readHiddenColumns(hiddenKey, headers.length, defaultHidden) : new Set()));
+  // 沒有欄位選單時不套用已存的隱藏欄，否則藏掉的欄開不回來
+  const [hidden, setHidden] = useState<Set<number>>(() => (showToolbar ? readHiddenColumns(hiddenKey, headers.length, defaultHidden) : new Set()));
 
   const [activeFilters, setActiveFilters] = useState<Set<string>>(() => new Set());
 
@@ -259,7 +273,7 @@ export function DataTable<T>({
 
   return (
     <div className="data-table-block">
-      {hasToolbar ? (
+      {showToolbar ? (
         <div className="table-toolbar">
           <input
             className="input table-search"
@@ -300,7 +314,7 @@ export function DataTable<T>({
         </div>
       ) : null}
       <div
-        className={`table-wrap ${hasToolbar ? 'with-toolbar' : ''}`}
+        className={`table-wrap ${showToolbar ? 'with-toolbar' : ''}`}
         ref={wrapRef}
         onScroll={useVirtual ? (event) => setScrollTop(event.currentTarget.scrollTop) : undefined}
       >
@@ -341,7 +355,13 @@ export function DataTable<T>({
               const row = rows[rowIndex];
               const cells = renderRow(row, rowIndex);
               return (
-                <tr key={rowKey ? rowKey(row, rowIndex) : rowIndex} data-row aria-rowindex={start + offset + 2}>
+                <tr
+                  key={rowKey ? rowKey(row, rowIndex) : rowIndex}
+                  data-row
+                  aria-rowindex={start + offset + 2}
+                  className={[onRowClick ? 'clickable' : '', rowClassName?.(row, rowIndex) ?? ''].join(' ').trim() || undefined}
+                  onClick={onRowClick ? () => onRowClick(row, rowIndex) : undefined}
+                >
                   {visibleCols.map((col, position) => (
                     <td key={col} className={frozen && position === 0 ? 'freeze' : undefined}>
                       {cells[col]}

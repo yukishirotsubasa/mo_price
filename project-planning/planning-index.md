@@ -22,6 +22,8 @@
   keywords: 配方轉換層, object_base, results, craft, gather, 成功率, next, we_only, Jewelry, Alchemy, Kettle
 - [design/feature-combat-level.md](design/feature-combat-level.md) — 戰鬥等級試算：wiki 公式、帶入目前玩家的戰鬥技能、手動調整比較
   keywords: 戰鬥等級, Combat Level, combatLevel, 模擬器, 技能等級試算
+- [design/feature-tower.md](design/feature-tower.md) — 塔怪物資料：三座塔的樓層順序、額外經驗與合計規則
+  keywords: 塔, Tower, towerMonsters, Bonus Exp, next_cathedral_npc_id, 戰鬥經驗
 
 ## 畫面
 
@@ -35,5 +37,7 @@
   keywords: Market Price Integration, MarketPricePage, 市價編輯, 衝突視窗, price_data, 價格最後更新時間
 - [design/ui-combat-level.md](design/ui-combat-level.md) — 側欄 Emulator 分類下的 Combat Level 頁：技能輸入、目前／調整後／差額
   keywords: 戰鬥等級, CombatLevelPage, combat-level, Emulator
+- [design/ui-tower.md](design/ui-tower.md) — 側欄 Emulator 分類下的 Tower 頁：塔切換、怪物表、合計列
+  keywords: 塔, Tower, TowerPage, tower, Emulator
 
 ## 其他規劃文件

@@ -135,6 +135,13 @@ export interface ReleaseData {
   genderPants: Record<string, number[]>;
   /** 穿了之後不畫頭與鬍子的頭盔 id */
   noHeadHelmets: number[];
+  /** window.Tower 的資料欄位；舊版本沒有這個全域時為空物件 */
+  tower: {
+    /** 塔 key（tower_nature…）→ 第一層怪物的 npc id */
+    start_monster?: Record<string, number>;
+    /** 塔 key → 英文塔名 */
+    obj_names?: Record<string, string>;
+  };
 }
 
 export type PriceRow = [itemId: number, marketBuy: number, marketSell: number, customPrice: number];
