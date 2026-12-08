@@ -5,17 +5,11 @@ import { MaterialDetailCell } from '../components/MaterialDetailCell';
 import { profitCell, profitPerXpCell } from '../components/ProfitCell';
 import { SourceBadge } from '../components/SourceBadge';
 import { useAppContext } from '../context/AppContext';
-import { forgeCostRows } from '../lib/calculations';
-import { buildRecipes, evaluateRecipe, recipeChanceText, recipeLevelRange, type Recipe, type RecipeValue } from '../lib/recipes';
 import { buildPriceMap } from '../data/priceStore';
-import { formatNumber, percent } from '../lib/format';
+import { formatNumber } from '../lib/format';
 import { profitFilters } from '../lib/profitFilters';
+import { buildRecipes, evaluateRecipe, recipeChanceText, recipeLevelRange, type Recipe, type RecipeValue } from '../lib/recipes';
 import { Page, itemCell, materialList } from './common';
-
-type ForgingRow = ReturnType<typeof forgeCostRows>[number];
-
-// Id 欄（索引 0）預設隱藏，可從欄位選單打開
-const DEFAULT_HIDDEN = [0];
 
 interface FurnaceRow {
   recipe: Recipe;
@@ -26,8 +20,8 @@ interface FurnaceRow {
 
 const FURNACE_DEFAULT_HIDDEN: number[] = [];
 
-/** Furnace、Magma Furnace 的冶煉表：object_base 的 forging 配方，每次動作計算，不與主表混在一起 */
-function FurnaceTable() {
+/** Furnace、Magma Furnace 的冶煉表：object_base 的 forging 配方，每次動作計算 */
+export function ForgingFurnacePage() {
   const { data, priceRows, activePlayer, t } = useAppContext();
   const recipes = useMemo(() => (data ? buildRecipes(data.objectBase).filter((recipe) => recipe.skill === 'forging') : []), [data]);
   const forgingLevel = activePlayer.skills.forging;
@@ -41,8 +35,7 @@ function FurnaceTable() {
   }, [data, recipes, priceRows, forgingLevel]);
   if (!data) return null;
   return (
-    <section className="stack">
-      <h2>{t('Furnace smelting')}</h2>
+    <Page title={`${t('forging')} ${t('Furnace')}`}>
       <DataTable
         headers={[
           t('Object'),
@@ -106,52 +99,6 @@ function FurnaceTable() {
           ];
         }}
       />
-    </section>
-  );
-}
-
-export function ForgingCostPage() {
-  const { data, priceRows, t } = useAppContext();
-  const rows = useMemo(() => (data ? forgeCostRows(data, priceRows) : []), [data, priceRows]);
-  if (!data) return null;
-  return (
-    <Page title="Forging Cost">
-      <DataTable
-        headers={[
-          t('Id'),
-          t('Image'),
-          t('level'),
-          t('pattern'),
-          t('material price'),
-          t('Chance'),
-          t('cost'),
-          t('sell price'),
-          t('Profit'),
-          t('Expected XP'),
-          t('Cost per XP'),
-        ]}
-        rows={rows}
-        filters={profitFilters}
-        defaultHidden={DEFAULT_HIDDEN}
-        renderRow={(row: ForgingRow) => [
-          row.id,
-          itemCell(data, t, row.itemId),
-          row.levelSkill ? <LevelCell level={Number(row.level)} skill={row.levelSkill} /> : row.level,
-          <MaterialDetailCell data={data} translate={t} materials={row.materialLines}>
-            {materialList(data, t, row.materials)}
-          </MaterialDetailCell>,
-          formatNumber(row.materialPrice),
-          percent(row.chance),
-          formatNumber(row.cost, 2),
-          <span data-sort={row.sellPrice}>
-            {formatNumber(row.sellPrice)} <SourceBadge source={row.sellSource} translate={t} itemId={row.itemId} />
-          </span>,
-          profitCell(row.profit),
-          formatNumber(row.expectedXp, 2),
-          profitPerXpCell(row.profitPerXp),
-        ]}
-      />
-      <FurnaceTable />
     </Page>
   );
 }

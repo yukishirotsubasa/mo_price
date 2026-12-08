@@ -3,7 +3,7 @@ import { AppProvider, useAppContext } from './context/AppContext';
 import { PlayerPanel } from './components/PlayerPanel';
 import { PriceEditorModal } from './components/PriceEditorModal';
 import { useHashRoute } from './hooks/useHashRoute';
-import { NAV_TREE, TOP_PAGES, ancestorGroupIds, flattenPages, type NavGroup, type NavPage } from './lib/routeTree';
+import { NAV_TREE, TOP_PAGES, ancestorGroupIds, flattenPages, translateLabel, type NavGroup, type NavPage } from './lib/routeTree';
 const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
 const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
 const CommunityPricePage = lazy(() => import('./pages/CommunityPricePage').then((m) => ({ default: m.CommunityPricePage })));
@@ -13,7 +13,8 @@ const EquipmentPage = lazy(() => import('./pages/EquipmentPage').then((m) => ({ 
 const ExplanationPage = lazy(() => import('./pages/ExplanationPage').then((m) => ({ default: m.ExplanationPage })));
 const FletchingPage = lazy(() => import('./pages/FletchingPage').then((m) => ({ default: m.FletchingPage })));
 const FirelordSetPage = lazy(() => import('./pages/FirelordSetPage').then((m) => ({ default: m.FirelordSetPage })));
-const ForgingCostPage = lazy(() => import('./pages/ForgingCostPage').then((m) => ({ default: m.ForgingCostPage })));
+const AnvilPage = lazy(() => import('./pages/AnvilPage').then((m) => ({ default: m.AnvilPage })));
+const ForgingFurnacePage = lazy(() => import('./pages/ForgingFurnacePage').then((m) => ({ default: m.ForgingFurnacePage })));
 const JewelryPage = lazy(() => import('./pages/JewelryPage').then((m) => ({ default: m.JewelryPage })));
 const AlchemyPage = lazy(() => import('./pages/AlchemyPage').then((m) => ({ default: m.AlchemyPage })));
 const CookingPage = lazy(() => import('./pages/CookingPage').then((m) => ({ default: m.CookingPage })));
@@ -57,7 +58,8 @@ const pageElements: Record<string, JSX.Element> = {
   key: <KeyPage />,
   'rare-key': <RareKeyPage />,
   present: <PresentPage />,
-  'forging-cost': <ForgingCostPage />,
+  anvil: <AnvilPage />,
+  'forging-furnace': <ForgingFurnacePage />,
   'carpentry-cost': <CarpentryCostPage />,
   'enchanting-cost': <EnchantPage />,
   recycle: <RecyclePage />,
@@ -92,7 +94,7 @@ const pageElements: Record<string, JSX.Element> = {
 
 interface RouteItem {
   path: string;
-  label: string;
+  label: NavPage['label'];
   element: JSX.Element;
 }
 
@@ -124,7 +126,7 @@ function Sidebar({ route }: { route: string }) {
     });
   const renderLink = (item: NavPage) => (
     <a className={`nav-link ${route === item.path ? 'active' : ''}`} href={`#/${item.path}`} key={item.path}>
-      {t(item.label)}
+      {translateLabel(item.label, t)}
     </a>
   );
   const renderGroup = (node: NavGroup) => {
@@ -186,7 +188,7 @@ function AppContent() {
   const current = allRoutes.find((item) => item.path === route) ?? rootRoute;
   const mainRef = useRef<HTMLElement>(null);
   const firstRoute = useRef(true);
-  const title = `${t(current.label)} - MO Price`;
+  const title = `${translateLabel(current.label, t)} - MO Price`;
 
   // 換頁時更新分頁標題；首次載入不搶焦點，之後換頁把焦點移到內容區，鍵盤／螢幕閱讀器使用者才知道頁面已切換
   useEffect(() => {

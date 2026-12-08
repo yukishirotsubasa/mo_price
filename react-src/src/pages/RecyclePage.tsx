@@ -7,10 +7,13 @@ import { useAppContext } from '../context/AppContext';
 import { recycleRows } from '../lib/calculations';
 import { formatNumber, percent } from '../lib/format';
 import { profitFilters } from '../lib/profitFilters';
+import { skillFilters } from '../lib/skillFilters';
+import type { TableFilter } from '../lib/tableFilters';
 import { Page, itemCell, materialList } from './common';
 
 // Id 欄（索引 0）預設隱藏，可從欄位選單打開
 const DEFAULT_HIDDEN = [0];
+const FILTERS: TableFilter<ReturnType<typeof recycleRows>[number]>[] = [...skillFilters, ...profitFilters];
 
 export function RecyclePage() {
   const { data, priceRows, t } = useAppContext();
@@ -21,7 +24,7 @@ export function RecyclePage() {
       <DataTable
         headers={[t('Id'), t('Image'), t('level'), t('pattern'), t('Chance'), t('price'), t('worth'), t('Difference'), t('Expected XP'), t('Cost per XP')]}
         rows={rows}
-        filters={profitFilters}
+        filters={FILTERS}
         defaultHidden={DEFAULT_HIDDEN}
         renderRow={(row) => [
           row.id,

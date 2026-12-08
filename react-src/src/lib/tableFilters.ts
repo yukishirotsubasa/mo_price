@@ -5,11 +5,13 @@ export interface TableFilter<T> {
   id: string;
   /** 工具列顯示的標籤（會經過翻譯） */
   label: string;
+  /** 同一 group 的開關彼此為或（OR），例如技能種類 */
+  group?: string;
   /** 該列要保留時回傳 true */
   predicate: (row: T, index: number) => boolean;
 }
 
-/** 開關全關不過濾；多個開關同時開為且（AND） */
+/** 開關全關不過濾；同一 group 內為或（OR），不同 group 與沒有 group 的開關之間為且（AND） */
 export function applyFilters<T>(
   indices: number[],
   rows: T[],
@@ -18,5 +20,12 @@ export function applyFilters<T>(
 ): number[] {
   const on = filters.filter((filter) => active.has(filter.id));
   if (on.length === 0) return indices;
-  return indices.filter((index) => on.every((filter) => filter.predicate(rows[index], index)));
+  const clauses = new Map<string, TableFilter<T>[]>();
+  on.forEach((filter) => {
+    const key = filter.group === undefined ? `id:${filter.id}` : `group:${filter.group}`;
+    clauses.set(key, [...(clauses.get(key) ?? []), filter]);
+  });
+  return indices.filter((index) =>
+    [...clauses.values()].every((clause) => clause.some((filter) => filter.predicate(rows[index], index))),
+  );
 }

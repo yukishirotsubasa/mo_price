@@ -1,6 +1,6 @@
 ---
 keywords: [配方轉換層, object_base, results, craft, gather, 成功率, next, 期望經驗, we_only, Jewelry, Alchemy, Kettle]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # 製作與採集配方
@@ -21,7 +21,7 @@ Jewelry、Alchemy、Cooking、Wizardry 等製作，以及 woodcutting、mining�
 
 - 做：把 `object_base[i].params.results[]` 轉成統一的配方格式（含成功率、依序抽、期望值、期望經驗）
 - 做：craft 頁 Jewelry、Fletching、Alchemy、Cooking、Wizardry、Fungiculture；gather 頁 woodcutting、mining、fishing、farming、mushroom
-- 做：Forging 頁下方新增 Furnace、Magma Furnace 的冶煉表（23 筆）
+- 做：forging Furnace 頁放 Furnace、Magma Furnace 的冶煉表（23 筆）；Anvil 頁（`FORGE_FORMULAS`）提供技能種類過濾
 - 不做：Breeding 祭壇配方（使用者指示本輪不做）
 - 不做：`health` 技能的寶箱掉落表（與製作無關）
 - 不做：farming 的 `damage`、`damage_chance`（使用者指示不使用）
@@ -36,7 +36,7 @@ Jewelry、Alchemy、Cooking、Wizardry 等製作，以及 woodcutting、mining�
 
 | 技能 | 物件（`object_base` 索引） | results 筆數 | 頁面 |
 |---|---|---|---|
-| forging | Furnace（35）14、Magma Furnace（1095）9 | 23 | Forging 頁下方 |
+| forging | Furnace（35）14、Magma Furnace（1095）9 | 23 | craft/forging Furnace |
 | jewelry | Furnace 192、Inventory（42）41、Magma Furnace 2 | 235 | craft/Jewelry |
 | alchemy | Alchemy Table（656）173、Kettle（438）11、Furnace 4、Water Well（46）4 | 192 | craft/Alchemy |
 | cooking | Campfire（16）75、Kettle 43 | 118 | craft/Cooking |
@@ -78,8 +78,12 @@ Fletching 例外：沒有 `fletching` 技能出現在 `object_base`，它用 `FL
 | 每經驗花費 | 淨利 ÷ 期望經驗；淨利為空值或期望經驗為 0 顯示 `—`（定義見 [feature-profit-calculation.md](feature-profit-calculation.md)） |
 
 fungiculture 的 `count` 為產出數量：消耗 1 個蘑菇、成功時產出 2 個孢子（使用者確認）。
-Fletching 與 Forging 同屬公式型：期望成本是「成功一件」的材料成本 ÷ 成功率，期望經驗見 [feature-profit-calculation.md](feature-profit-calculation.md)。
+Fletching 與 Anvil 同屬公式型：期望成本是「成功一件」的材料成本 ÷ 成功率，期望經驗見 [feature-profit-calculation.md](feature-profit-calculation.md)。
 兩種定義的每經驗花費數值相同（推導見 feature-profit-calculation）。
+
+**Anvil 頁**（路徑 `anvil`，舊路徑 `forging-cost` 轉址）：`FORGE_FORMULAS` 以需求等級欄位區分技能，7649 版 1253 筆為 forging（`level`）709、fletching（`fletching_level`）210、wizardry（`wizardry_level`）334
+（資料來源：releaseJs 內，2026-12-08 於 dev server 讀 `window.FORGE_FORMULAS`）。`chance` 為 0 的 6 筆（皆 forging、`only_smelt`）不列，表上 1247 列。
+Anvil 與 Recycle（同樣來自 `FORGE_FORMULAS`）的工具列都有鍛造、製箭、巫術三個技能開關，可複選（彼此為或），再與利潤開關為且。箭矢在另一張 `FLETCHING_FORMULAS`（Fletching 頁），兩表成品不重複。
 
 **採集頁**：沒有材料成本，所以沒有淨利與每經驗花費。每個 result 一列，期望產值與期望經驗同上；欄位含物件名稱、需求等級、產出（物品圖加各項自身的成功率）、期望產值、期望經驗。
 需求等級欄顯示該列所有 return 的 `最低~最高`（相同則只顯示一個數字），玩家該技能等級低於最低需求才變色。
@@ -106,3 +110,8 @@ Fletching 與 Forging 同屬公式型：期望成本是「成功一件」的材�
 - `2026-12-06` 選用 Forging 頁另開一張冶煉表放 object_base 的 23 筆，不與 `FORGE_FORMULAS` 列混在同一張表
 - `2026-12-06` 否決 活動限定 `we_only` 的任何顯示與計算（使用者指定）；否決 Breeding 祭壇頁（使用者：本輪不做）；否決 farming 的 damage 欄位（使用者：不使用）
 - `2026-12-06` 推翻「craft 頁顯示 ROI」，改為不提供 ROI 欄位，並在有淨利與期望經驗的 craft 頁加每經驗花費欄（使用者指定）
+- `2026-12-08` 推翻「Forging 頁另開一張冶煉表」，改為獨立的「forging Furnace」頁（官方 key `forging`、`Furnace` 分開翻譯），選單排在 Anvil 下（使用者指定）
+- `2026-12-08` 選用 Forging Cost 頁改名 `Anvil`，fletching、wizardry 公式留在該頁（使用者指定改名；回報指出這些技能出現在 Forging Cost 頁）
+- `2026-12-08` 選用 Anvil 頁加技能種類過濾器（使用者指定）
+- `2026-12-08` 選用 Recycle 頁加同一組技能種類過濾器（使用者指定）
+- `2026-12-08` 推翻「Anvil 沿用 `forging-cost` 路徑」，改為新路徑 `anvil`（使用者指定）

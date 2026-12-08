@@ -3,7 +3,8 @@
 export interface NavPage {
   kind: 'page';
   path: string;
-  label: string;
+  /** 陣列時各段分別翻譯再以空格接起（官方翻譯只有單詞、沒有整句時用） */
+  label: string | string[];
 }
 
 export interface NavGroup {
@@ -16,7 +17,9 @@ export interface NavGroup {
 
 export type NavNode = NavPage | NavGroup;
 
-const page = (path: string, label: string): NavPage => ({ kind: 'page', path, label });
+export const translateLabel = (label: string | string[], t: (key: string) => string) => [label].flat().map(t).join(' ');
+
+const page = (path: string, label: NavPage['label']): NavPage => ({ kind: 'page', path, label });
 const group = (id: string, label: string, children: NavNode[]): NavGroup => ({ kind: 'group', id, label, children });
 
 /** 頂層連結：版本比較與其下方的 Wiki Price 比較 */
@@ -40,7 +43,8 @@ export const NAV_TREE: NavGroup[] = [
       page('present', 'Present'),
     ]),
     group('price-craft', 'craft', [
-      page('forging-cost', 'forging'),
+      page('anvil', 'Anvil'),
+      page('forging-furnace', ['forging', 'Furnace']),
       page('carpentry-cost', 'Carpentry'),
       page('enchanting-cost', 'Enchanting'),
       page('recycle', 'Recycle'),
@@ -80,6 +84,9 @@ export const NAV_TREE: NavGroup[] = [
     page('tower', 'Tower'),
   ]),
 ];
+
+/** 改過路徑的頁面：舊路徑 → 新路徑，已分享的連結不失效 */
+export const ROUTE_ALIASES: Record<string, string> = { 'forging-cost': 'anvil' };
 
 /** 樹中所有頁面，依選單順序攤平 */
 export function flattenPages(nodes: NavNode[]): NavPage[] {

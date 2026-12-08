@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_TREE, TOP_PAGES, ancestorGroupIds, flattenPages, type NavNode } from './routeTree';
+import { NAV_TREE, ROUTE_ALIASES, TOP_PAGES, ancestorGroupIds, flattenPages, type NavNode } from './routeTree';
 
 describe('ancestorGroupIds', () => {
-  it('兩層深的 forging-cost：Price Calculator 與 craft', () => {
-    expect(ancestorGroupIds(NAV_TREE, 'forging-cost')).toEqual(['price', 'price-craft']);
+  it('兩層深的 anvil：Price Calculator 與 craft', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'anvil')).toEqual(['price', 'price-craft']);
+  });
+  it('forging-furnace 在 craft 群組內', () => {
+    expect(ancestorGroupIds(NAV_TREE, 'forging-furnace')).toEqual(['price', 'price-craft']);
   });
   it('lottery 底下的頁面：Price Calculator 與 lottery', () => {
     expect(ancestorGroupIds(NAV_TREE, 'rare-key')).toEqual(['price', 'price-lottery']);
@@ -79,7 +82,7 @@ describe('選單樹結構', () => {
       'explanation', 'market', 'monster-worth', 'open-item', 'key', 'rare-key', 'present',
       'forging-cost', 'carpentry-cost', 'enchanting-cost', 'recycle', 'firelord-set', 'breeding', 'mos-market',
     ]) {
-      expect(paths.has(path)).toBe(true);
+      expect(paths.has(ROUTE_ALIASES[path] ?? path)).toBe(true);
     }
   });
 });
