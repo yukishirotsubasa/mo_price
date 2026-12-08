@@ -109,6 +109,10 @@ export interface ItemFilter {
   checks: RequirementChecks;
   /** null＝全部部位 */
   slot: number | null;
+  /** 隱藏 wiki price（params.price）為 1 的裝備 */
+  hidePriceOne: boolean;
+  /** 要隱藏的「附魔前原版」物品 id（unenchantedIds）；null＝不隱藏 */
+  hiddenUnenchanted: ReadonlySet<number> | null;
 }
 
 function parseLevel(text: string): number | null {
@@ -118,21 +122,79 @@ function parseLevel(text: string): number | null {
 }
 
 /**
- * 是否顯示這件裝備：
- * 1. 部位過濾。
- * 2. 玩家數值：該欄有填且裝備的 min_* 比它高就隱藏（欄位空白不過濾）。
- * 3. 需求過濾：有勾選的欄位中，裝備至少要有一項 min_*（勾選全部取消＝不過濾）。
+ * 需求過濾（單件與整套共用）：
+ * 1. 玩家數值：該欄有填且需求比它高就隱藏（欄位空白不過濾）。
+ * 2. 需求勾選：有勾選的欄位中，至少要有一項需求（勾選全部取消＝不過濾）。
  */
-export function passesFilter(item: ItemBaseItem, filter: ItemFilter): boolean {
-  if (filter.slot !== null && item.params?.slot !== filter.slot) return false;
+function passesRequirements(required: (key: RequirementKey) => number | null, filter: ItemFilter): boolean {
   for (const key of REQUIREMENT_KEYS) {
     const level = parseLevel(filter.levels[key]);
-    const required = requirementOf(item, key);
-    if (level !== null && required !== null && required > level) return false;
+    const value = required(key);
+    if (level !== null && value !== null && value > level) return false;
   }
   const checked = REQUIREMENT_KEYS.filter((key) => filter.checks[key]);
-  if (checked.length > 0 && !checked.some((key) => requirementOf(item, key) !== null)) return false;
-  return true;
+  return checked.length === 0 || checked.some((key) => required(key) !== null);
+}
+
+function isPriceOne(item: ItemBaseItem): boolean {
+  return item.params?.price === 1;
+}
+
+/**
+ * 附魔前的原版：可以附魔（有 `params.enchant_id`），自己卻不是任何物品的附魔產物。
+ * 附魔版、+1～+N 中間階段、以及根本不能附魔的物品（寵物等）都不算。
+ */
+export function unenchantedIds(itemBase: ItemBaseItem[]): Set<number> {
+  const products = new Set(itemBase.map((item) => Number(item?.params?.enchant_id)));
+  return new Set(itemBase.filter((item) => item?.params?.enchant_id && !products.has(item.b_i)).map((item) => item.b_i));
+}
+
+function isHidden(item: ItemBaseItem, filter: ItemFilter): boolean {
+  return (filter.hidePriceOne && isPriceOne(item)) || (filter.hiddenUnenchanted?.has(item.b_i) ?? false);
+}
+
+/** 是否顯示這件裝備：部位、wiki price、附魔、需求 */
+export function passesFilter(item: ItemBaseItem, filter: ItemFilter): boolean {
+  if (filter.slot !== null && item.params?.slot !== filter.slot) return false;
+  if (isHidden(item, filter)) return false;
+  return passesRequirements((key) => requirementOf(item, key), filter);
+}
+
+// ---------------------------------------------------------------------------
+// 整箱套裝（item_base[].params.contains）
+// ---------------------------------------------------------------------------
+
+export interface EquipSet {
+  /** 收納箱本身（提供名稱與圖示） */
+  box: ItemBaseItem;
+  items: ItemBaseItem[];
+}
+
+/**
+ * 可整套穿上的收納箱：`params.contains`（物品 id 陣列）至少 2 件、全部可配裝、部位不重複。
+ * 同一件重複多個（Feather Bundle）或同部位多選一（各色披風箱）因此不算套裝。
+ */
+export function buildSets(itemBase: ItemBaseItem[], itemById: (id: number) => ItemBaseItem | undefined): EquipSet[] {
+  return itemBase.flatMap((box) => {
+    const contains: unknown = box?.params?.contains;
+    if (!Array.isArray(contains) || contains.length < 2) return [];
+    const items = contains.map((id) => itemById(Number(id))).filter(isEquippable);
+    if (items.length !== contains.length) return [];
+    if (new Set(items.map((item) => item.params?.slot)).size !== items.length) return [];
+    return [{ box, items }];
+  });
+}
+
+/** 整套的需求＝各件中最高的那個；沒有任何一件有該項需求時為 null */
+export function setRequirement(set: EquipSet, key: RequirementKey): number | null {
+  const values = set.items.map((item) => requirementOf(item, key)).filter((value): value is number => value !== null);
+  return values.length > 0 ? Math.max(...values) : null;
+}
+
+/** 任一件穿不了（或是 wiki price 1、附魔前原版）就整套隱藏 */
+export function passesSetFilter(set: EquipSet, filter: ItemFilter): boolean {
+  if (set.items.some((item) => isHidden(item, filter))) return false;
+  return passesRequirements((key) => setRequirement(set, key), filter);
 }
 
 export function sumRaw(items: ItemBaseItem[]): RawTotals {
@@ -200,6 +262,29 @@ export function equipItem(loadout: Loadout, item: ItemBaseItem, itemById: (id: n
 export function unequipSlot(loadout: Loadout, slot: number): Loadout {
   const { [slot]: _removed, ...rest } = loadout;
   return rest;
+}
+
+export function isSetEquipped(loadout: Loadout, set: EquipSet): boolean {
+  return set.items.every((item) => loadout[item.params?.slot as number] === item.b_i);
+}
+
+/** 穿上整套：只覆蓋套裝包含的部位。套裝帶右手物品時，原本的雙手武器要讓位 */
+export function equipSet(loadout: Loadout, set: EquipSet, itemById: (id: number) => ItemBaseItem | undefined): Loadout {
+  const usesRightHand = set.items.some((item) => item.params?.slot === RIGHT_HAND_SLOT);
+  const next: Loadout = {};
+  for (const [slot, id] of Object.entries(loadout)) {
+    if (usesRightHand && hasTwoHandedDisable(itemById(id))) continue;
+    next[Number(slot)] = id;
+  }
+  for (const item of set.items) next[item.params?.slot as number] = item.b_i;
+  return normalizeLoadout(next, itemById);
+}
+
+export function unequipSet(loadout: Loadout, set: EquipSet): Loadout {
+  return set.items.reduce(
+    (current, item) => (current[item.params?.slot as number] === item.b_i ? unequipSlot(current, item.params?.slot as number) : current),
+    loadout,
+  );
 }
 
 // ---------------------------------------------------------------------------

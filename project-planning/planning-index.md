@@ -12,8 +12,8 @@
 - [design/feature-npc-image.md](design/feature-npc-image.md) — npc／monster-worth 表格的圖片欄：npc_base[].img 的 sheet 型走 IMAGE_SHEET、hash 型以 Player Vision 組圖重建人形
   keywords: npc 圖片, NpcImage, monster-worth, npc_base img, hash, IMAGE_SHEET, 怪物價值
 
-- [design/feature-equipment-loadout.md](design/feature-equipment-loadout.md) — 玩家數值配裝：依玩家數值與需求過濾裝備，加總並換算 Accuracy／Strength／Defense／Magic／Archery／Speed，存 localStorage
-  keywords: 玩家數值配裝, Equipment, min_*, 需求過濾, 數值換算, equipment.ts
+- [design/feature-equipment-loadout.md](design/feature-equipment-loadout.md) — 玩家數值配裝：依玩家數值、需求、wiki price、附魔過濾裝備，支援收納箱整套穿上，加總並換算戰鬥數值，存 localStorage
+  keywords: 玩家數值配裝, Equipment, min_*, 需求過濾, 數值換算, 套裝收納箱, 未附魔, equipment.ts
 - [design/feature-player-profile.md](design/feature-player-profile.md) — 玩家技能設定：從排行榜更新技能等級（新增玩家時自動一次，之後手動）、多玩家切換、等級不足變色，供成功率與 Equipment 使用
   keywords: 玩家設定, 玩家技能, playerskills, 技能等級匯入, 玩家切換, 更新失敗, 等級不足變色, player.profiles
 - [design/feature-profit-calculation.md](design/feature-profit-calculation.md) — 成本頁損益：利潤、每經驗花費、價格來源徽章、缺價格處理、就地調價、期望經驗、價格層與 Recycle 排除規則
@@ -30,7 +30,7 @@
 - [design/ui-player-vision.md](design/ui-player-vision.md) — 側欄 Emulator 分類下的 Player Vision 頁：預覽、基礎外觀、分享與存檔、裝備表、配件縮圖區塊
   keywords: Player Vision, Emulator, player-vision, PlayerVisionPage, 裝備表, 縮圖
 - [design/ui-equipment.md](design/ui-equipment.md) — 側欄 Emulator 分類下的 Equipment 頁：已存配裝與分享、我的數值、裝備狀態、已裝備表、裝備表
-  keywords: Equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器
+  keywords: Equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器, 套裝, 顯示未附魔
 - [design/ui-sidebar-menu.md](design/ui-sidebar-menu.md) — 側邊欄多層選單：Price Calculator 的 lottery、craft、gather 子群組、玩家下拉與更新、路徑不變
   keywords: 側邊欄, 多層選單, Sidebar, RouteItem, craft, gather, lottery, 玩家下拉
 - [design/ui-market-price.md](design/ui-market-price.md) — Market Price Integration 頁：載入匯出、編輯器、價格總表、逐筆衝突視窗、刪除確認、最後更新時間

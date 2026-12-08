@@ -265,6 +265,7 @@ table.is-virtual thead th { white-space: nowrap; }
 .eq-level-head input[type="checkbox"] { margin: 0; }
 .eq-level-input { width: 50px; padding: 6px 4px; text-align: center; }
 .eq-actions { justify-content: flex-end; }
+.eq-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .eq-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .eq-stat { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
 /* 總和大字，後面小字為 = 玩家數值 + 裝備加成（換算前） */

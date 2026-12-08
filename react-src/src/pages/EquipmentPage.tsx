@@ -9,6 +9,7 @@ import {
   RIGHT_HAND_SLOT,
   STAT_KEYS,
   STAT_SOURCE,
+  buildSets,
   convertStats,
   decodeLoadout,
   defaultChecks,
@@ -16,14 +17,21 @@ import {
   parseLevelInput,
   encodeLoadout,
   equipItem,
+  equipSet,
   hasTwoHandedDisable,
   isEquippable,
+  isSetEquipped,
   levelValue,
   passesFilter,
+  passesSetFilter,
   requirementOf,
   sanitizeLoadout,
+  setRequirement,
   sumRaw,
+  unenchantedIds,
+  unequipSet,
   unequipSlot,
+  type EquipSet,
   type EquipSlot,
   type Loadout,
   type RequirementChecks,
@@ -61,6 +69,22 @@ function copyText(text: string): Promise<boolean> {
   );
 }
 
+/** 部位下拉中代表「整箱套裝」的值 */
+const SET_FILTER = 'set';
+
+/** 需求欄：顯示全部需求；排序只看其中最高的數值（data-sort），沒有需求的留空排在最後 */
+function requiresCell(required: (key: RequirementKey) => number | null, t: (key: string) => string) {
+  const entries = REQUIREMENT_KEYS.flatMap((key) => {
+    const value = required(key);
+    return value === null ? [] : [{ key, value }];
+  });
+  return (
+    <span className="nowrap" data-sort={entries.length > 0 ? Math.max(...entries.map((entry) => entry.value)) : ''}>
+      {entries.map((entry) => `${t(entry.key)} ${entry.value}`).join(', ')}
+    </span>
+  );
+}
+
 /** 總和大字；小字為 `= 玩家數值 + 裝備加成（換算前原值）` */
 function statValue(total: number, yours: number, bonus: number, raw: number, rawTitle: string) {
   return (
@@ -90,7 +114,9 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
   const { activePlayer, setSkillLevel } = useAppContext();
   const levels = useMemo(() => levelsFromSkills(activePlayer.skills), [activePlayer.skills]);
   const [checks, setChecks] = useState<RequirementChecks>(defaultChecks);
-  const [slot, setSlot] = useState<number | null>(null);
+  const [slot, setSlot] = useState<number | typeof SET_FILTER | null>(null);
+  const [hidePriceOne, setHidePriceOne] = useState(true);
+  const [showUnenchanted, setShowUnenchanted] = useState(false);
   const [loadout, setLoadout] = useState<Loadout>(() => {
     // 網址的 ?eq= 優先於上次的配裝
     const fromUrl = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('eq');
@@ -116,10 +142,21 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
     () => data.itemBase.filter(isEquippable).sort((a, b) => a.b_i - b.b_i),
     [data.itemBase],
   );
-  const rows = useMemo(
-    () => allItems.filter((item) => passesFilter(item, { levels, checks, slot })),
-    [allItems, levels, checks, slot],
+  const allSets = useMemo(() => buildSets(data.itemBase, itemById), [data.itemBase, itemById]);
+  const showSets = slot === SET_FILTER;
+  const unenchanted = useMemo(() => unenchantedIds(data.itemBase), [data.itemBase]);
+  const filter = useMemo(
+    () => ({
+      levels,
+      checks,
+      slot: typeof slot === 'number' ? slot : null,
+      hidePriceOne,
+      hiddenUnenchanted: showUnenchanted ? null : unenchanted,
+    }),
+    [levels, checks, slot, hidePriceOne, showUnenchanted, unenchanted],
   );
+  const rows = useMemo(() => allItems.filter((item) => passesFilter(item, filter)), [allItems, filter]);
+  const setRows = useMemo(() => allSets.filter((entry) => passesSetFilter(entry, filter)), [allSets, filter]);
 
   const equippedItems = useMemo(
     () => EQUIP_SLOTS.flatMap((def) => (loadout[def.slot] === undefined ? [] : [itemById(loadout[def.slot])])).filter((item): item is ItemBaseItem => !!item),
@@ -155,6 +192,12 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
     [itemById],
   );
 
+  const toggleSet = useCallback(
+    (entry: EquipSet) =>
+      setLoadout((prev) => (isSetEquipped(prev, entry) ? unequipSet(prev, entry) : equipSet(prev, entry, itemById))),
+    [itemById],
+  );
+
   const code = useMemo(() => encodeLoadout(loadout), [loadout]);
   const shareLink = `${window.location.origin}${window.location.pathname}#/equipment?eq=${encodeURIComponent(code)}`;
   const copy = async (text: string) => setStatus((await copyText(text)) ? t('Copied') : t('Copy failed'));
@@ -183,38 +226,24 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
     writeStorage(SAVED_KEY, JSON.stringify(next));
   };
 
-  const headers = [
-    t('Item'),
-    t('Name'),
-    t('Slot'),
-    t('Requires'),
-    ...RAW_KEYS.map((key) => t(key.charAt(0).toUpperCase() + key.slice(1))),
-    '',
-  ];
+  const statHeaders = RAW_KEYS.map((key) => t(key.charAt(0).toUpperCase() + key.slice(1)));
+  const headers = [t('Item'), t('Name'), t('Slot'), t('Requires'), ...statHeaders, ''];
+  // 套裝清單：第三欄改列箱內裝備，數值為整套合計
+  const setHeaders = [t('Item'), t('Name'), t('Equipment'), t('Requires'), ...statHeaders, ''];
 
   const renderRow = useCallback(
     (item: ItemBaseItem) => {
       const slotId = item.params?.slot as number;
       const equipped = loadout[slotId] === item.b_i;
       const disabled = slotId === RIGHT_HAND_SLOT && twoHanded && !equipped;
-      const required = REQUIREMENT_KEYS.flatMap((key) => {
-        const value = requirementOf(item, key);
-        return value === null ? [] : [{ key, value }];
-      });
-      // 顯示全部需求；排序只看其中最高的數值（data-sort），沒有需求的留空排在最後
-      const requires = (
-        <span data-sort={required.length > 0 ? Math.max(...required.map((entry) => entry.value)) : ''}>
-          {required.map((entry) => `${t(entry.key)} ${entry.value}`).join(', ')}
-        </span>
-      );
       return [
         <ItemDisplay itemId={item.b_i} data={data} translate={t} />,
         <span className="nowrap">{t(item.name)}</span>,
         slotName(slotId),
-        requires,
+        requiresCell((key) => requirementOf(item, key), t),
         ...RAW_KEYS.map((key) => item.params?.[key] ?? ''),
         <button
-          className={`button ${equipped ? 'primary' : ''}`}
+          className={`button nowrap ${equipped ? 'primary' : ''}`}
           type="button"
           disabled={disabled}
           title={disabled ? t('Disabled by the equipped two-handed weapon') : undefined}
@@ -227,6 +256,28 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
     // slotName 只依賴 t；loadout／twoHanded 變動時整列重算
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, t, loadout, twoHanded, toggleItem],
+  );
+
+  const renderSetRow = useCallback(
+    (entry: EquipSet) => {
+      const equipped = isSetEquipped(loadout, entry);
+      const totals = sumRaw(entry.items);
+      return [
+        <ItemDisplay itemId={entry.box.b_i} data={data} translate={t} />,
+        <span className="nowrap">{t(entry.box.name)}</span>,
+        <span className="nowrap">
+          {entry.items.map((item) => (
+            <ItemDisplay key={item.b_i} itemId={item.b_i} data={data} translate={t} />
+          ))}
+        </span>,
+        requiresCell((key) => setRequirement(entry, key), t),
+        ...RAW_KEYS.map((key) => totals[key] || ''),
+        <button className={`button nowrap ${equipped ? 'primary' : ''}`} type="button" onClick={() => toggleSet(entry)}>
+          {equipped ? t('Unequip') : t('Equip')}
+        </button>,
+      ];
+    },
+    [data, t, loadout, toggleSet],
   );
 
   return (
@@ -383,17 +434,43 @@ function Equipment({ data, t }: { data: ReleaseData; t: (key: string) => string 
               id="eq-slot"
               className="select"
               value={slot === null ? '' : String(slot)}
-              onChange={(event) => setSlot(event.target.value === '' ? null : Number(event.target.value))}
+              onChange={(event) => {
+                const { value } = event.target;
+                setSlot(value === '' ? null : value === SET_FILTER ? SET_FILTER : Number(value));
+              }}
             >
               <option value="">{t('All')}</option>
+              {/* 整箱套裝；固定顯示 box，不翻譯 */}
+              <option value={SET_FILTER}>box</option>
               {EQUIP_SLOTS.map((def) => (
                 <option key={def.slot} value={def.slot}>
                   {slotLabel(def)}
                 </option>
               ))}
             </select>
+            <label className="eq-check">
+              <input type="checkbox" checked={hidePriceOne} onChange={(event) => setHidePriceOne(event.target.checked)} />
+              {t('Hide wiki price 1')}
+            </label>
+            <label className="eq-check">
+              <input type="checkbox" checked={showUnenchanted} onChange={(event) => setShowUnenchanted(event.target.checked)} />
+              {t('Show unenchanted')}
+            </label>
           </div>
-          <DataTable headers={headers} rows={rows} renderRow={renderRow} rowKey={(item) => item.b_i} virtual toolbar />
+          {showSets ? (
+            <DataTable
+              key="sets"
+              storageKey="tableHiddenColumns:equipment:sets"
+              headers={setHeaders}
+              rows={setRows}
+              renderRow={renderSetRow}
+              rowKey={(entry) => entry.box.b_i}
+              virtual
+              toolbar
+            />
+          ) : (
+            <DataTable key="items" headers={headers} rows={rows} renderRow={renderRow} rowKey={(item) => item.b_i} virtual toolbar />
+          )}
         </div>
       </div>
     </Page>

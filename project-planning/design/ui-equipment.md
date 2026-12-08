@@ -1,6 +1,6 @@
 ---
-keywords: [Equipment, equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器]
-updated: 2026-12-06
+keywords: [Equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器, 套裝, 顯示未附魔]
+updated: 2026-12-08
 ---
 
 # Equipment 畫面
@@ -20,7 +20,7 @@ updated: 2026-12-06
 | 裝備狀態 | Accuracy、Strength、Defense、Magic、Archery、Speed 六格：大字總和，後接小字 `= 玩家數值 + 裝備加成 (換算前)` | 我的數值＋目前配裝 |
 | 已裝備 | 右上 Unequip all；部位、圖示、名稱、Unequip 四欄，每個可配裝部位一列 | 目前配裝 |
 | 我的數值 | Health、Accuracy、Strength、Defense、Magic、Archery 六張卡片：卡片上緣是數值名稱，同一列右側為該欄的需求勾選器（預設勾選），下方為數字輸入（寬 50px）；卡片有邊框與底色，彼此分隔 | 目前玩家的戰鬥技能（見 [feature-player-profile.md](feature-player-profile.md)），輸入會寫回該玩家 |
-| 裝備表（item list） | 上方為部位下拉；表有圖示、名稱、部位、需求、Aim／Power／Armor／Magic／Archery／Speed、穿上或卸下按鈕，並有搜尋、排序、欄位開關 | 過濾後的 `item_base` |
+| 裝備表（item list） | 上方一列：部位下拉（全部之後為 `box`）、「隱藏 wiki price 為 1」勾選器（預設勾）、「顯示未附魔」勾選器（預設不勾）；表有圖示、名稱、部位、需求、Aim／Power／Armor／Magic／Archery／Speed、穿上或卸下按鈕，並有搜尋、排序、欄位開關。選 `box` 時改列收納箱：箱子圖示、箱名、箱內裝備圖示、需求、合計數值、穿上或卸下 | 過濾後的 `item_base` |
 
 - 沒有玩家視覺預覽。
 - 裝備表的需求欄以文字列出該裝備所有 `min_*`；排序只看其中最高的數值（沒有需求的排在最後），搜尋仍比對顯示文字。已穿的裝備按鈕為主色並顯示「卸下」。
@@ -35,7 +35,9 @@ updated: 2026-12-06
 5. 穿上雙手武器 → right hand 已穿的物品被移除，right hand 的裝備表按鈕停用並顯示提示
 6. Save → 以名稱存下目前配裝（同名覆蓋）；Load → 還原；Delete → 刪除
 7. Copy code／Copy link → 複製分享字串或連結；貼上代碼後 Apply → 還原該配裝
-8. 任何穿脫都自動寫入 `equipment.current`，重新整理後還原
+8. 部位下拉選 `box` → 表改列收納箱；按穿上換上整套，再按一次卸下整套
+9. 切換兩個隱藏勾選器 → 裝備表與套裝表即時更新
+10. 任何穿脫都自動寫入 `equipment.current`，重新整理後還原
 
 ## 狀態
 
@@ -66,3 +68,5 @@ release 資料載入失敗時走全站共用的錯誤呈現，本頁不另外處
 - `2026-12-05` 選用 需求勾選器移到各數值標題旁，每個數值自成一張卡片以區隔
 - `2026-12-05` 選用 裝備表需求欄只依最高需求數值排序
 - `2026-12-06` 選用 「我的數值」改由目前玩家供應（見 feature-player-profile.md）；需求勾選器與部位篩選不持久化
+- `2026-12-08` 選用 部位下拉加「套裝」選項；兩個隱藏條件的勾選器放在部位下拉同一列
+- `2026-12-08` 選用 套裝選項顯示為 `box`、不套用翻譯，排在全部的下一項
