@@ -160,6 +160,7 @@ const ERROR_KEYS: Record<string, string> = {
   cooldown: 'Please wait before submitting again',
   full: 'Community sheet is full',
   not_ready: 'Community price is not set up',
+  timeout: 'Google did not respond, try again later',
 };
 
 export function communityErrorText(t: (key: string) => string, error: unknown): string {
@@ -227,17 +228,22 @@ export function replaceCache(cache: CommunityCache, scope: 'all' | string[], row
 /**
  * 只補抓缺的部分：併進現有快取。不動 attemptedAt，所以不吃手動重抓的冷卻；
  * fetchedAt 只在第一次抓到資料時設定，自動重抓仍以整份的時間為準。
+ * 部分抓取回來時快取可能已經是整份的（另一個請求先完成），只能換掉那幾個人的列。
  */
 export function mergeCache(cache: CommunityCache, scope: 'all' | string[], rows: CommunityRow[], now: number): CommunityCache {
-  const fetchedAt = scope === 'all' ? now : cache.fetchedAt || now;
-  if (scope === 'all' || cache.coverage === 'all') return { ...cache, rows, coverage: 'all', fetchedAt };
+  if (scope === 'all') return { ...cache, rows, coverage: 'all', fetchedAt: now };
   const fetched = new Set(scope);
   return {
     ...cache,
     rows: [...cache.rows.filter((row) => !fetched.has(row[1])), ...rows],
-    coverage: [...new Set([...cache.coverage, ...scope])],
-    fetchedAt,
+    coverage: cache.coverage === 'all' ? 'all' : [...new Set([...cache.coverage, ...scope])],
+    fetchedAt: cache.fetchedAt || now,
   };
+}
+
+/** 進頁或開站時要不要整份重抓：超過 1 天，或快取裡什麼都沒有（空結果不該擋一整天） */
+export function needsRefresh(cache: CommunityCache, now: number): boolean {
+  return !cache.rows.length || now - cache.fetchedAt > AUTO_REFRESH_MS;
 }
 
 /** 自己送出成功後直接更新快取；快取沒涵蓋自己就不動 */

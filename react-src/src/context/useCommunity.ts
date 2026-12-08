@@ -12,11 +12,11 @@ import {
   type CommunityConfig,
 } from '../data/communityStore';
 import {
-  AUTO_REFRESH_MS,
   MANUAL_COOLDOWN_MS,
   applyOwnSave,
   mergeCache,
   missingScope,
+  needsRefresh,
   parseShareString,
   replaceCache,
   requiredScope,
@@ -136,7 +136,7 @@ export function useCommunity(): Community {
 
   const refreshIfStale = async () => {
     inUse.current = true;
-    if (Date.now() - cacheRef.current.fetchedAt > AUTO_REFRESH_MS) await fetchAll();
+    if (needsRefresh(cacheRef.current, Date.now())) await fetchAll();
     else await ensureCoverage();
   };
 

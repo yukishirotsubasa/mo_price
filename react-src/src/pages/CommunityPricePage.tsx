@@ -52,8 +52,16 @@ export function CommunityPricePage() {
             ) : null}
           </div>
           {community.error ? <div className="muted">{communityErrorText(t, community.error)}</div> : null}
-          {settings.whitelistOnly && !settings.whitelist.length ? (
-            <div className="muted">{t('Add read codes to the whitelist in Price Settings')}</div>
+          {/* 表格是空的時候說明原因 */}
+          {!communityPrices.size && !fetching && !community.error ? (
+            settings.whitelistOnly ? (
+              <div>
+                {t('Whitelist only is on and the people in your whitelist have no reports')}{' '}
+                <a href="#/explanation">{t('Guide and settings')}</a>
+              </div>
+            ) : cache.fetchedAt ? (
+              <div className="muted">{t('No reports yet')}</div>
+            ) : null
           ) : null}
         </div>
 

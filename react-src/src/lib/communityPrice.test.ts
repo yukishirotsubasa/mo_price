@@ -12,6 +12,7 @@ import {
   emptyCache,
   mergeCache,
   missingScope,
+  needsRefresh,
   normalizeWriteName,
   parseCache,
   parseSettings,
@@ -158,6 +159,20 @@ describe('快取', () => {
     expect(merged.coverage).toEqual([A, B]);
     expect(merged.attemptedAt).toBe(100);
     expect(merged.fetchedAt).toBe(100);
+  });
+  it('整份先回來、較慢的部分抓取後回來：只換掉那幾個人的列', () => {
+    const full = mergeCache(emptyCache(), 'all', [rows[0], rows[1]], 100);
+    const late = mergeCache(full, [B], [], 200);
+    expect(late.rows).toEqual([rows[0]]);
+    expect(late.coverage).toBe('all');
+    expect(late.fetchedAt).toBe(100);
+  });
+  it('空的快取不擋一天；有資料時超過一天才重抓', () => {
+    const day = 24 * 60 * 60 * 1000;
+    expect(needsRefresh(replaceCache(emptyCache(), 'all', [], 1000), 2000)).toBe(true);
+    const filled = replaceCache(emptyCache(), 'all', [rows[0]], 1000);
+    expect(needsRefresh(filled, 1000 + day)).toBe(false);
+    expect(needsRefresh(filled, 1001 + day)).toBe(true);
   });
   it('自己送出後更新快取：0 不蓋舊值', () => {
     const cache = replaceCache(emptyCache(), 'all', [rows[1]], 100);
