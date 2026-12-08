@@ -142,6 +142,27 @@ describe('7649 資料', () => {
     }
   });
 
+  it('farming 的解鎖等級取自種子，每次收成消耗一顆種子', () => {
+    const options = trainingOptions('farming', data, []);
+    const itemId = (name: string) => data.itemBase.find((item) => item.name === name)!.b_i;
+    const heart = options.find((entry) => entry.objectName === 'Heart Tree')!;
+    expect(heart.level).toBe(30);
+    expect(heart.evaluate(30).materials).toEqual([[itemId('Heart Tree Seed'), 1]]);
+    expect(heart.evaluate(30).cost).toBeGreaterThan(0);
+    // 沒有種子的採收物件不受影響
+    expect(options.find((entry) => entry.objectName === 'Beehive')!.evaluate(30).materials).toEqual([]);
+    const picked = planTraining(options, settings({ from: 1, to: 30, levelXp: data.levelXp }));
+    expect(picked.every((segment) => segment.option!.level <= segment.from)).toBe(true);
+    expect(picked.map((segment) => segment.option!.objectName)).not.toContain('Heart Tree');
+  });
+
+  it('fungiculture 每個配方都有材料：採收消耗孢子', () => {
+    const options = trainingOptions('fungiculture', data, []);
+    for (const entry of options) expect(entry.evaluate(entry.level).materials.length, entry.key).toBeGreaterThan(0);
+    const russula = options.find((entry) => entry.objectName === 'Russula Mushroom')!;
+    expect(russula.evaluate(russula.level).materials).toEqual([[data.itemBase.find((item) => item.name === 'Russula Spores')!.b_i, 1]]);
+  });
+
   it('等級未到的產出不計經驗', () => {
     for (const skill of ['mining', 'alchemy'] as const) {
       for (const entry of trainingOptions(skill, data, [])) {

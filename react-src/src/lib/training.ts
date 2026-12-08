@@ -2,6 +2,7 @@
 import { buildPriceMap, resolveMaterialPrice, resolveSellPrice } from '../data/priceStore';
 import type { PriceRow, ReleaseData } from '../types';
 import { breedingRows, carpentryAll, cheapestBreedingFoodCost, flattenPattern, formulaLevelSkill, isCarpentryCraftable } from './calculations';
+import { plantSeeds } from './gatherRows';
 import { CRAFT_SKILLS, GATHER_SKILLS } from './playerProfile';
 import { buildRecipes, evaluateRecipe, type Recipe } from './recipes';
 import { carpentryExpectedXp, fletchingExpectedXp, forgeExpectedXp } from './xp';
@@ -87,26 +88,33 @@ function primaryReturn(recipe: Recipe) {
 }
 
 function objectOptions(skill: TrainingSkill, data: ReleaseData, prices: PriceMap): TrainingOption[] {
+  // 種植的作物與蘑菇：需求等級在種子／孢子上（作物 return 的 level 多半只填 1），每次收成消耗一個
+  const seeds = skill === 'farming' || skill === 'fungiculture' ? plantSeeds(data.itemBase, skill) : undefined;
   return buildRecipes(data.objectBase)
     .filter((recipe) => recipe.skill === skill && recipe.returns.length > 0)
-    .map((recipe) => ({
-      key: `object-${recipe.objectIndex}-${recipe.resultIndex}`,
-      level: Math.min(...recipe.returns.map((entry) => entry.level)),
-      itemIds: [primaryReturn(recipe).id],
-      objectName: recipe.objectName,
-      evaluate: (skillLevel: number): ActionValue => {
-        // 需求等級還沒到的產出不算（只有 `chance` 的產出不會自己降成 0）
-        const unlocked = { ...recipe, returns: recipe.returns.filter((entry) => entry.level <= skillLevel) };
-        const result = evaluateRecipe(unlocked, data, prices, skillLevel);
-        return {
-          xp: result.expectedXp,
-          cost: result.materialCost,
-          value: result.expectedValue,
-          missingPrice: result.missingPrice,
-          materials: recipe.consumes.map((item) => [item.id, item.count]),
-        };
-      },
-    }));
+    .map((recipe) => {
+      // 同技能的製作配方（蘑菇 → 孢子，掛在背包等物件上）自帶 consumes，不是種植
+      const seed = recipe.consumes.length ? undefined : seeds?.get(recipe.objectIndex);
+      const consumes = seed ? [{ id: seed.itemId, count: 1 }] : recipe.consumes;
+      return {
+        key: `object-${recipe.objectIndex}-${recipe.resultIndex}`,
+        level: seed?.level ?? Math.min(...recipe.returns.map((entry) => entry.level)),
+        itemIds: [primaryReturn(recipe).id],
+        objectName: recipe.objectName,
+        evaluate: (skillLevel: number): ActionValue => {
+          // 需求等級還沒到的產出不算（只有 `chance` 的產出不會自己降成 0）
+          const unlocked = { ...recipe, consumes, returns: recipe.returns.filter((entry) => entry.level <= skillLevel) };
+          const result = evaluateRecipe(unlocked, data, prices, skillLevel);
+          return {
+            xp: result.expectedXp,
+            cost: result.materialCost,
+            value: result.expectedValue,
+            missingPrice: result.missingPrice,
+            materials: consumes.map((item) => [item.id, item.count]),
+          };
+        },
+      };
+    });
 }
 
 function forgeOptions(skill: TrainingSkill, data: ReleaseData, prices: PriceMap): TrainingOption[] {

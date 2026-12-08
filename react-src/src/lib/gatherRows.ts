@@ -16,21 +16,31 @@ export function levelRangeText(range: { min: number; max: number } | null): stri
 }
 
 /**
- * farming 的種植需求：種子物品 `item_base[].params.farming_id` 指向 object_base 的物件，
- * `min_farming` 是種這個物件要的等級。回傳 物件 id → 需求等級；同一物件有多個種子時取最低。
- * 沒有 farming_id 的物品（海藻、莓果、蜂巢等）不在表內。
+ * 種植需求：種子／孢子物品 `item_base[].params.<技能>_id` 指向 object_base 的物件，
+ * `min_<技能>` 是種這個物件要的等級。回傳 物件 id → 種子；同一物件有多個種子時取需求最低的。
+ * 沒有對應物品的採收物件（海藻、莓果、蜂巢等）不在表內。
  */
-export function farmingSeedLevels(itemBase: ReleaseData['itemBase']): Map<number, number> {
-  const levels = new Map<number, number>();
+export function plantSeeds(
+  itemBase: ReleaseData['itemBase'],
+  skill: 'farming' | 'fungiculture',
+): Map<number, { itemId: number; level: number }> {
+  const seeds = new Map<number, { itemId: number; level: number }>();
   for (const item of itemBase) {
-    if (item?.params?.farming_id == null || item?.params?.min_farming == null) continue;
-    const farmingId = Number(item.params.farming_id);
-    const minFarming = Number(item.params.min_farming);
-    if (!Number.isFinite(farmingId) || !Number.isFinite(minFarming)) continue;
-    const known = levels.get(farmingId);
-    if (known === undefined || minFarming < known) levels.set(farmingId, minFarming);
+    const target = item?.params?.[`${skill}_id`];
+    const required = item?.params?.[`min_${skill}`];
+    if (target == null || required == null) continue;
+    const objectId = Number(target);
+    const level = Number(required);
+    if (!Number.isFinite(objectId) || !Number.isFinite(level)) continue;
+    const known = seeds.get(objectId);
+    if (known === undefined || level < known.level) seeds.set(objectId, { itemId: item.b_i, level });
   }
-  return levels;
+  return seeds;
+}
+
+/** farming 物件 id → 種植需求等級 */
+export function farmingSeedLevels(itemBase: ReleaseData['itemBase']): Map<number, number> {
+  return new Map([...plantSeeds(itemBase, 'farming')].map(([objectId, seed]) => [objectId, seed.level]));
 }
 
 /**
