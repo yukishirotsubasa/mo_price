@@ -35,6 +35,8 @@ export interface Recipe {
   /** 每次動作消耗的材料，沒有成功時全部消失 */
   consumes: RecipeItem[];
   returns: RecipeReturn[];
+  /** 孢子種植列（由 plantingRecipes 組出，不是 object_base 的 result） */
+  planting?: boolean;
 }
 
 function finiteOrUndefined(value: unknown) {
