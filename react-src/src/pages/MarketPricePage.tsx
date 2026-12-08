@@ -6,6 +6,7 @@ import { PriceCell } from '../components/PriceCell';
 import { useAppContext } from '../context/AppContext';
 import { communityErrorText, normalizeWriteName, uploadItems, writeNamePrefix } from '../lib/communityPrice';
 import { formatNumber } from '../lib/format';
+import { monsterDropIds, searchByName, searchMonsters } from '../lib/priceSearch';
 import {
   deletePriceRow,
   findPriceConflicts,
@@ -48,6 +49,9 @@ export function MarketPricePage() {
   const [url, setUrl] = useState(readLastSheetUrl);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
+  const [searchMode, setSearchMode] = useState<'item' | 'monster'>('item');
+  // 命中多隻怪物時使用者點選的那隻；換字詞後若不在結果內就視為未選
+  const [monsterId, setMonsterId] = useState<number | null>(null);
   // 載入或匯入的列與本機有衝突時暫存在這裡，等使用者逐筆選擇
   const [pending, setPending] = useState<{ rows: PriceRow[]; conflicts: PriceConflict[]; choices: Record<number, 'old' | 'new'> } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -130,17 +134,6 @@ export function MarketPricePage() {
     </div>
   );
 
-  const searchItems = data.itemBase.filter((item) => {
-    const term = search.trim().toLowerCase();
-    if (!term) return false;
-    return String(item.b_i) === term || item.name.toLowerCase().includes(term) || t(item.name).toLowerCase().includes(term);
-  });
-
-  const searchMonsters = data.npcBase.filter((monster) => {
-    const term = search.trim().toLowerCase();
-    return term && (String(monster.b_i) === term || monster.name.toLowerCase().includes(term) || t(monster.name).toLowerCase().includes(term)) && monster.params?.drops?.length;
-  });
-
   const editRow = (itemId: number, col: 1 | 2 | 3, value: number) => {
     const existing = priceRows.find((row) => row[0] === itemId) ?? [itemId, 0, 0, 0];
     const next: PriceRow = [...existing] as PriceRow;
@@ -157,12 +150,11 @@ export function MarketPricePage() {
     setPriceRows(savePriceEdit(priceRows, next));
   };
 
-  const editorIds = [
-    ...new Set([
-      ...searchItems.map((item) => item.b_i),
-      ...searchMonsters.flatMap((monster) => monster.params?.drops?.map((drop) => drop.id) ?? []),
-    ]),
-  ];
+  const monsters = searchMode === 'monster' ? searchMonsters(data.npcBase, search, t) : [];
+  const monster = monsters.length === 1 ? monsters[0] : monsters.find((entry) => entry.b_i === monsterId);
+  const editorIds =
+    searchMode === 'item' ? searchByName(data.itemBase, search, t).map((item) => item.b_i) : monsterDropIds(monster);
+  const noMatch = search.trim() !== '' && !(searchMode === 'item' ? editorIds.length : monsters.length);
 
   return (
     <Page title={t('My prices')}>
@@ -224,7 +216,34 @@ export function MarketPricePage() {
           ) : null}
           <div className="control-row">
             <input className="input" value={search} placeholder={t('enter id or name')} onChange={(event) => setSearch(event.target.value)} />
+            {(['item', 'monster'] as const).map((mode) => (
+              <button
+                className={`button ${mode === searchMode ? 'selected' : ''}`}
+                type="button"
+                key={mode}
+                aria-pressed={mode === searchMode}
+                onClick={() => setSearchMode(mode)}
+              >
+                {t('Search')} {t(mode === 'item' ? 'Item' : 'monster')}
+              </button>
+            ))}
           </div>
+          {monsters.length ? (
+            <div className="button-list monster-picker" role="group" aria-label={t('select monster')}>
+              {monsters.map((entry) => (
+                <button
+                  className={`button ${entry === monster ? 'selected' : ''}`}
+                  type="button"
+                  key={entry.b_i}
+                  aria-pressed={entry === monster}
+                  onClick={() => setMonsterId(entry.b_i)}
+                >
+                  {t(entry.name)} (ID: {entry.b_i})
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {noMatch ? <div className="notice">{t('No data')}</div> : null}
           {editorIds.length ? (
             <DataTable
               toolbar={false}

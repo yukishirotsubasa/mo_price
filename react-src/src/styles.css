@@ -75,6 +75,7 @@ button, input, select { font: inherit; }
 .page-head h1 { margin: 0; font-size: 24px; }
 .page-tools, .control-row, .button-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .page-tools { justify-content: flex-end; }
+.monster-picker { max-height: 160px; overflow-y: auto; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
 .panel-pad { padding: 14px; }
 .notice { padding: 12px 14px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; }
