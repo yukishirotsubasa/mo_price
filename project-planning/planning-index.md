@@ -25,7 +25,7 @@
 - [design/feature-tower.md](design/feature-tower.md) — 塔怪物資料與經驗試算：三座塔的樓層順序與合計、經驗分配規則、平均 DPS 與傷害公式
   keywords: 塔, Tower, towerMonsters, towerExp, Bonus Exp, next_cathedral_npc_id, 戰鬥經驗, 魔法經驗
 - [design/feature-community-price.md](design/feature-community-price.md) — 社群價格：Google Sheet 加 Apps Script、寫入名稱與讀取代碼分開、白名單、多人取價、快取與進入計算的優先序
-  keywords: 社群價格, communityPrice, Apps Script, 白名單, 寫入名稱, 讀取代碼, community.settings, saver_id
+  keywords: 社群價格, communityPrice, Apps Script, 白名單, 讀取代碼, community.settings, saver_id, 管理腳本
 
 ## 畫面
 
