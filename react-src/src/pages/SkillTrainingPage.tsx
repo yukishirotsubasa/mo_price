@@ -1,0 +1,295 @@
+import { useMemo, useState } from 'react';
+import { itemName } from '../components/ItemDisplay';
+import { profitCell } from '../components/ProfitCell';
+import { useAppContext } from '../context/AppContext';
+import { MAX_TRAINING_LEVEL } from '../data/releaseData';
+import { levelValue, parseLevelInput } from '../lib/equipment';
+import { formatNumber } from '../lib/format';
+import {
+  TRAINING_SKILLS,
+  ceilCount,
+  defaultMetric,
+  isGatherSkill,
+  metricScore,
+  planTraining,
+  trainingOptions,
+  trainingTotals,
+  type TrainingMetric,
+  type TrainingOption,
+  type TrainingSegment,
+  type TrainingSkill,
+} from '../lib/training';
+import { Page, itemCell } from './common';
+
+const clampLevel = (level: number) => Math.min(Math.max(level, 1), MAX_TRAINING_LEVEL);
+
+export function SkillTrainingPage() {
+  const { activePlayer } = useAppContext();
+  // 換玩家就丟掉手動調整
+  return <SkillTrainingSimulator key={activePlayer.name} />;
+}
+
+/** 使用者對目前技能做過的調整；換技能時整組清掉 */
+interface Adjustments {
+  current?: string;
+  target?: string;
+  metric?: TrainingMetric;
+  excluded: string[];
+  locks: Record<number, string>;
+}
+
+const NO_ADJUSTMENTS: Adjustments = { excluded: [], locks: {} };
+
+function SkillTrainingSimulator() {
+  const { data, priceRows, t, activePlayer } = useAppContext();
+  const [skill, setSkill] = useState<TrainingSkill>(TRAINING_SKILLS[0]);
+  const [doubleXp, setDoubleXp] = useState(false);
+  const [adjustments, setAdjustments] = useState<Adjustments>(NO_ADJUSTMENTS);
+  const patch = (change: Partial<Adjustments>) => setAdjustments((prev) => ({ ...prev, ...change }));
+
+  const currentText = adjustments.current ?? String(activePlayer.skills[skill] ?? 1);
+  const from = clampLevel(levelValue(currentText));
+  const targetText = adjustments.target ?? String(clampLevel(from + 10));
+  const to = clampLevel(levelValue(targetText));
+  const metric = adjustments.metric ?? defaultMetric(skill);
+
+  const options = useMemo(() => (data ? trainingOptions(skill, data, priceRows) : []), [data, priceRows, skill]);
+  const segments = useMemo(
+    () =>
+      planTraining(options, {
+        from,
+        to,
+        levelXp: data?.levelXp ?? [],
+        metric,
+        multiplier: doubleXp ? 2 : 1,
+        excluded: new Set(adjustments.excluded),
+        locks: adjustments.locks,
+      }),
+    [options, data, from, to, metric, doubleXp, adjustments.excluded, adjustments.locks],
+  );
+  // 下拉顯示用；同名的配方（同一成品、不同材料）補上材料才分得出來
+  const labels = useMemo(() => {
+    if (!data) return new Map<string, string>();
+    const base = (option: TrainingOption) => {
+      const names = option.itemIds.map((id) => itemName(id, data, t)).join(' + ');
+      return option.objectName ? `${names}（${t(option.objectName)}）` : names;
+    };
+    const seen = new Map<string, number>();
+    options.forEach((option) => seen.set(base(option), (seen.get(base(option)) ?? 0) + 1));
+    return new Map(
+      options.map((option) => {
+        let label = base(option);
+        if (seen.get(label)! > 1) {
+          const materials = option.evaluate(option.level).materials.map(([id, count]) => `${itemName(id, data, t)}×${count}`);
+          if (materials.length) label = `${label}：${materials.join('、')}`;
+        }
+        return [option.key, `Lv${option.level} ${label}`];
+      }),
+    );
+  }, [options, data, t]);
+
+  if (!data) return null;
+  const totals = trainingTotals(segments);
+  const excluded = new Set(adjustments.excluded);
+
+  /** 從這段的哪一級開始能用這個配方 */
+  const startLevel = (segment: TrainingSegment, option: TrainingOption) => Math.max(segment.from, Math.ceil(option.level));
+
+  /** 某段可換的配方（含段內途中才解鎖的），依目前指標由好到差；不能自動挑的排在後面 */
+  const choices = (segment: TrainingSegment) =>
+    options
+      .filter((option) => startLevel(segment, option) < segment.to && !excluded.has(option.key))
+      .map((option) => ({ option, action: option.evaluate(startLevel(segment, option)) }))
+      .filter((entry) => entry.action.xp > 0)
+      .map((entry) => ({ ...entry, score: metricScore(entry.action, metric) ?? -Infinity }))
+      .sort((a, b) => (a.score === b.score ? b.action.xp - a.action.xp : b.score > a.score ? 1 : -1))
+      .map((entry) => entry.option);
+
+  // 選到途中才解鎖的配方時，解鎖前的等級維持原樣
+  const lockSegment = (segment: TrainingSegment, key: string) => {
+    const option = options.find((entry) => entry.key === key);
+    if (!option) return;
+    const locks = { ...adjustments.locks };
+    for (let level = startLevel(segment, option); level < segment.to; level += 1) locks[level] = key;
+    patch({ locks });
+  };
+
+  const materialCell = (materials: Map<number, number>) =>
+    materials.size ? (
+      <div className="training-materials">
+        {[...materials].map(([itemId, count]) => (
+          <span key={itemId}>
+            {itemCell(data, t, itemId)} × {formatNumber(ceilCount(count))}
+          </span>
+        ))}
+      </div>
+    ) : (
+      '—'
+    );
+
+  const levelInput = (label: string, value: string, onChange: (value: string) => void) => (
+    <label className="field">
+      <span className="muted">{label}</span>
+      <input
+        className="input"
+        type="number"
+        min={1}
+        max={MAX_TRAINING_LEVEL}
+        step={1}
+        value={value}
+        onChange={(event) => {
+          if (parseLevelInput(event.target.value).ok) onChange(event.target.value);
+        }}
+      />
+    </label>
+  );
+
+  return (
+    <Page
+      title={t('Skill Training')}
+      tools={
+        <button className="button" type="button" disabled={adjustments === NO_ADJUSTMENTS} onClick={() => setAdjustments(NO_ADJUSTMENTS)}>
+          {t('Reset')}
+        </button>
+      }
+    >
+      <div className="stack training">
+        <div className="panel panel-pad control-row">
+          <label className="field">
+            <span className="muted">{t('Skill')}</span>
+            <select
+              className="select"
+              value={skill}
+              onChange={(event) => {
+                setSkill(event.target.value as TrainingSkill);
+                setAdjustments(NO_ADJUSTMENTS);
+              }}
+            >
+              {TRAINING_SKILLS.map((name) => (
+                <option key={name} value={name}>
+                  {t(name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {levelInput(t('current level'), currentText, (current) => patch({ current }))}
+          {levelInput(t('Target level'), targetText, (target) => patch({ target }))}
+          <label className="field">
+            <span className="muted">{t('Recommendation')}</span>
+            <select className="select" value={metric} onChange={(event) => patch({ metric: event.target.value as TrainingMetric })}>
+              <option value="money">{t(isGatherSkill(skill) ? 'Highest income' : 'Cheapest')}</option>
+              <option value="xp">{t('Fewest actions')}</option>
+            </select>
+          </label>
+          <label className="table-filter">
+            <input type="checkbox" checked={doubleXp} onChange={(event) => setDoubleXp(event.target.checked)} />
+            {t('Double XP events')}
+          </label>
+        </div>
+
+        {to <= from ? (
+          <div className="notice">{t('Target level must be higher than current level')}</div>
+        ) : (
+          <>
+            <div className="panel panel-pad" aria-live="polite">
+              <dl className="training-totals">
+                <div>
+                  <dt>{t('Total experience')}</dt>
+                  <dd>{formatNumber(totals.xpNeeded, 0)}</dd>
+                </div>
+                <div>
+                  <dt>{t('Times')}</dt>
+                  <dd>{formatNumber(ceilCount(totals.actions))}</dd>
+                </div>
+                <div>
+                  <dt>{t('Profit')}</dt>
+                  <dd>{profitCell(0 - totals.netCost)}</dd>
+                </div>
+              </dl>
+              {totals.materials.size ? materialCell(totals.materials) : null}
+              {totals.hasGap ? <p className="significant">{t('Some levels have no usable recipe, totals are incomplete')}</p> : null}
+              {totals.missingPrice ? <p className="significant">{t('Profit excludes rows with no price')}</p> : null}
+              <p className="muted">{t('Times and materials are expected values')}</p>
+            </div>
+
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('Level')}</th>
+                    <th>{t('Recipe')}</th>
+                    <th>{t('Times')}</th>
+                    <th>{t('XP per action')}</th>
+                    <th>{t('Material')}</th>
+                    <th>{t('Profit')}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {segments.map((segment) => {
+                    const { option } = segment;
+                    return (
+                      <tr key={segment.from}>
+                        <td className="nowrap">
+                          {segment.from} → {segment.to}
+                        </td>
+                        <td>
+                          <div className="training-recipe">
+                            {option?.itemIds.map((itemId, index) => <span key={index}>{itemCell(data, t, itemId)}</span>)}
+                            <select
+                              className="select"
+                              aria-label={`${t('Recipe')} ${segment.from} → ${segment.to}`}
+                              value={option?.key ?? ''}
+                              onChange={(event) => lockSegment(segment, event.target.value)}
+                            >
+                              {option ? null : <option value="">{t('No usable recipe')}</option>}
+                              {choices(segment).map((choice) => (
+                                <option key={choice.key} value={choice.key}>
+                                  {labels.get(choice.key)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </td>
+                        <td>{option ? formatNumber(ceilCount(segment.actions)) : '—'}</td>
+                        <td>{option ? formatNumber(segment.xpNeeded / segment.actions, 1) : '—'}</td>
+                        <td>{materialCell(segment.materials)}</td>
+                        <td>{profitCell(segment.netCost === null ? null : 0 - segment.netCost)}</td>
+                        <td>
+                          {option ? (
+                            <button className="button" type="button" onClick={() => patch({ excluded: [...adjustments.excluded, option.key] })}>
+                              {t('Exclude')}
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {adjustments.excluded.length ? (
+          <div className="panel panel-pad">
+            <p className="muted">{t('Excluded')}</p>
+            <div className="button-list">
+              {adjustments.excluded.map((key) => (
+                <button
+                  key={key}
+                  className="button"
+                  type="button"
+                  title={t('Restore')}
+                  onClick={() => patch({ excluded: adjustments.excluded.filter((entry) => entry !== key) })}
+                >
+                  {labels.get(key)} ✕
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </Page>
+  );
+}

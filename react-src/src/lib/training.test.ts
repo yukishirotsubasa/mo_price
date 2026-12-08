@@ -1,0 +1,118 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadReleaseForTest } from '../test/loadRelease';
+import type { ReleaseData } from '../types';
+import {
+  TRAINING_SKILLS,
+  ceilCount,
+  metricScore,
+  planTraining,
+  trainingOptions,
+  trainingTotals,
+  type ActionValue,
+  type TrainingOption,
+  type TrainingSettings,
+} from './training';
+
+const action = (over: Partial<ActionValue>): ActionValue => ({ xp: 10, cost: 0, value: 0, missingPrice: false, materials: [], ...over });
+const option = (key: string, level: number, value: ActionValue): TrainingOption => ({ key, level, itemIds: [1], evaluate: () => value });
+
+// 每級都需要 100 經驗
+const levelXp = [0, 0, 100, 200, 300, 400];
+const settings = (over: Partial<TrainingSettings> = {}): TrainingSettings => ({ from: 1, to: 5, levelXp, metric: 'xp', multiplier: 1, ...over });
+
+const cheap = option('cheap', 1, action({ xp: 10, cost: 5, materials: [[7, 2]] }));
+const strong = option('strong', 3, action({ xp: 50, cost: 100, materials: [[8, 1]] }));
+const options = [cheap, strong];
+
+describe('planTraining', () => {
+  it('解鎖更好的配方時換段，次數與材料依期望值累加', () => {
+    const segments = planTraining(options, settings());
+    expect(segments.map((s) => [s.from, s.to, s.option?.key, s.actions])).toEqual([
+      [1, 3, 'cheap', 20],
+      [3, 5, 'strong', 4],
+    ]);
+    expect([...segments[0].materials]).toEqual([[7, 40]]);
+    expect(segments[1].netCost).toBe(400);
+    expect(trainingTotals(segments)).toMatchObject({ xpNeeded: 400, actions: 24, netCost: 500, hasGap: false, missingPrice: false });
+  });
+
+  it('最省錢挑每經驗淨利最高者', () => {
+    const segments = planTraining(options, settings({ metric: 'money' }));
+    expect(segments.map((s) => s.option?.key)).toEqual(['cheap']);
+    expect(trainingTotals(segments).netCost).toBe(200);
+  });
+
+  it('2 倍經驗讓次數與材料減半，不改配方', () => {
+    const segments = planTraining(options, settings({ multiplier: 2 }));
+    expect(segments.map((s) => s.actions)).toEqual([10, 2]);
+  });
+
+  it('排除後改挑其他配方', () => {
+    const segments = planTraining(options, settings({ excluded: new Set(['strong']) }));
+    expect(segments.map((s) => s.option?.key)).toEqual(['cheap']);
+  });
+
+  it('手動指定只影響該等級；還沒解鎖時回到自動', () => {
+    const locks = { 1: 'strong', 4: 'cheap' };
+    const segments = planTraining(options, settings({ locks }));
+    expect(segments.map((s) => [s.from, s.to, s.option?.key])).toEqual([
+      [1, 3, 'cheap'],
+      [3, 4, 'strong'],
+      [4, 5, 'cheap'],
+    ]);
+  });
+
+  it('沒有可用配方的等級自成一段並標記', () => {
+    const segments = planTraining([strong], settings());
+    expect(segments[0]).toMatchObject({ from: 1, to: 3, option: null, actions: 0, netCost: null });
+    expect(trainingTotals(segments).hasGap).toBe(true);
+  });
+
+  it('缺價格：最省錢不挑，最少次數照挑但淨花費為空值', () => {
+    const unpriced = option('unpriced', 1, action({ xp: 99, missingPrice: true }));
+    expect(planTraining([cheap, unpriced], settings({ metric: 'money' }))[0].option?.key).toBe('cheap');
+    const [segment] = planTraining([cheap, unpriced], settings());
+    expect(segment.option?.key).toBe('unpriced');
+    expect(segment.netCost).toBeNull();
+    expect(trainingTotals([segment]).missingPrice).toBe(true);
+  });
+
+  it('0 經驗不參與推薦', () => {
+    expect(metricScore(action({ xp: 0 }), 'xp')).toBeNull();
+  });
+
+  it('進位時忽略浮點誤差', () => {
+    expect(ceilCount(100.0000000001)).toBe(100);
+    expect(ceilCount(100.2)).toBe(101);
+  });
+});
+
+describe('7649 資料', () => {
+  let data: ReleaseData;
+  beforeAll(() => {
+    data = loadReleaseForTest();
+  });
+
+  it('等級經驗表來自遊戲的 Level.xp_for_level', () => {
+    expect([2, 10, 99, 100].map((lv) => data.levelXp[lv])).toEqual([50, 708, 12566477, 13948839]);
+  });
+
+  it('13 項技能都排得出 1 → 30 的路徑', () => {
+    expect(TRAINING_SKILLS).toHaveLength(13);
+    for (const skill of TRAINING_SKILLS) {
+      const segments = planTraining(trainingOptions(skill, data, []), settings({ to: 30, levelXp: data.levelXp }));
+      const totals = trainingTotals(segments);
+      expect(totals.xpNeeded, skill).toBe(data.levelXp[30]);
+      expect(totals.actions, skill).toBeGreaterThan(0);
+      expect(Number.isFinite(totals.actions), skill).toBe(true);
+    }
+  });
+
+  it('等級未到的產出不計經驗', () => {
+    for (const skill of ['mining', 'alchemy'] as const) {
+      for (const entry of trainingOptions(skill, data, [])) {
+        if (entry.level > 1) expect(entry.evaluate(entry.level - 1).xp).toBe(0);
+      }
+    }
+  });
+});

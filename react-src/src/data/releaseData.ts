@@ -27,6 +27,7 @@ declare global {
     NO_HEAD_HELMETS?: unknown;
     Tower?: unknown;
     Magic?: unknown;
+    Level?: unknown;
   }
 }
 
@@ -57,6 +58,7 @@ const releaseGlobalNames = [
   'NO_HEAD_HELMETS',
   'Tower',
   'Magic',
+  'Level',
   // SkillQuest.prepare() 以全域名稱讀取的配方表與素材 xp 表；
   // 少寫其中一個的版本不能讀到上一版殘留的值，否則算出的獎勵會是錯的
   'ALCHEMY_TABLE_FORMULAS',
@@ -143,6 +145,15 @@ export interface LoadReleaseOptions {
   prepareSkillQuest?: boolean;
 }
 
+/** 技能練功頁可選的最高目標等級 */
+export const MAX_TRAINING_LEVEL = 200;
+
+/** 在載入當下先算成表，之後載入別的版本也不受影響 */
+function buildLevelXp(level: { xp_for_level?: (lv: number) => number }) {
+  if (typeof level.xp_for_level !== 'function') return [];
+  return Array.from({ length: MAX_TRAINING_LEVEL + 1 }, (_, lv) => (lv < 1 ? 0 : Number(level.xp_for_level!(lv))));
+}
+
 /**
  * 由全域（預設 window）組出 ReleaseData。
  * 測試傳入 jsdom window 以在 node 環境載入 release 檔。
@@ -185,6 +196,7 @@ export function buildReleaseData(
     noHeadHelmets: requireGlobal('NO_HEAD_HELMETS', [], source) as ReleaseData['noHeadHelmets'],
     tower: requireGlobal('Tower', {}, source) as ReleaseData['tower'],
     magic: requireGlobal('Magic', {}, source) as ReleaseData['magic'],
+    levelXp: buildLevelXp(requireGlobal('Level', {}, source) as Parameters<typeof buildLevelXp>[0]),
   };
 }
 

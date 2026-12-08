@@ -202,5 +202,22 @@
     "and {count} items in total": "等 {count} 項",
     "Whitelist only is on and the people in your whitelist have no reports": "目前只看白名單，名單內的人沒有回報資料。可到此取消或新增名單：",
     "No reports yet": "目前還沒有任何回報",
-    "Google did not respond, try again later": "Google 沒有回應，請稍後再試"
+    "Google did not respond, try again later": "Google 沒有回應，請稍後再試",
+    "Skill Training": "技能練功",
+    "Target level": "目標等級",
+    "Recommendation": "推薦方式",
+    "Cheapest": "最省錢",
+    "Highest income": "最高收益",
+    "Fewest actions": "最少次數",
+    "Target level must be higher than current level": "目標等級要高於目前等級",
+    "Times": "次數",
+    "Some levels have no usable recipe, totals are incomplete": "有等級沒有可用配方，合計不完整",
+    "Profit excludes rows with no price": "利潤不含缺價格的段落",
+    "Times and materials are expected values": "次數與材料為期望值",
+    "Recipe": "配方",
+    "XP per action": "每次經驗",
+    "No usable recipe": "沒有可用配方",
+    "Exclude": "排除",
+    "Excluded": "已排除",
+    "Restore": "復原"
 }

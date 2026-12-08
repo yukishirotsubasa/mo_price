@@ -39,6 +39,7 @@ const RecyclePage = lazy(() => import('./pages/RecyclePage').then((m) => ({ defa
 const SkillQuestPage = lazy(() => import('./pages/SkillQuestPage').then((m) => ({ default: m.SkillQuestPage })));
 const PlayerVisionPage = lazy(() => import('./pages/PlayerVisionPage').then((m) => ({ default: m.PlayerVisionPage })));
 const PriceComparisonPage = lazy(() => import('./pages/PriceComparisonPage').then((m) => ({ default: m.PriceComparisonPage })));
+const SkillTrainingPage = lazy(() => import('./pages/SkillTrainingPage').then((m) => ({ default: m.SkillTrainingPage })));
 const TowerPage = lazy(() => import('./pages/TowerPage').then((m) => ({ default: m.TowerPage })));
 const VersionComparisonPage =lazy(() => import('./pages/VersionComparisonPage').then((m) => ({ default: m.VersionComparisonPage })));
 const WikiCarpentryPage = lazy(() => import('./pages/WikiCarpentryPage').then((m) => ({ default: m.WikiCarpentryPage })));
@@ -90,6 +91,7 @@ const pageElements: Record<string, JSX.Element> = {
   equipment: <EquipmentPage />,
   'combat-level': <CombatLevelPage />,
   tower: <TowerPage />,
+  'skill-training': <SkillTrainingPage />,
 };
 
 interface RouteItem {

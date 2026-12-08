@@ -158,6 +158,8 @@ export interface ReleaseData {
   };
   /** window.Magic：key 是法術 id */
   magic: Record<string, MagicEntry>;
+  /** levelXp[lv] = 升到 lv 的累積經驗（遊戲 `Level.xp_for_level`）；沒有 `Level` 的版本為空陣列 */
+  levelXp: number[];
 }
 
 export type PriceRow = [itemId: number, marketBuy: number, marketSell: number, customPrice: number];

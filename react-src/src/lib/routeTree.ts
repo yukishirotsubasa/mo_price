@@ -82,6 +82,7 @@ export const NAV_TREE: NavGroup[] = [
     page('equipment', 'Equipment'),
     page('combat-level', 'Combat level'),
     page('tower', 'Tower'),
+    page('skill-training', 'Skill Training'),
   ]),
 ];
 
