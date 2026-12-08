@@ -16,7 +16,9 @@ import {
   resetCooldowns,
   sanitizeProfiles,
   setActive,
+  savedXp,
   setSkillLevel,
+  setSkillXp,
   writeProfiles,
   type ProfilesState,
 } from './playerProfile';
@@ -259,6 +261,33 @@ describe('玩家操作', () => {
     expect(setSkillLevel(state, 'manual', 'forging', 2.5)).toBe(state);
     state = setSkillLevel(state, 'manual', 'forging', null);
     expect(state.players[0].skills).toEqual({});
+  });
+});
+
+describe('技能目前經驗', () => {
+  // 每 100 經驗一級
+  const levelForXp = (xp: number) => Math.floor(xp / 100) + 1;
+  const base = setSkillLevel(emptyProfiles(), 'manual', 'forging', 3);
+  const saved = setSkillXp(base, 'manual', 'forging', 450);
+  const usable = (state: typeof saved) => savedXp(state.players[0], 'forging', levelForXp);
+
+  it('保存時記下當下等級；清除後不留欄位', () => {
+    expect(saved.players[0].xp).toEqual({ forging: { xp: 450, level: 3 } });
+    expect(setSkillXp(saved, 'manual', 'forging', null).players[0]).not.toHaveProperty('xp');
+    expect(setSkillXp(base, 'manual', 'forging', null)).toBe(base);
+    expect(setSkillXp(base, 'manual', 'forging', 1.5)).toBe(base);
+  });
+
+  it('等級沒變，或變成跟經驗一致時沿用；其他變化視為過期', () => {
+    expect(usable(saved)).toBe(450);
+    expect(usable(setSkillLevel(saved, 'manual', 'forging', 5))).toBe(450);
+    expect(usable(setSkillLevel(saved, 'manual', 'forging', 6))).toBeNull();
+  });
+
+  it('讀回時保留合法項目、丟掉非法項目', () => {
+    expect(sanitizeProfiles(saved)).toEqual(saved);
+    const dirty = { active: 'manual', players: [{ name: 'manual', skills: {}, xp: { forging: { xp: -1 }, nope: { xp: 1 } } }] };
+    expect(sanitizeProfiles(dirty).players[0]).not.toHaveProperty('xp');
   });
 });
 

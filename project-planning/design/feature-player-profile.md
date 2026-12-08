@@ -55,7 +55,9 @@ updated: 2026-12-08
 | `CARPENTRY_FORMULAS` 的 `level`、`FLETCHING_FORMULAS` 的 `level`、寵物的 `breeding_level` | carpentry、fletching、breeding | 依欄位所屬系統（採用的對應，沒有遊戲端程式佐證） |
 
 **儲存**：localStorage 的 `player.profiles`，內容為 `{ active, players }`。`players` 是陣列，
-每個玩家 `{ name, skills, fetchedAt }`（`skills` 為技能名稱到等級的對照，`fetchedAt` 為毫秒時間戳或 `null`）。
+每個玩家 `{ name, skills, fetchedAt, xp? }`（`skills` 為技能名稱到等級的對照，`fetchedAt` 為毫秒時間戳或 `null`；
+`xp` 只在填過目前經驗時存在，為技能名稱到 `{ xp, level }` 的對照，`level` 是保存當下的技能等級或 `null`，
+用法見 [feature-skill-training.md](feature-skill-training.md)）。
 內建玩家「手動」（`name` 固定為 `manual`）永遠存在、不可刪除、沒有更新按鈕；其他玩家最多 10 人。
 讀回時驗證：型別不符、技能名稱不在清單內、等級不是非負整數的項目一律丟棄，`active` 指向不存在的玩家時退回 `manual`。
 localStorage 不可用時不報錯，等級只在本次頁面存活。
@@ -86,4 +88,5 @@ Equipment 的「我的數值」六格讀寫目前玩家的戰鬥技能（見 [ui
 - `2026-12-06` 選用 玩家技能是本次唯一持久化的項目，其餘介面狀態不持久化（使用者指定）
 - `2026-12-06` 選用 60 秒冷卻、成功才覆蓋有回應的技能、失敗保留舊資料
 - `2026-12-06` 選用 `player.profiles` 結構為 `{ active, players }`，玩家為 `{ name, skills, fetchedAt }`，內建「手動」（`manual`）不可刪除、沒有更新按鈕
+- `2026-12-08` 選用 `player.profiles` 的玩家加選填的 `xp`，存技能練功的目前經驗
 - `2026-12-08` 推翻「只在使用者手動點擊時請求」，改為新增玩家時自動做第一次抓取，之後仍手動（使用者要求）

@@ -20,6 +20,7 @@ import {
   removePlayer as removePlayerFrom,
   setActive,
   setSkillLevel,
+  setSkillXp,
   writeProfiles,
   MANUAL_PLAYER,
   type AddPlayerResult,
@@ -63,6 +64,8 @@ interface AppContextValue {
   setActivePlayer: (name: string) => void;
   /** 設定目前玩家的單一技能等級；null 為清除 */
   setSkillLevel: (skill: SkillName, level: number | null) => void;
+  /** 保存目前玩家單一技能的累積總經驗；null 為清除 */
+  setSkillXp: (skill: SkillName, xp: number | null) => void;
   /** 向排行榜更新指定玩家（預設目前玩家）；冷卻中回 cooldown，失敗保留舊資料 */
   refreshPlayer: (name?: string) => Promise<'ok' | 'failed' | 'cooldown'>;
 }
@@ -201,6 +204,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setActivePlayer: (name) => commitProfiles(setActive(profilesRef.current, name)),
         setSkillLevel: (skill, level) =>
           commitProfiles(setSkillLevel(profilesRef.current, profilesRef.current.active, skill, level)),
+        setSkillXp: (skill, xp) => commitProfiles(setSkillXp(profilesRef.current, profilesRef.current.active, skill, xp)),
         refreshPlayer,
       }}
     >

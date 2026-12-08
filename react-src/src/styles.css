@@ -63,7 +63,11 @@ button, input, select { font: inherit; }
 .training-totals dd { margin: 0; font-size: 20px; font-weight: 700; }
 .training-materials { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .training-recipe { display: flex; align-items: center; gap: 6px; }
-.training-recipe .select { max-width: 320px; }
+.training-choose { max-width: 320px; text-align: left; }
+.training input.training-xp { width: 150px; }
+.recipe-search { width: 100%; margin-bottom: 8px; }
+.recipe-list.table-wrap { max-height: 55vh; margin-bottom: 8px; }
+.recipe-pick { display: flex; align-items: center; gap: 6px; text-align: left; }
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 36px; height: 36px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); transition: all 0.3s ease; }
 .theme-toggle:hover { border-color: var(--accent); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); transform: translateY(-1px); }
 .old-site-link { margin-top: 14px; }

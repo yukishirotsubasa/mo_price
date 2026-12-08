@@ -203,6 +203,8 @@ export interface TrainingSettings {
   to: number;
   /** levelXp[lv] = 升到 lv 的累積經驗 */
   levelXp: number[];
+  /** 目前累積總經驗；沒有時從 from 級的起點算 */
+  startXp?: number | null;
   metric: TrainingMetric;
   /** 經驗倍率（2 倍經驗事件為 2） */
   multiplier: number;
@@ -248,10 +250,12 @@ function pickOption(options: TrainingOption[], level: number, settings: Training
 
 /** 逐級挑配方，連續同一配方的等級併成一段 */
 export function planTraining(options: TrainingOption[], settings: TrainingSettings): TrainingSegment[] {
-  const { from, to, levelXp, multiplier } = settings;
+  const { from, to, levelXp, multiplier, startXp } = settings;
   const segments: TrainingSegment[] = [];
   for (let level = from; level < to; level += 1) {
-    const xpNeeded = levelXp[level + 1] - levelXp[level];
+    // 第一級扣掉已經練到的部分
+    const reached = level === from && startXp != null ? Math.max(startXp, levelXp[level]) : levelXp[level];
+    const xpNeeded = Math.max(levelXp[level + 1] - reached, 0);
     if (!Number.isFinite(xpNeeded)) break;
     const picked = pickOption(options, level, settings);
     let segment = segments[segments.length - 1];
@@ -296,6 +300,39 @@ export function trainingTotals(segments: TrainingSegment[]): TrainingTotals {
     else totals.netCost += segment.netCost;
   }
   return totals;
+}
+
+/** 累積經驗對應的等級：levelXp 中不超過它的最高一級，最低 1 級 */
+export function levelForXp(levelXp: number[], xp: number) {
+  let low = 1;
+  let high = levelXp.length - 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (levelXp[mid] <= xp) low = mid;
+    else high = mid - 1;
+  }
+  return Math.max(low, 1);
+}
+
+/** 搜尋比對用的文字：成品（breeding 為父代）、物件與消耗材料的譯名與原名 */
+export function recipeSearchText(
+  option: TrainingOption,
+  materials: ActionValue['materials'],
+  itemBase: ReleaseData['itemBase'],
+  t: (key: string) => string,
+) {
+  const names = [...option.itemIds, ...materials.map(([itemId]) => itemId)].map((itemId) => itemBase[itemId]?.name);
+  if (option.objectName) names.push(option.objectName);
+  return names
+    .filter((name): name is string => Boolean(name))
+    .flatMap((name) => [name, t(name)])
+    .join('\n')
+    .toLowerCase();
+}
+
+/** 空白分隔的字詞全部命中才算；空字串全部命中 */
+export function matchesSearch(text: string, search: string) {
+  return search.toLowerCase().split(/\s+/).every((term) => text.includes(term));
 }
 
 /** 期望量無條件進位；先扣掉浮點誤差，避免 100.0000000001 變 101 */

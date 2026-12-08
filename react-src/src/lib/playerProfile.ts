@@ -12,11 +12,21 @@ export type SkillName = (typeof SKILL_NAMES)[number];
 /** 技能名稱到等級；沒有資料的技能不出現在物件裡 */
 export type SkillLevels = Partial<Record<SkillName, number>>;
 
+/** 手動填的累積總經驗；level 是保存當下的技能等級，用來判斷之後等級是否變過 */
+export interface SavedXp {
+  xp: number;
+  level: number | null;
+}
+
+export type SkillXp = Partial<Record<SkillName, SavedXp>>;
+
 export interface PlayerProfile {
   name: string;
   skills: SkillLevels;
   /** 上次成功從排行榜更新的毫秒時間戳；沒更新過為 null */
   fetchedAt: number | null;
+  /** 只在填過目前經驗時存在 */
+  xp?: SkillXp;
 }
 
 export interface ProfilesState {
@@ -53,6 +63,19 @@ function sanitizeSkills(raw: unknown): SkillLevels {
   return skills;
 }
 
+/** 沒有任何合法項目時回傳空物件展開，玩家就不會多出 xp 欄位 */
+function sanitizeXp(raw: unknown): { xp?: SkillXp } {
+  const xp: SkillXp = {};
+  if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+    for (const [key, value] of Object.entries(raw)) {
+      const entry = value as Partial<SavedXp> | null;
+      if (!isSkillName(key) || !isLevel(entry?.xp)) continue;
+      xp[key] = { xp: entry.xp, level: isLevel(entry.level) ? entry.level : null };
+    }
+  }
+  return Object.keys(xp).length ? { xp } : {};
+}
+
 /**
  * 把任意值清成合法的 ProfilesState：無效項目丟棄、manual 永遠在最前、
  * 命名玩家重名或超過 10 個的後面丟棄、active 指向不存在的玩家時退回 manual
@@ -66,17 +89,17 @@ export function sanitizeProfiles(raw: unknown): ProfilesState {
   const seen = new Set<string>([MANUAL_PLAYER]);
   for (const entry of record.players) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const item = entry as { name?: unknown; skills?: unknown; fetchedAt?: unknown };
+    const item = entry as { name?: unknown; skills?: unknown; fetchedAt?: unknown; xp?: unknown };
     if (typeof item.name !== 'string') continue;
     const fetchedAt = typeof item.fetchedAt === 'number' && Number.isFinite(item.fetchedAt) ? item.fetchedAt : null;
     if (item.name === MANUAL_PLAYER) {
-      result.players[0] = { name: MANUAL_PLAYER, skills: sanitizeSkills(item.skills), fetchedAt: null };
+      result.players[0] = { name: MANUAL_PLAYER, skills: sanitizeSkills(item.skills), fetchedAt: null, ...sanitizeXp(item.xp) };
       continue;
     }
     const name = item.name.trim();
     if (name === '' || seen.has(name) || result.players.length > MAX_NAMED_PLAYERS) continue;
     seen.add(name);
-    result.players.push({ name, skills: sanitizeSkills(item.skills), fetchedAt });
+    result.players.push({ name, skills: sanitizeSkills(item.skills), fetchedAt, ...sanitizeXp(item.xp) });
   }
   if (typeof record.active === 'string' && result.players.some((player) => player.name === record.active)) {
     result.active = record.active;
@@ -143,6 +166,30 @@ export function setSkillLevel(state: ProfilesState, name: string, skill: SkillNa
       return { ...player, skills };
     }),
   };
+}
+
+/** 保存或清除（null）單一技能的目前經驗；同時記下當下的技能等級。非法值或沒有變化時原樣回傳 */
+export function setSkillXp(state: ProfilesState, name: string, skill: SkillName, value: number | null): ProfilesState {
+  if (value !== null && !isLevel(value)) return state;
+  const player = state.players.find((entry) => entry.name === name);
+  if (!player || (value === null && !player.xp?.[skill])) return state;
+  const xp: SkillXp = { ...player.xp };
+  if (value === null) delete xp[skill];
+  else xp[skill] = { xp: value, level: player.skills[skill] ?? null };
+  const { xp: _previous, ...rest } = player;
+  const next: PlayerProfile = Object.keys(xp).length ? { ...rest, xp } : rest;
+  return { ...state, players: state.players.map((entry) => (entry === player ? next : entry)) };
+}
+
+/**
+ * 目前還能用的保存經驗。保存後技能等級變過（例如排行榜更新），
+ * 而且新等級跟經驗反推的等級不同時，視為過期回傳 null。
+ */
+export function savedXp(player: PlayerProfile, skill: SkillName, levelForXp: (xp: number) => number): number | null {
+  const saved = player.xp?.[skill];
+  if (!saved) return null;
+  const level = player.skills[skill] ?? null;
+  return level === saved.level || level === levelForXp(saved.xp) ? saved.xp : null;
 }
 
 /**

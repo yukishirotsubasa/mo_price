@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
 import { itemName } from '../components/ItemDisplay';
 import { profitCell } from '../components/ProfitCell';
+import { RecipePickerModal } from '../components/RecipePickerModal';
 import { useAppContext } from '../context/AppContext';
 import { MAX_TRAINING_LEVEL } from '../data/releaseData';
 import { levelValue, parseLevelInput } from '../lib/equipment';
-import { formatNumber } from '../lib/format';
+import { formatNumber, percent } from '../lib/format';
+import { savedXp } from '../lib/playerProfile';
 import {
   TRAINING_SKILLS,
   ceilCount,
   defaultMetric,
   isGatherSkill,
+  levelForXp,
   metricScore,
   planTraining,
   trainingOptions,
@@ -41,14 +44,20 @@ interface Adjustments {
 const NO_ADJUSTMENTS: Adjustments = { excluded: [], locks: {} };
 
 function SkillTrainingSimulator() {
-  const { data, priceRows, t, activePlayer } = useAppContext();
+  const { data, priceRows, t, activePlayer, setSkillXp } = useAppContext();
   const [skill, setSkill] = useState<TrainingSkill>(TRAINING_SKILLS[0]);
   const [doubleXp, setDoubleXp] = useState(false);
   const [adjustments, setAdjustments] = useState<Adjustments>(NO_ADJUSTMENTS);
   const patch = (change: Partial<Adjustments>) => setAdjustments((prev) => ({ ...prev, ...change }));
+  /** 開著配方視窗的那一段（以起始等級識別） */
+  const [picking, setPicking] = useState<number | null>(null);
 
-  const currentText = adjustments.current ?? String(activePlayer.skills[skill] ?? 1);
+  const levelXp = data?.levelXp ?? [];
+  // 有保存的目前經驗時，目前等級由經驗反推
+  const startXp = savedXp(activePlayer, skill, (xp) => levelForXp(levelXp, xp));
+  const currentText = startXp !== null ? String(levelForXp(levelXp, startXp)) : (adjustments.current ?? String(activePlayer.skills[skill] ?? 1));
   const from = clampLevel(levelValue(currentText));
+  const progress = startXp !== null && from < MAX_TRAINING_LEVEL ? (startXp - levelXp[from]) / (levelXp[from + 1] - levelXp[from]) : null;
   const targetText = adjustments.target ?? String(clampLevel(from + 10));
   const to = clampLevel(levelValue(targetText));
   const metric = adjustments.metric ?? defaultMetric(skill);
@@ -60,32 +69,36 @@ function SkillTrainingSimulator() {
         from,
         to,
         levelXp: data?.levelXp ?? [],
+        startXp,
         metric,
         multiplier: doubleXp ? 2 : 1,
         excluded: new Set(adjustments.excluded),
         locks: adjustments.locks,
       }),
-    [options, data, from, to, metric, doubleXp, adjustments.excluded, adjustments.locks],
+    [options, data, from, startXp, to, metric, doubleXp, adjustments.excluded, adjustments.locks],
   );
-  // 下拉顯示用；同名的配方（同一成品、不同材料）補上材料才分得出來
-  const labels = useMemo(() => {
-    if (!data) return new Map<string, string>();
+  // labels 給按鈕與已排除清單：同名的配方（同一成品、不同材料）補上材料才分得出來
+  const { names, labels } = useMemo(() => {
+    if (!data) return { names: new Map<string, string>(), labels: new Map<string, string>() };
     const base = (option: TrainingOption) => {
       const names = option.itemIds.map((id) => itemName(id, data, t)).join(' + ');
       return option.objectName ? `${names}（${t(option.objectName)}）` : names;
     };
     const seen = new Map<string, number>();
     options.forEach((option) => seen.set(base(option), (seen.get(base(option)) ?? 0) + 1));
-    return new Map(
-      options.map((option) => {
-        let label = base(option);
-        if (seen.get(label)! > 1) {
-          const materials = option.evaluate(option.level).materials.map(([id, count]) => `${itemName(id, data, t)}×${count}`);
-          if (materials.length) label = `${label}：${materials.join('、')}`;
-        }
-        return [option.key, `Lv${option.level} ${label}`];
-      }),
-    );
+    return {
+      names: new Map(options.map((option) => [option.key, base(option)])),
+      labels: new Map(
+        options.map((option) => {
+          let label = base(option);
+          if (seen.get(label)! > 1) {
+            const materials = option.evaluate(option.level).materials.map(([id, count]) => `${itemName(id, data, t)}×${count}`);
+            if (materials.length) label = `${label}：${materials.join('、')}`;
+          }
+          return [option.key, `Lv${option.level} ${label}`];
+        }),
+      ),
+    };
   }, [options, data, t]);
 
   if (!data) return null;
@@ -102,8 +115,7 @@ function SkillTrainingSimulator() {
       .map((option) => ({ option, action: option.evaluate(startLevel(segment, option)) }))
       .filter((entry) => entry.action.xp > 0)
       .map((entry) => ({ ...entry, score: metricScore(entry.action, metric) ?? -Infinity }))
-      .sort((a, b) => (a.score === b.score ? b.action.xp - a.action.xp : b.score > a.score ? 1 : -1))
-      .map((entry) => entry.option);
+      .sort((a, b) => (a.score === b.score ? b.action.xp - a.action.xp : b.score > a.score ? 1 : -1));
 
   // 選到途中才解鎖的配方時，解鎖前的等級維持原樣
   const lockSegment = (segment: TrainingSegment, key: string) => {
@@ -113,6 +125,8 @@ function SkillTrainingSimulator() {
     for (let level = startLevel(segment, option); level < segment.to; level += 1) locks[level] = key;
     patch({ locks });
   };
+
+  const pickingSegment = segments.find((segment) => segment.from === picking);
 
   const materialCell = (materials: Map<number, number>) =>
     materials.size ? (
@@ -163,6 +177,7 @@ function SkillTrainingSimulator() {
               onChange={(event) => {
                 setSkill(event.target.value as TrainingSkill);
                 setAdjustments(NO_ADJUSTMENTS);
+                setPicking(null);
               }}
             >
               {TRAINING_SKILLS.map((name) => (
@@ -172,7 +187,30 @@ function SkillTrainingSimulator() {
               ))}
             </select>
           </label>
-          {levelInput(t('current level'), currentText, (current) => patch({ current }))}
+          {levelInput(t('current level'), currentText, (current) => {
+            setSkillXp(skill, null);
+            patch({ current });
+          })}
+          <label className="field">
+            <span className="muted">
+              {t('Current experience')}
+              {progress !== null ? ` · Lv${from} ${percent(progress, 1)}` : ''}
+            </span>
+            <input
+              className="input training-xp"
+              type="number"
+              min={0}
+              step={1}
+              value={startXp ?? ''}
+              onChange={(event) => {
+                const parsed = parseLevelInput(event.target.value);
+                if (!parsed.ok) return;
+                // 清空經驗時，目前等級回到玩家資料
+                if (adjustments.current !== undefined) patch({ current: undefined });
+                setSkillXp(skill, parsed.level);
+              }}
+            />
+          </label>
           {levelInput(t('Target level'), targetText, (target) => patch({ target }))}
           <label className="field">
             <span className="muted">{t('Recommendation')}</span>
@@ -236,19 +274,15 @@ function SkillTrainingSimulator() {
                         <td>
                           <div className="training-recipe">
                             {option?.itemIds.map((itemId, index) => <span key={index}>{itemCell(data, t, itemId)}</span>)}
-                            <select
-                              className="select"
+                            <button
+                              className="button training-choose"
+                              type="button"
+                              aria-haspopup="dialog"
                               aria-label={`${t('Recipe')} ${segment.from} → ${segment.to}`}
-                              value={option?.key ?? ''}
-                              onChange={(event) => lockSegment(segment, event.target.value)}
+                              onClick={() => setPicking(segment.from)}
                             >
-                              {option ? null : <option value="">{t('No usable recipe')}</option>}
-                              {choices(segment).map((choice) => (
-                                <option key={choice.key} value={choice.key}>
-                                  {labels.get(choice.key)}
-                                </option>
-                              ))}
-                            </select>
+                              {option ? labels.get(option.key) : t('No usable recipe')} ▼
+                            </button>
                           </div>
                         </td>
                         <td>{option ? formatNumber(ceilCount(segment.actions)) : '—'}</td>
@@ -270,6 +304,21 @@ function SkillTrainingSimulator() {
             </div>
           </>
         )}
+
+        {pickingSegment ? (
+          <RecipePickerModal
+            title={`${t('Recipe')} ${pickingSegment.from} → ${pickingSegment.to}`}
+            choices={choices(pickingSegment)}
+            names={names}
+            selectedKey={pickingSegment.option?.key}
+            multiplier={doubleXp ? 2 : 1}
+            onPick={(key) => {
+              lockSegment(pickingSegment, key);
+              setPicking(null);
+            }}
+            onClose={() => setPicking(null)}
+          />
+        ) : null}
 
         {adjustments.excluded.length ? (
           <div className="panel panel-pad">

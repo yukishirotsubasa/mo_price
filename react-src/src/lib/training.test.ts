@@ -1,11 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadReleaseForTest } from '../test/loadRelease';
+import { loadReleaseForTest, loadReleaseWindowForTest } from '../test/loadRelease';
 import type { ReleaseData } from '../types';
 import {
   TRAINING_SKILLS,
   ceilCount,
+  levelForXp,
+  matchesSearch,
   metricScore,
   planTraining,
+  recipeSearchText,
   trainingOptions,
   trainingTotals,
   type ActionValue,
@@ -77,6 +80,30 @@ describe('planTraining', () => {
     expect(trainingTotals([segment]).missingPrice).toBe(true);
   });
 
+  it('有目前經驗時，第一級只算剩下的部分', () => {
+    const segments = planTraining(options, settings({ startXp: 50 }));
+    expect(segments[0]).toMatchObject({ xpNeeded: 150, actions: 15 });
+    expect(trainingTotals(segments).xpNeeded).toBe(350);
+    // 比起點還少（資料不一致）時從起點算
+    expect(planTraining(options, settings({ from: 3, startXp: 0 }))[0].xpNeeded).toBe(200);
+  });
+
+  it('經驗反推等級取不超過它的最高一級', () => {
+    expect([0, 99, 100, 399, 400, 9999].map((xp) => levelForXp(levelXp, xp))).toEqual([1, 1, 2, 4, 5, 5]);
+  });
+
+  it('搜尋比對成品、物件、材料的原名與譯名，多個字詞要全部命中', () => {
+    const itemBase = [
+      { b_i: 0, name: 'Iron Sword' },
+      { b_i: 1, name: 'Iron Bar' },
+    ];
+    const t = (name: string) => (name === 'Iron Bar' ? '鐵錠' : name);
+    const entry = { ...option('x', 1, action({})), itemIds: [0], objectName: 'Anvil' };
+    const text = recipeSearchText(entry, [[1, 3]], itemBase, t);
+    expect(['', '鐵錠', 'SWORD', 'anvil 鐵錠'].map((search) => matchesSearch(text, search))).toEqual([true, true, true, true]);
+    expect(matchesSearch(text, 'sword gold')).toBe(false);
+  });
+
   it('0 經驗不參與推薦', () => {
     expect(metricScore(action({ xp: 0 }), 'xp')).toBeNull();
   });
@@ -95,6 +122,13 @@ describe('7649 資料', () => {
 
   it('等級經驗表來自遊戲的 Level.xp_for_level', () => {
     expect([2, 10, 99, 100].map((lv) => data.levelXp[lv])).toEqual([50, 708, 12566477, 13948839]);
+  });
+
+  it('經驗反推等級與遊戲的 Level.find_by_xp 一致', () => {
+    const { Level } = loadReleaseWindowForTest() as unknown as { Level: { find_by_xp: (xp: number) => number } };
+    for (let lv = 2; lv < data.levelXp.length; lv += 1) {
+      for (const xp of [data.levelXp[lv] - 1, data.levelXp[lv]]) expect(levelForXp(data.levelXp, xp), String(xp)).toBe(Level.find_by_xp(xp));
+    }
   });
 
   it('13 項技能都排得出 1 → 30 的路徑', () => {
