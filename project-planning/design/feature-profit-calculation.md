@@ -1,6 +1,6 @@
 ---
 keywords: [損益計算, 利潤, 每經驗花費, 價格來源, 期望成本, 期望經驗, getMaterialPrice, getItemSellPrice, 就地調價, Recycle]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # 損益計算
@@ -41,8 +41,10 @@ Price Calculator 底下的成本頁（Forging、Carpentry、Enchant、Recycle、
 | 材料、食物（買入） | 自訂價（第 4 欄）> 市場買價（第 2 欄）> wiki 價 ×100% |
 | 成品、掉落物、開箱（賣出） | 自訂價 > 市場賣價（第 3 欄）> wiki 價 ×0.5（NPC 指定收購品項，即 `npc_base[].temp.content` 中 `spawn === true` 的物品 id）或 ×0.4（其餘） |
 
-**價格來源**：每次取價同時回傳來源 `custom`、`market`、`base`（材料的 wiki 價）、`npc50`、`npc40`、`none`（以上都沒有、價格為 0）。
-徽章用文字：自訂、市價、Wiki、NPC 50%、NPC 40%、無價格（翻譯在各頁加字串時補）。徽章顯示在成品價與材料明細的單價旁，可點擊開啟就地調價。
+社群價開啟時，自訂價、市價與社群價的順序由使用者排列，wiki 價固定最後（見 feature-community-price）；上表是社群價關閉時的順序。
+
+**價格來源**：每次取價同時回傳來源 `custom`、`market`、`community`、`base`（材料的 wiki 價）、`npc50`、`npc40`、`none`（以上都沒有、價格為 0）。
+徽章用文字：自訂、市價、社群、Wiki、NPC 50%、NPC 40%、無價格（翻譯在各頁加字串時補）。徽章顯示在成品價與材料明細的單價旁，可點擊開啟就地調價。
 
 **價格層**：計算函式為純函式，價格列由呼叫端傳入（取自 Context 的 `priceRows`），不在函式內讀 localStorage。
 價格列建成以物品 id 為鍵的 `Map`；NPC 指定收購名單每份資料只算一次。頁面用 `useMemo` 依資料與價格列重算，
@@ -143,3 +145,4 @@ Fletching 465 個全有（已實測，releaseJs 內，2026-12-06）。經驗成�
 - `2026-12-06` 選用 已完成的 task（Forging 兩張表、Carpentry、Recycle）也要移除 ROI 並加每經驗花費欄，不修改 task 檔與狀態（使用者指定）；Recycle 的差額視同利潤
 - `2026-12-06` 推翻「已完成的 task 不補每經驗花費欄」，改為 Forging 兩張表、Carpentry、Recycle 都有每經驗花費欄（使用者指定）
 - `2026-12-06` 選用 每經驗花費的顏色、符號與數字格式沿用利潤欄；利潤與經驗以同一基準相除（Fletching 用成功一件的利潤除以成功一件的經驗）
+- `2026-12-08` 選用 取價來源加入社群價，順序可由使用者排列（見 feature-community-price）

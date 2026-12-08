@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import { parsePriceInput, priceRowFromInputs, savePriceEdit } from '../data/priceStore';
+import { formatNumber } from '../lib/format';
 import { itemName } from './ItemDisplay';
 import { Modal } from './Modal';
 
 /**
  * 就地調價彈窗：修改單一物品的市場買價、市場賣價、自訂價。
  * 儲存沿用市價頁的寫入（savePriceEdit → localStorage `price_data`，再交給 Context 的 setPriceRows），
- * 所以全站用 priceRows 的計算會立即重算。
+ * 所以全站用 priceRows 的計算會立即重算。讀寫的都是本機價格，社群價只列出供參考。
  */
 export function PriceEditorModal({ itemId }: { itemId: number }) {
-  const { data, t, priceRows, setPriceRows, closePriceEditor } = useAppContext();
-  const existing = priceRows.find((row) => Number(row[0]) === itemId);
+  const { data, t, ownPriceRows, setPriceRows, communityPrices, closePriceEditor } = useAppContext();
+  const existing = ownPriceRows.find((row) => Number(row[0]) === itemId);
+  const shared = communityPrices.get(itemId);
   const [marketBuy, setMarketBuy] = useState(String(existing?.[1] ?? 0));
   const [marketSell, setMarketSell] = useState(String(existing?.[2] ?? 0));
   const [customPrice, setCustomPrice] = useState(String(existing?.[3] ?? 0));
@@ -26,7 +28,7 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
   const save = () => {
     const { marketBuy: buy, marketSell: sell, customPrice: custom } = parsed;
     if (buy === null || sell === null || custom === null) return;
-    setPriceRows(savePriceEdit(priceRows, priceRowFromInputs(itemId, { marketBuy: buy, marketSell: sell, customPrice: custom })));
+    setPriceRows(savePriceEdit(ownPriceRows, priceRowFromInputs(itemId, { marketBuy: buy, marketSell: sell, customPrice: custom })));
     closePriceEditor();
   };
 
@@ -60,6 +62,12 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
           }
         }}
       >
+        {shared ? (
+          <div className="muted">
+            {t('Community')}: {t('market buy')} {shared.buy ? formatNumber(shared.buy) : '—'}／{t('market sell')}{' '}
+            {shared.sell ? formatNumber(shared.sell) : '—'}
+          </div>
+        ) : null}
         {fields.map(([label, value, setValue, parsedValue]) => (
           <label key={label} className="price-editor-field">
             <span>{label}</span>

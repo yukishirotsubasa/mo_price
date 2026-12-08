@@ -5,6 +5,7 @@ import { useAppContext } from '../context/AppContext';
 export const sourceLabelKey: Record<PriceSource, string> = {
   custom: 'Custom',
   market: 'Market',
+  community: 'Community',
   base: 'Wiki',
   npc50: 'NPC 50%',
   npc40: 'NPC 40%',

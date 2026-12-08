@@ -30,6 +30,8 @@ export const NAV_TREE: NavGroup[] = [
     // 舊版側欄 Price 群組第一項就是「說明」，順序與之對齊
     page('explanation', 'explanation'),
     page('market', 'Market Price Integration'),
+    page('community-price', 'Community Price'),
+    page('price-settings', 'Price Settings'),
     page('monster-worth', 'monster worth'),
     group('price-lottery', 'lottery', [
       page('open-item', 'Open Item'),

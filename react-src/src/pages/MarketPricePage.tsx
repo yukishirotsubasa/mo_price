@@ -18,53 +18,18 @@ import {
   writeLastSheetUrl,
   type PriceConflict,
 } from '../data/priceStore';
+import { queryGoogleSheet } from '../data/googleSheet';
 import { type PriceRow } from '../types';
 import { Page, itemCell } from './common';
 
 async function loadGoogleSheetRows(urlOrId: string): Promise<PriceRow[]> {
   const spreadsheetId = urlOrId.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)?.[1] ?? urlOrId;
   if (!spreadsheetId) throw new Error('無效 Google Sheet URL 或 ID');
-  if (!(window as any).google?.visualization) {
-    await new Promise<void>((resolve, reject) => {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-google-charts="true"]');
-      if (existing) {
-        existing.addEventListener('load', () => resolve(), { once: true });
-        return;
-      }
-      const script = document.createElement('script');
-      script.src = 'https://www.gstatic.com/charts/loader.js';
-      script.dataset.googleCharts = 'true';
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Google Charts loader 載入失敗'));
-      document.head.appendChild(script);
-    });
-  }
-  const google = (window as any).google;
-  await new Promise<void>((resolve) => {
-    google.charts.load('current', { packages: ['corechart', 'table'] });
-    google.charts.setOnLoadCallback(resolve);
-  });
-  return new Promise((resolve, reject) => {
-    const query = new google.visualization.Query(
-      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?sheet=${encodeURIComponent('Sheet1')}`,
-    );
-    query.send((response: any) => {
-      if (response.isError()) {
-        reject(new Error(response.getMessage()));
-        return;
-      }
-      const table = response.getDataTable();
-      const raw: unknown[][] = [];
-      for (let rowIndex = 0; rowIndex < table.getNumberOfRows(); rowIndex += 1) {
-        raw.push([0, 1, 2, 3].map((col) => table.getValue(rowIndex, col)));
-      }
-      resolve(processRawData(raw));
-    });
-  });
+  return processRawData(await queryGoogleSheet(spreadsheetId, 'sheet=Sheet1', 4));
 }
 
 export function MarketPricePage() {
-  const { data, t, priceRows, setPriceRows } = useAppContext();
+  const { data, t, ownPriceRows: priceRows, setPriceRows } = useAppContext();
   const [url, setUrl] = useState(readLastSheetUrl);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');

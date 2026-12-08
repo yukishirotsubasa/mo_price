@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadLatestReleaseData, loadSharedLists } from '../data/releaseData';
 import { readPriceRows } from '../data/priceStore';
+import { aggregate, composePriceRows, type CommunityPrice } from '../lib/communityPrice';
+import { useCommunity, type Community } from './useCommunity';
 import {
   createTranslator,
   loadLanguageOptions,
@@ -32,8 +34,14 @@ interface AppContextValue {
   sharedLists: SharedLists | null;
   loading: boolean;
   error: string | null;
+  /** 計算用的價格列：社群價開啟時是合成結果。只能讀，不可寫回 price_data */
   priceRows: PriceRow[];
+  /** 本機原始價格列；任何寫入都要以它為基礎 */
+  ownPriceRows: PriceRow[];
   setPriceRows: (rows: PriceRow[]) => void;
+  community: Community;
+  /** 依目前設定算出的社群價，以物品 id 為鍵 */
+  communityPrices: Map<number, CommunityPrice>;
   /** 就地調價彈窗正在編輯的物品 id；沒開時為 null */
   priceEditorItemId: number | null;
   openPriceEditor: (itemId: number) => void;
@@ -66,7 +74,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sharedLists, setSharedLists] = useState<SharedLists | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [priceRows, setPriceRows] = useState<PriceRow[]>(() => readPriceRows());
+  const [ownPriceRows, setPriceRows] = useState<PriceRow[]>(() => readPriceRows());
+  const community = useCommunity();
+  const { settings: communitySettings, cache: communityCache } = community;
+  const communityPrices = useMemo(
+    () => aggregate(communityCache.rows, communitySettings),
+    [communityCache.rows, communitySettings],
+  );
+  const priceRows = useMemo(
+    () =>
+      communitySettings.enabled ? composePriceRows(ownPriceRows, communityPrices, communitySettings.order) : ownPriceRows,
+    [ownPriceRows, communityPrices, communitySettings.enabled, communitySettings.order],
+  );
   const [priceEditorItemId, setPriceEditorItemId] = useState<number | null>(null);
   const [languages, setLanguages] = useState<LanguageOption[]>([]);
   const [profiles, setProfiles] = useState<ProfilesState>(() => readProfiles());
@@ -163,7 +182,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loading,
         error,
         priceRows,
+        ownPriceRows,
         setPriceRows,
+        community,
+        communityPrices,
         priceEditorItemId,
         openPriceEditor: setPriceEditorItemId,
         closePriceEditor: () => setPriceEditorItemId(null),

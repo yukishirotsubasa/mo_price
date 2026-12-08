@@ -26,6 +26,8 @@ updated: 2026-12-08
 |---|---|
 | explanation | `explanation` |
 | Market Price Integration | `market` |
+| Community Price | `community-price` |
+| Price Settings | `price-settings` |
 | monster worth | `monster-worth` |
 | lottery（子群組） | Open Item `open-item`、Key `key`、Rare Key `rare-key`、Present `present` |
 | craft（子群組） | Forging `forging-cost`、Jewelry `craft-jewelry`、Fletching `craft-fletching`、Carpentry `carpentry-cost`、Alchemy `craft-alchemy`、Cooking `craft-cooking`、Wizardry `craft-wizardry`、Fungiculture `craft-fungiculture`、Enchanting `enchanting-cost`、Recycle `recycle`、Firelord Set `firelord-set` |
@@ -71,3 +73,4 @@ Wiki 群組內容不變。Emulator 群組：Player Vision `player-vision`、Equi
 - `2026-12-06` 否決 Ctrl+K 頁面搜尋（使用者：不做）
 - `2026-12-06` 否決 選單展開狀態的持久化（使用者：其他持久化項目不進行）
 - `2026-12-08` 選用 Emulator 群組最底下加 Tower（使用者指定）
+- `2026-12-08` 選用 Price Calculator 群組在 Market Price Integration 後加 Community Price 與 Price Settings

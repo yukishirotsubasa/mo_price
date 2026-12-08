@@ -50,6 +50,8 @@ jobs:
     needs: update
     if: needs.update.outputs.updated == 'true'
     uses: ./.github/workflows/deploy.yml
+    # 被呼叫的 workflow 不會自動拿到 secrets
+    secrets: inherit
     permissions:
       contents: read
       pages: write

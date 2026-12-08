@@ -1,13 +1,13 @@
 ---
 keywords: [Market Price Integration, MarketPricePage, 市價編輯, 衝突視窗, price_data, 價格最後更新時間]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Market Price Integration 畫面
 
 ## 畫面用途
 
-使用者載入、編輯、匯出本機的市場價格資料（市場買價、市場賣價、自訂價），計算頁都以它為準。頁面保留使用，說明頁的操作說明不修改。
+使用者載入、編輯、匯出本機的市場價格資料（市場買價、市場賣價、自訂價）。這頁只讀寫本機資料，不含社群價；計算頁是否併入社群價見 [feature-community-price.md](feature-community-price.md)。頁面保留使用，說明頁的操作說明不修改。
 
 ## 區塊
 
@@ -39,10 +39,11 @@ updated: 2026-12-06
 ## 導航
 
 - 從側邊欄 Price Calculator → Market Price Integration 進入
-- 計算頁的來源徽章開就地調價彈窗，寫入同一份 `price_data`
+- 計算頁的來源徽章開就地調價彈窗，寫入同一份 `price_data`；該道具有社群價時彈窗另列出供參考
 
 ## 決策紀錄
 
 - `2026-12-06` 選用 保留 Market Price Integration 頁，說明頁不修改（使用者指定）
 - `2026-12-06` 選用 刪除前確認、衝突視窗逐筆差異、顯示價格最後更新時間、價格總表加搜尋
 - `2026-12-06` 選用 最後更新時間存 `price_data_updated_at`，只反映新站的寫入，舊站不更新它
+- `2026-12-08` 選用 社群價與本機價格分開存放，市價頁維持只處理本機資料

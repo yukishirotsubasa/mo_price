@@ -74,7 +74,7 @@ function clearReleaseGlobals() {
 
 const runtimePrefix = '../';
 
-function runtimePath(path: string) {
+export function runtimePath(path: string) {
   if (/^https?:\/\//.test(path) || path.startsWith('/')) return path;
   return `${runtimePrefix}${path}`;
 }

@@ -202,8 +202,20 @@ function findItem(itemBase: ItemBaseItem[], itemId: number) {
   return itemBase.find((item) => item?.b_i === itemId) ?? itemBase[itemId];
 }
 
-/** 取價結果的來源：custom 自訂價、market 市場價、base wiki 價、npc50／npc40 wiki 價 ×0.5／×0.4、none 查不到 */
-export type PriceSource = 'custom' | 'market' | 'base' | 'npc50' | 'npc40' | 'none';
+/** 取價結果的來源：custom 自訂價、market 市場價、community 社群價、base wiki 價、npc50／npc40 wiki 價 ×0.5／×0.4、none 查不到 */
+export type PriceSource = 'custom' | 'market' | 'community' | 'base' | 'npc50' | 'npc40' | 'none';
+
+/** 合成價格列（併入社群價後）每一邊的實際來源 */
+export interface SideSources {
+  buy?: 'custom' | 'market' | 'community';
+  sell?: 'custom' | 'market' | 'community';
+}
+
+const sideSources = new WeakMap<PriceRow, SideSources>();
+
+export function tagPriceSources(row: PriceRow, sources: SideSources) {
+  sideSources.set(row, sources);
+}
 
 export interface PriceResult {
   price: number;
@@ -254,7 +266,7 @@ export function resolveMaterialPrice(itemId: number | string, itemBase: ItemBase
   const row = priceRowFor(rows, numericId);
   if (row) {
     if (row[3] > 0) return { price: row[3], source: 'custom' };
-    if (row[1] > 0) return { price: row[1], source: 'market' };
+    if (row[1] > 0) return { price: row[1], source: sideSources.get(row)?.buy ?? 'market' };
   }
   const item = findItem(itemBase, numericId);
   const price = Number(item?.params?.price) || 0;
@@ -271,7 +283,7 @@ export function resolveSellPrice(
   const row = priceRowFor(rows, numericId);
   if (row) {
     if (row[3] > 0) return { price: row[3], source: 'custom' };
-    if (row[2] > 0) return { price: row[2], source: 'market' };
+    if (row[2] > 0) return { price: row[2], source: sideSources.get(row)?.sell ?? 'market' };
   }
   const item = findItem(data.itemBase, numericId);
   const price = Number(item?.params?.price) || 0;

@@ -41,6 +41,14 @@ jobs:
 
       - run: npm run build
 
+      # config/community_price.json 不進 git，部署時由 secrets 產生；secret 沒設就寫空值（網站顯示社群價格尚未設定）
+      - name: Write community price config
+        env:
+          SHEET_ID: ${{ secrets.COMMUNITY_SHEET_ID }}
+          WEB_APP_URL: ${{ secrets.COMMUNITY_WEB_APP_URL }}
+        run: |
+          node -e 'require("fs").writeFileSync("config/community_price.json", JSON.stringify({ sheetId: process.env.SHEET_ID || "", webAppUrl: process.env.WEB_APP_URL || "" }))'
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

@@ -6,6 +6,8 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { NAV_TREE, TOP_PAGES, ancestorGroupIds, flattenPages, type NavGroup, type NavPage } from './lib/routeTree';
 const BreedingPage = lazy(() => import('./pages/BreedingPage').then((m) => ({ default: m.BreedingPage })));
 const CarpentryCostPage = lazy(() => import('./pages/CarpentryCostPage').then((m) => ({ default: m.CarpentryCostPage })));
+const CommunityPricePage = lazy(() => import('./pages/CommunityPricePage').then((m) => ({ default: m.CommunityPricePage })));
+const PriceSettingsPage = lazy(() => import('./pages/PriceSettingsPage').then((m) => ({ default: m.PriceSettingsPage })));
 const CombatLevelPage = lazy(() => import('./pages/CombatLevelPage').then((m) => ({ default: m.CombatLevelPage })));
 const EnchantPage = lazy(() => import('./pages/EnchantPage').then((m) => ({ default: m.EnchantPage })));
 const EquipmentPage = lazy(() => import('./pages/EquipmentPage').then((m) => ({ default: m.EquipmentPage })));
@@ -50,6 +52,8 @@ const pageElements: Record<string, JSX.Element> = {
   'price-comparison': <PriceComparisonPage />,
   explanation: <ExplanationPage />,
   market: <MarketPricePage />,
+  'community-price': <CommunityPricePage />,
+  'price-settings': <PriceSettingsPage />,
   'monster-worth': <MonsterWorthPage />,
   'open-item': <OpenItemPage />,
   key: <KeyPage />,

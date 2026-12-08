@@ -24,6 +24,8 @@
   keywords: 戰鬥等級, Combat Level, combatLevel, 模擬器, 技能等級試算
 - [design/feature-tower.md](design/feature-tower.md) — 塔怪物資料與經驗試算：三座塔的樓層順序與合計、經驗分配規則、平均 DPS 與傷害公式
   keywords: 塔, Tower, towerMonsters, towerExp, Bonus Exp, next_cathedral_npc_id, 戰鬥經驗, 魔法經驗
+- [design/feature-community-price.md](design/feature-community-price.md) — 社群價格：Google Sheet 加 Apps Script、寫入名稱與讀取代碼分開、白名單、多人取價、快取與進入計算的優先序
+  keywords: 社群價格, communityPrice, Apps Script, 白名單, 寫入名稱, 讀取代碼, community.settings, saver_id
 
 ## 畫面
 
@@ -39,5 +41,9 @@
   keywords: 戰鬥等級, CombatLevelPage, combat-level, Emulator
 - [design/ui-tower.md](design/ui-tower.md) — 側欄 Emulator 分類下的 Tower 頁：塔切換、試算表單、怪物表、合計列
   keywords: 塔, Tower, TowerPage, TowerExpForm, tower, Emulator
+- [design/ui-community-price.md](design/ui-community-price.md) — Community Price 頁：回報、採用價格、回報明細、重新抓取
+  keywords: 社群價格頁, CommunityPricePage, ReporterIdentity, community-price, 回報價格, 重新抓取, 讀取代碼
+- [design/ui-price-settings.md](design/ui-price-settings.md) — Price Settings 頁：社群價開關與順序、取價方式、白名單
+  keywords: 價格設定頁, PriceSettingsPage, price-settings, 優先序, 白名單, 多人取價
 
 ## 其他規劃文件
