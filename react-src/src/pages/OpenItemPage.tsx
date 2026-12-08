@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { SourceBadge } from '../components/SourceBadge';
 import { SummaryBar } from '../components/SummaryBar';
 import { useAppContext } from '../context/AppContext';
 import { sequenceChanceRows } from '../lib/calculations';
 import { asArray, formatNumber, percent } from '../lib/format';
-import { buildPriceMap, getItemSellPrice } from '../data/priceStore';
+import { buildPriceMap, resolveSellPrice } from '../data/priceStore';
 import { Page, itemCell } from './common';
 
 export function OpenItemPage() {
@@ -20,7 +21,7 @@ export function OpenItemPage() {
       itemId: ret.id,
       baseChance: chance,
       actualChance,
-      price: getItemSellPrice(ret.id, data, prices),
+      ...resolveSellPrice(ret.id, data, prices),
     }));
   }, [data, selected, priceRows]);
   if (!data || !sharedLists) return null;
@@ -38,7 +39,14 @@ export function OpenItemPage() {
         <DataTable
           headers={[t('Image'), t('base chance'), t('real chance'), t('price')]}
           rows={rows}
-          renderRow={(row) => [itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
+          renderRow={(row) => [
+            itemCell(data, t, row.itemId),
+            percent(row.baseChance),
+            percent(row.actualChance),
+            <>
+              {formatNumber(row.price)} <SourceBadge source={row.source} translate={t} itemId={row.itemId} />
+            </>,
+          ]}
         />
         <SummaryBar label="total" value={formatNumber(total, 2)} />
       </div>

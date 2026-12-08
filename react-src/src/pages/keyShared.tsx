@@ -1,6 +1,6 @@
 import { DataTable } from '../components/DataTable';
 import { keyWorthSummaryColumns } from '../lib/calculations';
-import { buildPriceMap, getItemSellPrice } from '../data/priceStore';
+import { buildPriceMap, resolveSellPrice } from '../data/priceStore';
 import { type PriceRow, type ReleaseData } from '../types';
 
 export function keyValueRows(data: ReleaseData, returns: any[], priceRows: PriceRow[]) {
@@ -14,7 +14,7 @@ export function keyValueRows(data: ReleaseData, returns: any[], priceRows: Price
       itemId: ret.id,
       baseChance: Number(ret.base_chance ?? 0),
       actualChance,
-      price: getItemSellPrice(ret.id, data, prices),
+      ...resolveSellPrice(ret.id, data, prices),
     };
   });
 }

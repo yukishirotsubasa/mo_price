@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { SourceBadge } from '../components/SourceBadge';
 import { useAppContext } from '../context/AppContext';
 import { keyWorthSummaryColumns } from '../lib/calculations';
 import { asArray, formatNumber, percent } from '../lib/format';
@@ -36,7 +37,15 @@ export function KeyPage() {
         <DataTable
           headers={[t('HP'), t('Image'), t('base chance'), t('real chance'), t('price')]}
           rows={rows}
-          renderRow={(row) => [row.level, itemCell(data, t, row.itemId), percent(row.baseChance), percent(row.actualChance), formatNumber(row.price)]}
+          renderRow={(row) => [
+            row.level,
+            itemCell(data, t, row.itemId),
+            percent(row.baseChance),
+            percent(row.actualChance),
+            <>
+              {formatNumber(row.price)} <SourceBadge source={row.source} translate={t} itemId={row.itemId} />
+            </>,
+          ]}
         />
       </div>
     </Page>

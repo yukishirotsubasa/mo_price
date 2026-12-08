@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { SourceBadge } from '../components/SourceBadge';
 import { SummaryBar } from '../components/SummaryBar';
 import { useAppContext } from '../context/AppContext';
 import { formatNumber } from '../lib/format';
-import { buildPriceMap, getItemSellPrice } from '../data/priceStore';
+import { buildPriceMap, getItemSellPrice, resolveSellPrice } from '../data/priceStore';
 import { Page, itemCell } from './common';
 
 export function PresentPage() {
@@ -32,7 +33,16 @@ export function PresentPage() {
         <DataTable
           headers={[t('Name'), t('Value'), t('price')]}
           rows={rows}
-          renderRow={(item) => [itemCell(data, t, item.b_i), formatNumber(item.params?.price), formatNumber(getItemSellPrice(item.b_i, data, priceMap))]}
+          renderRow={(item) => {
+            const { price, source } = resolveSellPrice(item.b_i, data, priceMap);
+            return [
+              itemCell(data, t, item.b_i),
+              formatNumber(item.params?.price),
+              <>
+                {formatNumber(price)} <SourceBadge source={source} translate={t} itemId={item.b_i} />
+              </>,
+            ];
+          }}
         />
         <SummaryBar label="avg" value={formatNumber(avg, 2)} />
       </div>
