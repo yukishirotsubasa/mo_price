@@ -5,6 +5,7 @@ import {
   TRAINING_SKILLS,
   ceilCount,
   levelForXp,
+  lockRecipe,
   matchesSearch,
   metricScore,
   planTraining,
@@ -56,7 +57,7 @@ describe('planTraining', () => {
   });
 
   it('手動指定只影響該等級；還沒解鎖時回到自動', () => {
-    const locks = { 1: 'strong', 4: 'cheap' };
+    const locks = { 1: ['strong'], 4: ['cheap'] };
     const segments = planTraining(options, settings({ locks }));
     expect(segments.map((s) => [s.from, s.to, s.option?.key])).toEqual([
       [1, 3, 'cheap'],
@@ -78,6 +79,44 @@ describe('planTraining', () => {
     expect(segment.option?.key).toBe('unpriced');
     expect(segment.netCost).toBeNull();
     expect(trainingTotals([segment]).missingPrice).toBe(true);
+  });
+
+  const other = option('other', 1, action({ xp: 5, materials: [[9, 1]] }));
+  const shared = option('shared', 1, action({ xp: 8, materials: [[7, 1]] }));
+  const brief = (segments: ReturnType<typeof planTraining>) =>
+    segments.map((s) => [s.option?.key ?? null, s.fromXp, s.toXp, s.actions]);
+
+  it('限量材料用完時在等級中間換配方，共用該材料的配方一起排除', () => {
+    const segments = planTraining([cheap, strong, shared, other], settings({ locks: { 1: ['cheap'], 2: ['cheap'] }, stock: { 7: 30 } }));
+    expect(brief(segments)).toEqual([
+      ['cheap', 0, 150, 15],
+      ['other', 150, 200, 10],
+      ['strong', 200, 400, 4],
+    ]);
+    expect([segments[1].from, segments[1].to]).toEqual([2, 3]);
+    expect([...segments[0].materials]).toEqual([[7, 30]]);
+    expect(trainingTotals(segments).xpNeeded).toBe(400);
+  });
+
+  it('次數只算做得滿的整數次；沒有替代配方時成為缺口', () => {
+    const triple = option('triple', 1, action({ xp: 10, materials: [[5, 3]] }));
+    const segments = planTraining([triple], settings({ stock: { 5: 10 } }));
+    expect(brief(segments)).toEqual([
+      ['triple', 0, 30, 3],
+      [null, 30, 400, 0],
+    ]);
+    expect(planTraining([triple], settings({ stock: { 5: 0 } }))[0].option).toBeNull();
+  });
+
+  it('改後段的配方時，前段用完前的配方保留', () => {
+    const all = [cheap, strong, shared, other];
+    const locks = { 1: ['cheap'], 2: ['cheap'] };
+    const stock = { 7: 30 };
+    const segments = planTraining(all, settings({ locks, stock }));
+    const next = lockRecipe(locks, segments, segments[1], 'other', 2);
+    expect(next[2]).toEqual(['cheap', 'other']);
+    // 改前段則取代原本的配方
+    expect(lockRecipe(locks, segments, segments[0], 'other', 1)[2]).toEqual(['other']);
   });
 
   it('有目前經驗時，第一級只算剩下的部分', () => {

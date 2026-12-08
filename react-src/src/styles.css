@@ -65,6 +65,10 @@ button, input, select { font: inherit; }
 .training-recipe { display: flex; align-items: center; gap: 6px; }
 .training-choose { max-width: 320px; text-align: left; }
 .training input.training-xp { width: 150px; }
+.training-stock { display: inline-flex; align-items: center; gap: 4px; }
+.training button.training-stock { padding: 2px 8px 2px 4px; font-variant-numeric: tabular-nums; }
+.training-stock .input { width: 110px; }
+.training .training-hint { margin: 0 0 6px; font-size: 12px; }
 .recipe-search { width: 100%; margin-bottom: 8px; }
 .recipe-list.table-wrap { max-height: 55vh; margin-bottom: 8px; }
 .recipe-pick { display: flex; align-items: center; gap: 6px; text-align: left; }

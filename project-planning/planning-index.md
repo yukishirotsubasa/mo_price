@@ -27,7 +27,7 @@
 - [design/feature-community-price.md](design/feature-community-price.md) — 社群價格：Google Sheet 加 Apps Script、寫入名稱與讀取代碼分開、白名單、多人取價、快取與進入計算的優先序
   keywords: 社群價格, communityPrice, Apps Script, 白名單, 讀取代碼, community.settings, saver_id, 管理腳本
 - [design/feature-skill-training.md](design/feature-skill-training.md) — 生活技能練功模擬：目前到目標等級的推薦配方路徑、次數與材料合計、2 倍經驗，藥水規則備查
-  keywords: 技能練功, 練功模擬, trainingPlan, 推薦路徑, 目前經驗, 配方搜尋, xp_for_level, 採集次數
+  keywords: 技能練功, 練功模擬, 推薦路徑, 目前經驗, 配方搜尋, 材料持有量, xp_for_level, 採集次數
 
 ## 畫面
 

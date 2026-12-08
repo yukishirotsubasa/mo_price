@@ -217,14 +217,19 @@ export interface TrainingSettings {
   /** 經驗倍率（2 倍經驗事件為 2） */
   multiplier: number;
   excluded?: ReadonlySet<string>;
-  /** 手動指定：等級 → 配方 key；該級用不了時回到自動 */
-  locks?: Readonly<Record<number, string>>;
+  /** 手動指定：等級 → 配方 key（依序嘗試）；都用不了時回到自動 */
+  locks?: Readonly<Record<number, readonly string[]>>;
+  /** 限量材料的持有數量；不在表中的材料不限 */
+  stock?: Readonly<Record<number, number>>;
 }
 
 export interface TrainingSegment {
   from: number;
   /** 升到的等級（不含在需要練的等級內） */
   to: number;
+  /** 這段起訖的累積經驗；限量材料用完時會停在等級中間 */
+  fromXp: number;
+  toXp: number;
   /** null：這段沒有可用配方 */
   option: TrainingOption | null;
   xpNeeded: number;
@@ -235,54 +240,135 @@ export interface TrainingSegment {
   netCost: number | null;
 }
 
-function pickOption(options: TrainingOption[], level: number, settings: TrainingSettings) {
-  const { metric, excluded, locks } = settings;
-  const usable = (option: TrainingOption) => option.level <= level && !excluded?.has(option.key);
-  const lockedKey = locks?.[level];
-  if (lockedKey) {
-    const option = options.find((entry) => entry.key === lockedKey);
-    if (option && usable(option)) {
-      const action = option.evaluate(level);
-      if (action.xp > 0) return { option, action };
-    }
+/** 浮點誤差容許值（次數、材料量、經驗） */
+const EPSILON = 1e-6;
+
+/**
+ * 限量材料還夠做幾次；沒有用到限量材料為 Infinity。
+ * used 是這個配方已經做過的次數：連同已用掉的一起取整，總次數才會是整數。
+ */
+export function affordableActions(materials: ActionValue['materials'], remaining: ReadonlyMap<number, number>, used = 0) {
+  let max = Infinity;
+  for (const [itemId, count] of materials) {
+    const left = remaining.get(itemId);
+    if (left === undefined || count <= 0) continue;
+    max = Math.min(max, Math.floor((left + used * count) / count + EPSILON) - used);
   }
-  let best: { option: TrainingOption; action: ActionValue } | null = null;
-  for (const option of options) {
-    if (!usable(option)) continue;
+  return max > EPSILON ? max : 0;
+}
+
+interface Picked {
+  option: TrainingOption;
+  action: ActionValue;
+  /** 限量材料還夠做的次數 */
+  limit: number;
+}
+
+function pickOption(
+  options: TrainingOption[],
+  level: number,
+  settings: TrainingSettings,
+  remaining: ReadonlyMap<number, number>,
+  used: ReadonlyMap<string, number>,
+): Picked | null {
+  const { metric, excluded, locks } = settings;
+  const attempt = (option: TrainingOption | undefined): Picked | null => {
+    if (!option || option.level > level || excluded?.has(option.key)) return null;
     const action = option.evaluate(level);
-    if (metricScore(action, metric) === null) continue;
-    if (!best || isBetter(action, best.action, metric)) best = { option, action };
+    if (!(action.xp > 0)) return null;
+    const limit = affordableActions(action.materials, remaining, used.get(option.key));
+    return limit > 0 ? { option, action, limit } : null;
+  };
+  for (const key of locks?.[level] ?? []) {
+    const picked = attempt(options.find((entry) => entry.key === key));
+    if (picked) return picked;
+  }
+  let best: Picked | null = null;
+  for (const option of options) {
+    const picked = attempt(option);
+    if (!picked || metricScore(picked.action, metric) === null) continue;
+    if (!best || isBetter(picked.action, best.action, metric)) best = picked;
   }
   return best;
 }
 
-/** 逐級挑配方，連續同一配方的等級併成一段 */
+/** 逐級挑配方（限量材料用完時同一級中途換手），連續同一配方併成一段 */
 export function planTraining(options: TrainingOption[], settings: TrainingSettings): TrainingSegment[] {
-  const { from, to, levelXp, multiplier, startXp } = settings;
+  const { from, to, levelXp, multiplier, startXp, stock } = settings;
   const segments: TrainingSegment[] = [];
+  const remaining = new Map(Object.entries(stock ?? {}).map(([itemId, count]) => [Number(itemId), count]));
+  const used = new Map<string, number>();
   for (let level = from; level < to; level += 1) {
+    const end = levelXp[level + 1];
     // 第一級扣掉已經練到的部分
-    const reached = level === from && startXp != null ? Math.max(startXp, levelXp[level]) : levelXp[level];
-    const xpNeeded = Math.max(levelXp[level + 1] - reached, 0);
-    if (!Number.isFinite(xpNeeded)) break;
-    const picked = pickOption(options, level, settings);
-    let segment = segments[segments.length - 1];
-    if (!segment || segment.option !== (picked?.option ?? null)) {
-      segment = { from: level, to: level, option: picked?.option ?? null, xpNeeded: 0, actions: 0, materials: new Map(), netCost: picked ? 0 : null };
-      segments.push(segment);
-    }
-    segment.to = level + 1;
-    segment.xpNeeded += xpNeeded;
-    if (!picked) continue;
-    const { action } = picked;
-    const actions = xpNeeded / (action.xp * multiplier);
-    segment.actions += actions;
-    for (const [itemId, count] of action.materials) {
-      segment.materials.set(itemId, (segment.materials.get(itemId) ?? 0) + count * actions);
-    }
-    segment.netCost = action.missingPrice || segment.netCost === null ? null : segment.netCost + (action.cost - action.value) * actions;
+    let position = level === from && startXp != null ? Math.max(startXp, levelXp[level]) : levelXp[level];
+    if (!Number.isFinite(end - position)) break;
+    do {
+      const picked = pickOption(options, level, settings, remaining, used);
+      let segment = segments[segments.length - 1];
+      if (!segment || segment.option !== (picked?.option ?? null)) {
+        const option = picked?.option ?? null;
+        segment = { from: level, to: level, fromXp: position, toXp: position, option, xpNeeded: 0, actions: 0, materials: new Map(), netCost: picked ? 0 : null };
+        segments.push(segment);
+      }
+      const rest = Math.max(end - position, 0);
+      const gain = picked ? picked.action.xp * multiplier : 0;
+      const limited = picked !== null && picked.limit < rest / gain - EPSILON;
+      const xp = limited ? picked.limit * gain : rest;
+      position = limited ? position + xp : end;
+      segment.to = level + 1;
+      segment.toXp = position;
+      segment.xpNeeded += xp;
+      if (!picked) continue;
+      const { option, action } = picked;
+      const actions = xp / gain;
+      segment.actions += actions;
+      used.set(option.key, (used.get(option.key) ?? 0) + actions);
+      for (const [itemId, count] of action.materials) {
+        segment.materials.set(itemId, (segment.materials.get(itemId) ?? 0) + count * actions);
+        const left = remaining.get(itemId);
+        if (left !== undefined) remaining.set(itemId, left - count * actions);
+      }
+      segment.netCost = action.missingPrice || segment.netCost === null ? null : segment.netCost + (action.cost - action.value) * actions;
+    } while (position < end - EPSILON);
   }
   return segments;
+}
+
+/** 走到某段之前各配方做過的次數，與限量材料還剩多少 */
+export function stateBefore(segments: TrainingSegment[], segment: TrainingSegment, stock: Readonly<Record<number, number>> = {}) {
+  const remaining = new Map(Object.entries(stock).map(([itemId, count]) => [Number(itemId), count]));
+  const used = new Map<string, number>();
+  for (const earlier of segments) {
+    if (earlier === segment) break;
+    if (earlier.option) used.set(earlier.option.key, (used.get(earlier.option.key) ?? 0) + earlier.actions);
+    for (const [itemId, count] of earlier.materials) {
+      const left = remaining.get(itemId);
+      if (left !== undefined) remaining.set(itemId, left - count);
+    }
+  }
+  return { remaining, used };
+}
+
+/**
+ * 把某段換成指定配方，回傳新的手動指定表。startLevel 是該配方在這段可用的第一級。
+ * 同一級裡排在前面的配方（限量材料用完前的那些）要保留在前面，才不會被新選的蓋掉。
+ */
+export function lockRecipe(
+  locks: Readonly<Record<number, readonly string[]>>,
+  segments: TrainingSegment[],
+  segment: TrainingSegment,
+  key: string,
+  startLevel: number,
+) {
+  const next: Record<number, readonly string[]> = { ...locks };
+  const earlier = segments.slice(0, segments.indexOf(segment));
+  for (let level = startLevel; level < segment.to; level += 1) {
+    const before = earlier.flatMap((entry) => (entry.option && entry.from <= level && level < entry.to ? [entry.option.key] : []));
+    const others = (locks[level] ?? []).filter((entry) => entry !== segment.option?.key);
+    next[level] = [...new Set([...before, key, ...others])];
+  }
+  return next;
 }
 
 export interface TrainingTotals {

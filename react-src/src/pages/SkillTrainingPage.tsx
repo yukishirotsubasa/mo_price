@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { itemName } from '../components/ItemDisplay';
 import { profitCell } from '../components/ProfitCell';
 import { RecipePickerModal } from '../components/RecipePickerModal';
+import { StockChip } from '../components/StockChip';
 import { useAppContext } from '../context/AppContext';
 import { MAX_TRAINING_LEVEL } from '../data/releaseData';
 import { levelValue, parseLevelInput } from '../lib/equipment';
@@ -9,12 +10,15 @@ import { formatNumber, percent } from '../lib/format';
 import { savedXp } from '../lib/playerProfile';
 import {
   TRAINING_SKILLS,
+  affordableActions,
   ceilCount,
   defaultMetric,
   isGatherSkill,
   levelForXp,
+  lockRecipe,
   metricScore,
   planTraining,
+  stateBefore,
   trainingOptions,
   trainingTotals,
   type TrainingMetric,
@@ -38,10 +42,12 @@ interface Adjustments {
   target?: string;
   metric?: TrainingMetric;
   excluded: string[];
-  locks: Record<number, string>;
+  locks: Record<number, readonly string[]>;
+  /** 限量材料的持有數量 */
+  stock: Record<number, number>;
 }
 
-const NO_ADJUSTMENTS: Adjustments = { excluded: [], locks: {} };
+const NO_ADJUSTMENTS: Adjustments = { excluded: [], locks: {}, stock: {} };
 
 function SkillTrainingSimulator() {
   const { data, priceRows, t, activePlayer, setSkillXp } = useAppContext();
@@ -49,7 +55,7 @@ function SkillTrainingSimulator() {
   const [doubleXp, setDoubleXp] = useState(false);
   const [adjustments, setAdjustments] = useState<Adjustments>(NO_ADJUSTMENTS);
   const patch = (change: Partial<Adjustments>) => setAdjustments((prev) => ({ ...prev, ...change }));
-  /** 開著配方視窗的那一段（以起始等級識別） */
+  /** 開著配方視窗的那一段（以起始經驗識別） */
   const [picking, setPicking] = useState<number | null>(null);
 
   const levelXp = data?.levelXp ?? [];
@@ -74,8 +80,9 @@ function SkillTrainingSimulator() {
         multiplier: doubleXp ? 2 : 1,
         excluded: new Set(adjustments.excluded),
         locks: adjustments.locks,
+        stock: adjustments.stock,
       }),
-    [options, data, from, startXp, to, metric, doubleXp, adjustments.excluded, adjustments.locks],
+    [options, data, from, startXp, to, metric, doubleXp, adjustments.excluded, adjustments.locks, adjustments.stock],
   );
   // labels 給按鈕與已排除清單：同名的配方（同一成品、不同材料）補上材料才分得出來
   const { names, labels } = useMemo(() => {
@@ -108,25 +115,62 @@ function SkillTrainingSimulator() {
   /** 從這段的哪一級開始能用這個配方 */
   const startLevel = (segment: TrainingSegment, option: TrainingOption) => Math.max(segment.from, Math.ceil(option.level));
 
-  /** 某段可換的配方（含段內途中才解鎖的），依目前指標由好到差；不能自動挑的排在後面 */
-  const choices = (segment: TrainingSegment) =>
-    options
+  /** 某段可換的配方（含段內途中才解鎖、限量材料還夠的），依目前指標由好到差；不能自動挑的排在後面 */
+  const choices = (segment: TrainingSegment) => {
+    const { remaining, used } = stateBefore(segments, segment, adjustments.stock);
+    return options
       .filter((option) => startLevel(segment, option) < segment.to && !excluded.has(option.key))
       .map((option) => ({ option, action: option.evaluate(startLevel(segment, option)) }))
-      .filter((entry) => entry.action.xp > 0)
+      .filter(({ option, action }) => action.xp > 0 && affordableActions(action.materials, remaining, used.get(option.key)) > 0)
       .map((entry) => ({ ...entry, score: metricScore(entry.action, metric) ?? -Infinity }))
       .sort((a, b) => (a.score === b.score ? b.action.xp - a.action.xp : b.score > a.score ? 1 : -1));
+  };
 
   // 選到途中才解鎖的配方時，解鎖前的等級維持原樣
   const lockSegment = (segment: TrainingSegment, key: string) => {
     const option = options.find((entry) => entry.key === key);
-    if (!option) return;
-    const locks = { ...adjustments.locks };
-    for (let level = startLevel(segment, option); level < segment.to; level += 1) locks[level] = key;
-    patch({ locks });
+    if (option) patch({ locks: lockRecipe(adjustments.locks, segments, segment, key, startLevel(segment, option)) });
   };
 
-  const pickingSegment = segments.find((segment) => segment.from === picking);
+  const pickingSegment = segments.find((segment) => segment.fromXp === picking);
+
+  /** 累積經驗換成「等級」或「等級 百分比」 */
+  const position = (xp: number) => {
+    const level = levelForXp(levelXp, xp);
+    const progress = (xp - levelXp[level]) / (levelXp[level + 1] - levelXp[level]);
+    return progress > 0 ? `${level} ${percent(progress, 1)}` : String(level);
+  };
+  const range = (segment: TrainingSegment) => `${position(segment.fromXp)} → ${position(segment.toXp)}`;
+
+  const setStock = (itemId: number, count: number | null) => {
+    const stock = { ...adjustments.stock };
+    if (count === null) delete stock[itemId];
+    else stock[itemId] = count;
+    patch({ stock });
+  };
+
+  /** 合計的材料清單：點一項可填持有量；填過的材料即使不在路徑上也留著 */
+  const stockList = (materials: Map<number, number>) => {
+    const itemIds = [...new Set([...materials.keys(), ...Object.keys(adjustments.stock).map(Number)])].sort((a, b) => a - b);
+    if (!itemIds.length) return null;
+    return (
+      <>
+        <p className="muted training-hint">{t('Click a material to enter how many you own')}</p>
+        <div className="training-materials">
+          {itemIds.map((itemId) => (
+            <StockChip
+              key={itemId}
+              icon={itemCell(data, t, itemId)}
+              label={`${t('Owned')} ${itemName(itemId, data, t)}`}
+              used={ceilCount(materials.get(itemId) ?? 0)}
+              owned={adjustments.stock[itemId]}
+              onChange={(count) => setStock(itemId, count)}
+            />
+          ))}
+        </div>
+      </>
+    );
+  };
 
   const materialCell = (materials: Map<number, number>) =>
     materials.size ? (
@@ -244,7 +288,7 @@ function SkillTrainingSimulator() {
                   <dd>{profitCell(0 - totals.netCost)}</dd>
                 </div>
               </dl>
-              {totals.materials.size ? materialCell(totals.materials) : null}
+              {stockList(totals.materials)}
               {totals.hasGap ? <p className="significant">{t('Some levels have no usable recipe, totals are incomplete')}</p> : null}
               {totals.missingPrice ? <p className="significant">{t('Profit excludes rows with no price')}</p> : null}
               <p className="muted">{t('Times and materials are expected values')}</p>
@@ -267,10 +311,8 @@ function SkillTrainingSimulator() {
                   {segments.map((segment) => {
                     const { option } = segment;
                     return (
-                      <tr key={segment.from}>
-                        <td className="nowrap">
-                          {segment.from} → {segment.to}
-                        </td>
+                      <tr key={segment.fromXp}>
+                        <td className="nowrap">{range(segment)}</td>
                         <td>
                           <div className="training-recipe">
                             {option?.itemIds.map((itemId, index) => <span key={index}>{itemCell(data, t, itemId)}</span>)}
@@ -278,8 +320,8 @@ function SkillTrainingSimulator() {
                               className="button training-choose"
                               type="button"
                               aria-haspopup="dialog"
-                              aria-label={`${t('Recipe')} ${segment.from} → ${segment.to}`}
-                              onClick={() => setPicking(segment.from)}
+                              aria-label={`${t('Recipe')} ${range(segment)}`}
+                              onClick={() => setPicking(segment.fromXp)}
                             >
                               {option ? labels.get(option.key) : t('No usable recipe')} ▼
                             </button>
@@ -307,7 +349,7 @@ function SkillTrainingSimulator() {
 
         {pickingSegment ? (
           <RecipePickerModal
-            title={`${t('Recipe')} ${pickingSegment.from} → ${pickingSegment.to}`}
+            title={`${t('Recipe')} ${range(pickingSegment)}`}
             choices={choices(pickingSegment)}
             names={names}
             selectedKey={pickingSegment.option?.key}
