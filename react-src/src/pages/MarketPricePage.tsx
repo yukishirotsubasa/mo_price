@@ -3,6 +3,7 @@ import { DataTable } from '../components/DataTable';
 import { Modal } from '../components/Modal';
 import { PriceCell } from '../components/PriceCell';
 import { useAppContext } from '../context/AppContext';
+import { communityErrorText, normalizeWriteName, uploadItems, writeNamePrefix } from '../lib/communityPrice';
 import { formatNumber } from '../lib/format';
 import {
   deletePriceRow,
@@ -20,6 +21,7 @@ import {
 } from '../data/priceStore';
 import { queryGoogleSheet } from '../data/googleSheet';
 import { type PriceRow } from '../types';
+import { type UploadItem } from '../lib/uploadQueue';
 import { Page, itemCell } from './common';
 
 async function loadGoogleSheetRows(urlOrId: string): Promise<PriceRow[]> {
@@ -29,14 +31,34 @@ async function loadGoogleSheetRows(urlOrId: string): Promise<PriceRow[]> {
 }
 
 export function MarketPricePage() {
-  const { data, t, ownPriceRows: priceRows, setPriceRows } = useAppContext();
+  const { data, t, ownPriceRows: priceRows, setPriceRows, community } = useAppContext();
   const [url, setUrl] = useState(readLastSheetUrl);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   // 載入或匯入的列與本機有衝突時暫存在這裡，等使用者逐筆選擇
   const [pending, setPending] = useState<{ rows: PriceRow[]; conflicts: PriceConflict[]; choices: Record<number, 'old' | 'new'> } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [confirmUpload, setConfirmUpload] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('');
+  const [needName, setNeedName] = useState(false);
   if (!data) return null;
+
+  const hasCommunity = Boolean(community.config);
+  const hasName = normalizeWriteName(community.settings.writeName) !== null;
+  const allUploads = uploadItems(priceRows);
+  const upload = async (items: UploadItem[]) => {
+    if (!hasName) {
+      setNeedName(true);
+      return;
+    }
+    setUploadStatus('');
+    try {
+      const result = await community.submit(items);
+      setUploadStatus(`${t('Submitted')}: ${result.saved}`);
+    } catch (err) {
+      setUploadStatus(communityErrorText(t, err));
+    }
+  };
 
   const applyRows = (rows: PriceRow[], choices: Record<number, 'old' | 'new'>) => {
     setPriceRows(mergePriceRowsByChoice(rows, priceRows, choices));
@@ -112,7 +134,7 @@ export function MarketPricePage() {
   ];
 
   return (
-    <Page title={t('Market Price Integration')}>
+    <Page title={t('My prices')}>
       <div className="stack">
         <div className="panel panel-pad stack">
           <div className="control-row">
@@ -193,10 +215,31 @@ export function MarketPricePage() {
             />
           ) : null}
         </div>
+        {hasCommunity ? (
+          <div className="panel panel-pad stack">
+            <div className="control-row">
+              <button
+                className="button primary"
+                type="button"
+                disabled={!allUploads.length}
+                onClick={() => (hasName ? setConfirmUpload(true) : setNeedName(true))}
+              >
+                {t('Upload all')} ({allUploads.length})
+              </button>
+              {hasName ? (
+                <span>
+                  {t('Name prefix')}: <strong>{writeNamePrefix(community.settings.writeName)}</strong>
+                </span>
+              ) : null}
+              {community.uploading ? <span className="muted">{t('Uploading')}: {community.uploading}</span> : null}
+              {uploadStatus ? <span className="muted" role="status">{uploadStatus}</span> : null}
+            </div>
+          </div>
+        ) : null}
         <DataTable
           toolbar
           storageKey="tableHiddenColumns:market:price-list"
-          headers={[t('Id'), t('Image'), t('Value'), t('market buy'), t('market sell'), t('custom price')]}
+          headers={[t('Id'), t('Image'), t('Value'), t('market buy'), t('market sell'), t('custom price'), ...(hasCommunity ? [''] : [])]}
           rows={priceRows}
           rowKey={(row) => row[0]}
           renderRow={(row) => {
@@ -214,6 +257,18 @@ export function MarketPricePage() {
               priceCell(1, t('market buy')),
               priceCell(2, t('market sell')),
               priceCell(3, t('custom price')),
+              ...(hasCommunity
+                ? [
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={!uploadItems([row]).length}
+                      onClick={() => void upload(uploadItems([row]))}
+                    >
+                      {t('Upload')}
+                    </button>,
+                  ]
+                : []),
             ];
           }}
         />
@@ -275,6 +330,53 @@ export function MarketPricePage() {
               </tbody>
             </table>
           </div>
+        </Modal>
+      ) : null}
+      {needName ? (
+        <Modal
+          title={t('Upload')}
+          onClose={() => setNeedName(false)}
+          actions={
+            <>
+              <a className="button primary" href="#/explanation" onClick={() => setNeedName(false)}>
+                {t('Guide and settings')}
+              </a>
+              <button className="button" type="button" onClick={() => setNeedName(false)}>
+                {t('Cancel')}
+              </button>
+            </>
+          }
+        >
+          <p>{t('Create a write name in Guide and settings first')}</p>
+        </Modal>
+      ) : null}
+      {confirmUpload ? (
+        <Modal
+          title={t('Upload all')}
+          onClose={() => setConfirmUpload(false)}
+          actions={
+            <>
+              <button
+                className="button primary"
+                type="button"
+                onClick={() => {
+                  setConfirmUpload(false);
+                  void upload(allUploads);
+                }}
+              >
+                {t('Confirm')}
+              </button>
+              <button className="button" type="button" onClick={() => setConfirmUpload(false)}>
+                {t('Cancel')}
+              </button>
+            </>
+          }
+        >
+          <p>
+            {t('Upload all')}: {allUploads.length}
+          </p>
+          <p>{t('Uploaded prices cannot be withdrawn')}</p>
+          <p className="muted">{t('Custom prices are not uploaded')}</p>
         </Modal>
       ) : null}
       {deleteId !== null ? (

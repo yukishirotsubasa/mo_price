@@ -21,9 +21,15 @@ import {
   replaceCache,
   requiredScope,
   whitelistIds,
+  withSelf,
   type CommunityCache,
   type CommunitySettings,
 } from '../lib/communityPrice';
+import { createUploadQueue, type UploadItem } from '../lib/uploadQueue';
+
+/** 腳本的寫入冷卻是 10 秒，多留 1 秒 */
+const UPLOAD_GAP_MS = 11_000;
+const UPLOAD_BATCH = 500;
 
 export type AddCodeResult = 'ok' | 'invalid' | 'duplicate';
 
@@ -44,7 +50,10 @@ export interface Community {
   /** 手動重抓；冷卻中不做事 */
   refresh: () => Promise<void>;
   refreshIfStale: () => Promise<void>;
-  submit: (items: Array<[number, number, number]>) => Promise<{ saverId: string; saved: number }>;
+  /** 排進上傳佇列；送出完成才 resolve */
+  submit: (items: UploadItem[]) => Promise<{ saverId: string; saved: number }>;
+  /** 佇列裡還沒送完的道具數 */
+  uploading: number;
 }
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -60,8 +69,13 @@ export function useCommunity(): Community {
   const settingsRef = useRef(settings);
   const cacheRef = useRef(cache);
   const fullFetch = useRef<Promise<void> | null>(null);
+  // 社群價有沒有被用到：沒開啟也沒進過社群價格頁的訪客不抓資料
+  const inUse = useRef(false);
+  const [uploading, setUploading] = useState(0);
+  const queue = useRef<ReturnType<typeof createUploadQueue<{ saverId: string }>> | null>(null);
 
-  const commitSettings = (next: CommunitySettings) => {
+  const commitSettings = (patched: CommunitySettings) => {
+    const next = withSelf(patched);
     settingsRef.current = next;
     setSettings(next);
     writeSettings(next);
@@ -85,7 +99,7 @@ export function useCommunity(): Community {
   };
 
   /** 只補抓目前設定需要、快取卻沒有的部分 */
-  const ensureCoverage = async () => {
+  const fetchMissing = async () => {
     const current = configRef.current;
     const scope = missingScope(cacheRef.current, settingsRef.current);
     if (!current || !scope) return;
@@ -105,12 +119,15 @@ export function useCommunity(): Community {
         const rows = await fetchCommunityRows(current, scope);
         commitCache(replaceCache(cacheRef.current, scope, rows, Date.now()));
         // 抓取期間白名單可能又多了人
-        await ensureCoverage();
+        await fetchMissing();
       });
       fullFetch.current = null;
     })();
     return fullFetch.current;
   };
+
+  // 整份抓取進行中時不另外補抓：它結束前會自己檢查
+  const ensureCoverage = () => (fullFetch.current ? Promise.resolve() : fetchMissing());
 
   const refresh = async () => {
     if (Date.now() - cacheRef.current.attemptedAt < MANUAL_COOLDOWN_MS) return;
@@ -118,7 +135,9 @@ export function useCommunity(): Community {
   };
 
   const refreshIfStale = async () => {
+    inUse.current = true;
     if (Date.now() - cacheRef.current.fetchedAt > AUTO_REFRESH_MS) await fetchAll();
+    else await ensureCoverage();
   };
 
   const fetchMyCode = async () => {
@@ -148,8 +167,20 @@ export function useCommunity(): Community {
   // 白名單或「只看白名單」變動後，補抓缺的人
   const scopeKey = settings.whitelistOnly ? whitelistIds(settings).join(',') : 'all';
   useEffect(() => {
-    void ensureCoverage();
-  }, [config, scopeKey]);
+    if (settings.enabled || inUse.current) void ensureCoverage();
+  }, [config, scopeKey, settings.enabled]);
+
+  const sendBatch = async (items: UploadItem[]) => {
+    const current = configRef.current;
+    if (!current) throw new Error('not_ready');
+    const { writeName } = settingsRef.current;
+    const result = await submitPrices(current, writeName, items);
+    if (settingsRef.current.writeName === writeName) commitSettings({ ...settingsRef.current, readCode: result.saverId });
+    commitCache(applyOwnSave(cacheRef.current, result.saverId, items, result.updatedAt));
+    return { saverId: result.saverId };
+  };
+  // 佇列跨渲染保存；sendBatch 只讀 ref，用第一次的閉包即可
+  queue.current ??= createUploadQueue({ send: sendBatch, gapMs: UPLOAD_GAP_MS, batchSize: UPLOAD_BATCH, onPending: setUploading });
 
   return {
     config,
@@ -168,20 +199,15 @@ export function useCommunity(): Community {
       return 'ok';
     },
     setWriteName: async (writeName) => {
+      // 排隊中的價格屬於舊名稱
+      queue.current?.clear();
       commitSettings({ ...settingsRef.current, writeName, readCode: '' });
       await fetchMyCode();
     },
     fetchMyCode,
     refresh,
     refreshIfStale,
-    submit: async (items) => {
-      const current = configRef.current;
-      if (!current) throw new Error('not_ready');
-      const { writeName } = settingsRef.current;
-      const result = await submitPrices(current, writeName, items);
-      if (settingsRef.current.writeName === writeName) commitSettings({ ...settingsRef.current, readCode: result.saverId });
-      commitCache(applyOwnSave(cacheRef.current, result.saverId, items, result.updatedAt));
-      return result;
-    },
+    submit: (items) => queue.current!.push(items),
+    uploading,
   };
 }

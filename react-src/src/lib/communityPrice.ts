@@ -1,6 +1,7 @@
 /** 社群價格的純函式：設定、快取判斷、多人取價、與本機價格合成 */
 import { tagPriceSources, type SideSources } from '../data/priceStore';
 import type { PriceRow } from '../types';
+import type { UploadItem } from './uploadQueue';
 
 export type CommunitySource = 'custom' | 'market' | 'community';
 export type CommunityMethod = 'priority' | 'median' | 'average' | 'latest';
@@ -56,7 +57,7 @@ export interface CommunityPrice {
 }
 
 export function defaultSettings(): CommunitySettings {
-  return { enabled: false, order: [...DEFAULT_ORDER], whitelistOnly: true, method: 'median', writeName: '', readCode: '', whitelist: [] };
+  return { enabled: false, order: [...DEFAULT_ORDER], whitelistOnly: false, method: 'median', writeName: '', readCode: '', whitelist: [] };
 }
 
 export function emptyCache(): CommunityCache {
@@ -84,9 +85,14 @@ export function createWriteName(prefix: string, nextByte: () => number = randomB
   return `${head || 'mo'}-${suffix}`;
 }
 
+/** 寫入名稱去掉亂數尾碼；可以顯示或分享 */
+export function writeNamePrefix(writeName: string): string {
+  return writeName.trim().slice(0, -(SUFFIX_LENGTH + 1));
+}
+
 /** 給朋友的字串：`前綴#讀取代碼`，對方貼上就帶出暱稱。不含亂數尾碼 */
 export function shareString(writeName: string, readCode: string): string {
-  const prefix = writeName.trim().slice(0, -(SUFFIX_LENGTH + 1));
+  const prefix = writeNamePrefix(writeName);
   return prefix ? `${prefix}#${readCode}` : readCode;
 }
 
@@ -123,7 +129,42 @@ export function parseSettings(raw: string | null): CommunitySettings {
       .filter((entry: any) => typeof entry?.name === 'string' && typeof entry.id === 'string' && SAVER_ID.test(entry.id))
       .map((entry: any) => ({ name: entry.name, id: entry.id }));
   }
-  return settings;
+  return withSelf(settings);
+}
+
+/** 白名單一定包含自己：有讀取代碼而清單裡沒有時加在最前面 */
+export function withSelf(settings: CommunitySettings): CommunitySettings {
+  const { readCode, writeName, whitelist } = settings;
+  if (!readCode || whitelist.some((entry) => entry.id === readCode)) return settings;
+  const name = writeNamePrefix(writeName) || readCode.slice(0, 10);
+  return { ...settings, whitelist: [{ name, id: readCode }, ...whitelist] };
+}
+
+const MAX_ITEM_ID = 1_000_000;
+const MAX_PRICE = 1_000_000_000_000;
+
+/** 本機價格列 → 要上傳的買賣價。自訂價不上傳；腳本不收的值（負數、超出上限）當 0，買賣都是 0 的略過 */
+export function uploadItems(rows: PriceRow[]): UploadItem[] {
+  const value = (price: number) => (price > 0 && price <= MAX_PRICE ? price : 0);
+  const items: UploadItem[] = [];
+  for (const [itemId, buy, sell] of rows) {
+    if (!Number.isInteger(itemId) || itemId < 0 || itemId > MAX_ITEM_ID) continue;
+    if (value(buy) || value(sell)) items.push([itemId, value(buy), value(sell)]);
+  }
+  return items;
+}
+
+/** 腳本錯誤代碼 → 翻譯 key；其他（網路錯誤等）顯示「連線失敗」加原訊息 */
+const ERROR_KEYS: Record<string, string> = {
+  busy: 'Server busy, try again later',
+  cooldown: 'Please wait before submitting again',
+  full: 'Community sheet is full',
+  not_ready: 'Community price is not set up',
+};
+
+export function communityErrorText(t: (key: string) => string, error: unknown): string {
+  const code = error instanceof Error ? error.message : String(error);
+  return ERROR_KEYS[code] ? t(ERROR_KEYS[code]) : `${t('Request failed')}: ${code}`;
 }
 
 export function parseCache(raw: string | null): CommunityCache {
@@ -285,6 +326,15 @@ export function aggregate(rows: CommunityRow[], settings: CommunitySettings): Ma
     result.set(itemId, { buy: side(2, 3), sell: side(4, 5), savers: list.length });
   }
   return result;
+}
+
+/** 計算用的價格列：優先序一律套用；沒勾「使用社群價」時只是沒有社群價這個來源 */
+export function effectivePriceRows(
+  ownRows: PriceRow[],
+  community: Map<number, CommunityPrice>,
+  settings: Pick<CommunitySettings, 'enabled' | 'order'>,
+): PriceRow[] {
+  return composePriceRows(ownRows, settings.enabled ? community : new Map(), settings.order);
 }
 
 /**

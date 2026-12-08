@@ -8,6 +8,7 @@ import {
   composePriceRows,
   createWriteName,
   defaultSettings,
+  effectivePriceRows,
   emptyCache,
   mergeCache,
   missingScope,
@@ -17,6 +18,8 @@ import {
   parseShareString,
   replaceCache,
   shareString,
+  uploadItems,
+  withSelf,
   toCommunityRows,
   type CommunityRow,
   type CommunitySettings,
@@ -28,6 +31,7 @@ const C = `s_${'c'.repeat(32)}`;
 
 const settings = (patch: Partial<CommunitySettings> = {}): CommunitySettings => ({
   ...defaultSettings(),
+  whitelistOnly: true,
   whitelist: [
     { name: 'a', id: A },
     { name: 'b', id: B },
@@ -62,6 +66,25 @@ describe('parseSettings／parseCache', () => {
     expect(parsed.method).toBe('median');
     expect(parsed.readCode).toBe('');
     expect(parsed.whitelist).toEqual([{ name: 'a', id: A }]);
+  });
+});
+
+describe('白名單的自己與上傳內容', () => {
+  it('預設不限白名單', () => {
+    expect(defaultSettings().whitelistOnly).toBe(false);
+  });
+  it('有讀取代碼時白名單一定有自己；已在清單中就保留位置', () => {
+    const added = withSelf(settings({ writeName: 'me-7k2qm9', readCode: C }));
+    expect(added.whitelist[0]).toEqual({ name: 'me', id: C });
+    const kept = settings({ readCode: B });
+    expect(withSelf(kept)).toBe(kept);
+    expect(parseSettings(JSON.stringify({ writeName: 'me-7k2qm9', readCode: C, whitelist: [] })).whitelist).toEqual([{ name: 'me', id: C }]);
+  });
+  it('只上傳買賣價：自訂價、不合法的值與全 0 列略過', () => {
+    expect(uploadItems([[1, 10, 0, 99], [2, 0, 0, 50], [3, -5, 7, 0], [4, 1e13, 0, 0]])).toEqual([
+      [1, 10, 0],
+      [3, 0, 7],
+    ]);
   });
 });
 
@@ -104,6 +127,14 @@ describe('composePriceRows', () => {
     const [row] = composePriceRows([], community, ['custom', 'market', 'community']);
     expect(resolveSellPrice(1, data, [row]).source).toBe('community');
     expect(resolveMaterialPrice(1, itemBase, [row])).toEqual({ price: 7, source: 'base' });
+  });
+  it('沒勾使用社群價時仍照優先序，只是沒有社群價', () => {
+    const order = ['community', 'market', 'custom'] as const;
+    const [row] = effectivePriceRows([[1, 10, 0, 30]], community, { enabled: false, order: [...order] });
+    expect(resolveMaterialPrice(1, itemBase, [row])).toEqual({ price: 10, source: 'market' });
+    expect(resolveSellPrice(1, data, [row])).toEqual({ price: 30, source: 'custom' });
+    const [on] = effectivePriceRows([[1, 10, 0, 30]], community, { enabled: true, order: [...order] });
+    expect(resolveSellPrice(1, data, [on])).toEqual({ price: 200, source: 'community' });
   });
   it('不改動本機價格列', () => {
     const own: [number, number, number, number][] = [[1, 10, 0, 30]];

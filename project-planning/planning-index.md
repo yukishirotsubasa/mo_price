@@ -35,15 +35,15 @@
   keywords: Equipment, EquipmentPage, 玩家數值, 裝備狀態, 已存配裝, 需求勾選器, 套裝, 顯示未附魔
 - [design/ui-sidebar-menu.md](design/ui-sidebar-menu.md) — 側邊欄多層選單：Price Calculator 的 lottery、craft、gather 子群組、玩家下拉與更新、路徑不變
   keywords: 側邊欄, 多層選單, Sidebar, RouteItem, craft, gather, lottery, 玩家下拉
-- [design/ui-market-price.md](design/ui-market-price.md) — Market Price Integration 頁：載入匯出、編輯器、價格總表、逐筆衝突視窗、刪除確認、最後更新時間
-  keywords: Market Price Integration, MarketPricePage, 市價編輯, 衝突視窗, price_data, 價格最後更新時間
+- [design/ui-market-price.md](design/ui-market-price.md) — 我的價格頁（原 Market Price Integration）：載入匯出、編輯器、價格總表、上傳社群、衝突視窗
+  keywords: Market Price Integration, MarketPricePage, 我的價格, 衝突視窗, price_data, 上傳
 - [design/ui-combat-level.md](design/ui-combat-level.md) — 側欄 Emulator 分類下的 Combat Level 頁：技能輸入、目前／調整後／差額
   keywords: 戰鬥等級, CombatLevelPage, combat-level, Emulator
 - [design/ui-tower.md](design/ui-tower.md) — 側欄 Emulator 分類下的 Tower 頁：塔切換、試算表單、怪物表、合計列
   keywords: 塔, Tower, TowerPage, TowerExpForm, tower, Emulator
-- [design/ui-community-price.md](design/ui-community-price.md) — Community Price 頁：回報、採用價格、回報明細、重新抓取
-  keywords: 社群價格頁, CommunityPricePage, ReporterIdentity, community-price, 回報價格, 重新抓取, 讀取代碼
-- [design/ui-price-settings.md](design/ui-price-settings.md) — Price Settings 頁：社群價開關與順序、取價方式、白名單
-  keywords: 價格設定頁, PriceSettingsPage, price-settings, 優先序, 白名單, 多人取價
+- [design/ui-community-price.md](design/ui-community-price.md) — Community Price 頁：價格表、重新抓取
+  keywords: 社群價格頁, CommunityPricePage, community-price, 重新抓取, 採用價格
+- [design/ui-price-settings.md](design/ui-price-settings.md) — 說明與設定頁：回報身分、白名單與取價設定並排、新版操作說明
+  keywords: 說明與設定, 價格設定, PriceSettings, ExplanationPage, ReporterIdentity, 優先序, 白名單, 讀取代碼
 
 ## 其他規劃文件

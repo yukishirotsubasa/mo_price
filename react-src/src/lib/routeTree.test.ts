@@ -32,7 +32,12 @@ describe('ancestorGroupIds', () => {
     }
   });
   it('直屬 Price Calculator 的頁面只回一層', () => {
-    expect(ancestorGroupIds(NAV_TREE, 'market')).toEqual(['price']);
+    expect(ancestorGroupIds(NAV_TREE, 'breeding')).toEqual(['price']);
+  });
+  it('價格設定群組內的頁面', () => {
+    for (const path of ['explanation', 'community-price', 'market']) {
+      expect(ancestorGroupIds(NAV_TREE, path)).toEqual(['price', 'price-config']);
+    }
   });
   it('Wiki 與 Emulator 頁面', () => {
     expect(ancestorGroupIds(NAV_TREE, 'item')).toEqual(['wiki']);

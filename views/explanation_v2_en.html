@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Explanation</title>
+</head>
+<body>
+    <div class="important-notice">
+        <h3 class="notice-title">Important Notice</h3>
+        <p class="notice-text">"My prices" stays in your browser. "Community Price" is a public spreadsheet: anyone can read what you upload, and it cannot be withdrawn.</p>
+    </div>
+
+    <h3>1. The three pages</h3>
+    <ul>
+        <li><strong>Guide and settings:</strong> create your reporting identity, manage the whitelist, and decide how community prices are used.</li>
+        <li><strong>Community Price:</strong> see what people have reported.</li>
+        <li><strong>My prices:</strong> edit your own prices and upload them to the community.</li>
+    </ul>
+
+    <h3>2. Which price the calculators use</h3>
+    <p>Custom price, my market price and community price are tried in the order set under "Price priority"; the first one with a value wins, and the wiki price is always last. With "Use community price" unchecked, community price is skipped.</p>
+    <p>The default order is:</p>
+    <ul>
+        <li><strong>Materials / food:</strong> custom price &gt; market buy &gt; community buy &gt; 100% wiki price</li>
+        <li><strong>Products / drops / rewards:</strong> custom price &gt; market sell &gt; community sell &gt; 50% or 40% wiki price</li>
+    </ul>
+
+    <h3>3. My prices</h3>
+    <ul>
+        <li><strong>Edit:</strong> search an item or monster by ID or name (a monster lists its drops), then fill in market buy, market sell or custom price. Changes are saved immediately. The price table below is editable too.</li>
+        <li><strong>Delete:</strong> search the item, press Delete and confirm.</li>
+        <li><strong>Load from Google Sheet:</strong> paste the URL or ID and load. The sheet must be publicly viewable, named <code>Sheet1</code>, with the columns item ID, market buy, market sell, custom price.</li>
+        <li><strong>CSV:</strong> export or import, with the same column order.</li>
+        <li><strong>Conflicts:</strong> when loaded prices differ from yours, they are listed one by one. Choose per row, or apply all new / keep all old.</li>
+    </ul>
+
+    <h3>4. Reporting prices to the community</h3>
+    <ol>
+        <li>In "Guide and settings", enter a name prefix and press Create. You get a <strong>write name</strong> of the form prefix-6 characters.</li>
+        <li>In "My prices", fill in prices, then press Upload on a row, or Upload all.</li>
+    </ol>
+    <ul>
+        <li>Only market buy and market sell are uploaded. Custom prices are not.</li>
+        <li>An empty or 0 value does not overwrite what you reported before.</li>
+        <li>There is no withdraw. To fix a mistake, upload the correct price again.</li>
+        <li>One write name can write once every 10 seconds: further uploads queue and go out together about 11 seconds later. Closing the page drops anything still queued.</li>
+    </ul>
+
+    <h3>5. Write name and read code</h3>
+    <ul>
+        <li><strong>The write name is a password. Do not share it.</strong> On another device, paste it in "Guide and settings" and press "Use existing name".</li>
+        <li>Give the <strong>read code</strong> to people you trust so they can whitelist you. It can only read, never write as you.</li>
+        <li>A lost write name cannot be recovered. Create a new one and send your friends the new code.</li>
+        <li>The whitelist and price settings are stored per browser; add them again on a new device.</li>
+    </ul>
+
+    <h3>6. Whitelist and price method</h3>
+    <ul>
+        <li>Paste a read code to add someone. The nickname is only visible to you. You are always in your own list.</li>
+        <li><strong>Whitelist only:</strong> unchecked (default) uses everyone's reports; checked uses only the people in the list.</li>
+        <li><strong>Price method:</strong> priority by whitelist order (requires whitelist only), median, average, or latest.</li>
+    </ul>
+
+    <h3>7. The Community Price page</h3>
+    <ul>
+        <li>One row per item: buy and sell worked out from your whitelist and price method, plus the number of reporters.</li>
+        <li>These are the values calculators use when "Use community price" is on.</li>
+        <li>Data older than a day is fetched again automatically. You can also refresh manually, at most once a minute. Old reports never expire.</li>
+    </ul>
+</body>
+</html>

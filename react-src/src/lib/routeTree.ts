@@ -27,11 +27,11 @@ export const TOP_PAGES: NavPage[] = [
 
 export const NAV_TREE: NavGroup[] = [
   group('price', 'Price Calculator', [
-    // 舊版側欄 Price 群組第一項就是「說明」，順序與之對齊
-    page('explanation', 'explanation'),
-    page('market', 'Market Price Integration'),
-    page('community-price', 'Community Price'),
-    page('price-settings', 'Price Settings'),
+    group('price-config', 'Price Settings', [
+      page('explanation', 'Guide and settings'),
+      page('community-price', 'Community Price'),
+      page('market', 'My prices'),
+    ]),
     page('monster-worth', 'monster worth'),
     group('price-lottery', 'lottery', [
       page('open-item', 'Open Item'),

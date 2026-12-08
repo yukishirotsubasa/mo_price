@@ -29,7 +29,7 @@ Price Calculator 底下的成本頁（Forging、Carpentry、Enchant、Recycle、
 - 不做：NPC 固定價的特殊處理（極少數道具，使用者指示不特別製作）
 - 不做：ROI 欄位（使用者指示移除）
 - 不做：每小時收益（使用者指示改為加算經驗值）
-- 不做：Ctrl+K、排序與篩選等介面狀態的持久化、說明頁修改（使用者指示）
+- 不做：Ctrl+K、排序與篩選等介面狀態的持久化（使用者指示）
 - 不做：Firelord、MonsterWorth、Open Item、Key、Rare Key、Present、MOS Market 的版面改動（它們只受價格層重構影響）
 
 ## 設計
@@ -41,7 +41,7 @@ Price Calculator 底下的成本頁（Forging、Carpentry、Enchant、Recycle、
 | 材料、食物（買入） | 自訂價（第 4 欄）> 市場買價（第 2 欄）> wiki 價 ×100% |
 | 成品、掉落物、開箱（賣出） | 自訂價 > 市場賣價（第 3 欄）> wiki 價 ×0.5（NPC 指定收購品項，即 `npc_base[].temp.content` 中 `spawn === true` 的物品 id）或 ×0.4（其餘） |
 
-社群價開啟時，自訂價、市價與社群價的順序由使用者排列，wiki 價固定最後（見 feature-community-price）；上表是社群價關閉時的順序。
+自訂價、市價與社群價的順序由使用者排列，wiki 價固定最後（見 feature-community-price）；上表是預設順序，社群價排在市價之後。
 
 **價格來源**：每次取價同時回傳來源 `custom`、`market`、`community`、`base`（材料的 wiki 價）、`npc50`、`npc40`、`none`（以上都沒有、價格為 0）。
 徽章用文字：自訂、市價、社群、Wiki、NPC 50%、NPC 40%、無價格（翻譯在各頁加字串時補）。徽章顯示在成品價與材料明細的單價旁，可點擊開啟就地調價。
@@ -146,3 +146,4 @@ Fletching 465 個全有（已實測，releaseJs 內，2026-12-06）。經驗成�
 - `2026-12-06` 推翻「已完成的 task 不補每經驗花費欄」，改為 Forging 兩張表、Carpentry、Recycle 都有每經驗花費欄（使用者指定）
 - `2026-12-06` 選用 每經驗花費的顏色、符號與數字格式沿用利潤欄；利潤與經驗以同一基準相除（Fletching 用成功一件的利潤除以成功一件的經驗）
 - `2026-12-08` 選用 取價來源加入社群價，順序可由使用者排列（見 feature-community-price）
+- `2026-12-08` 推翻「說明頁不修改」，說明頁併入社群價設定（使用者指定，見 ui-price-settings）
