@@ -26,6 +26,7 @@ declare global {
     GENDER_PANTS?: unknown;
     NO_HEAD_HELMETS?: unknown;
     Tower?: unknown;
+    Magic?: unknown;
   }
 }
 
@@ -55,6 +56,7 @@ const releaseGlobalNames = [
   'GENDER_PANTS',
   'NO_HEAD_HELMETS',
   'Tower',
+  'Magic',
   // SkillQuest.prepare() 以全域名稱讀取的配方表與素材 xp 表；
   // 少寫其中一個的版本不能讀到上一版殘留的值，否則算出的獎勵會是錯的
   'ALCHEMY_TABLE_FORMULAS',
@@ -182,6 +184,7 @@ export function buildReleaseData(
     genderPants: requireGlobal('GENDER_PANTS', {}, source) as ReleaseData['genderPants'],
     noHeadHelmets: requireGlobal('NO_HEAD_HELMETS', [], source) as ReleaseData['noHeadHelmets'],
     tower: requireGlobal('Tower', {}, source) as ReleaseData['tower'],
+    magic: requireGlobal('Magic', {}, source) as ReleaseData['magic'],
   };
 }
 

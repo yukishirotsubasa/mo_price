@@ -138,9 +138,18 @@ tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent)
 /* 合計／平均：貼在視窗底部的摘要列，靠右對齊（舊版是表格最後一列） */
 .summary-bar { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: flex-end; align-items: baseline; gap: 10px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 -6px 16px rgba(20, 30, 40, 0.08); font-variant-numeric: tabular-nums; }
 .summary-bar, .summary-values { flex-wrap: wrap; column-gap: 28px; }
-.summary-values { display: flex; align-items: baseline; }
+.summary-values { display: flex; align-items: baseline; justify-content: flex-end; }
 .summary-item { display: inline-flex; align-items: baseline; gap: 10px; }
 .summary-floor .input { width: 72px; margin: 0 6px; }
+/* 有控制項時：第一列是總量與控制項，其餘合計換到第二列 */
+.summary-floor + .summary-values { flex-basis: 100%; }
+.summary-bar { row-gap: 6px; }
+
+/* 塔頁：試算表單在怪物表上方，表格縮高讓兩者同屏 */
+.tower-form { display: grid; gap: 10px; margin: 10px 0; }
+.tower-form .control-row { align-items: flex-start; column-gap: 14px; }
+.tower-form input.input { width: 120px; }
+.tower-table .table-wrap { max-height: max(240px, calc(100vh - 370px)); }
 .summary-label { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85em; }
 .summary-value { color: var(--accent); font-size: 1.15em; }
 

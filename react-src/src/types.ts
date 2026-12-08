@@ -96,6 +96,20 @@ export interface PetItem {
   params?: Dict<any>;
 }
 
+/** window.Magic 的一筆；沒有 params.basic_damage 的是純動畫，不是法術 */
+export interface MagicEntry {
+  name?: string;
+  params?: {
+    basic_damage?: number;
+    penetration?: number;
+    /** 毫秒 */
+    cooldown?: number;
+    min_cooldown?: number;
+    xp?: number;
+    item_id?: number;
+  };
+}
+
 export type MaterialXpTable = Record<string, number>;
 
 export interface ReleaseData {
@@ -142,6 +156,8 @@ export interface ReleaseData {
     /** 塔 key → 英文塔名 */
     obj_names?: Record<string, string>;
   };
+  /** window.Magic：key 是法術 id */
+  magic: Record<string, MagicEntry>;
 }
 
 export type PriceRow = [itemId: number, marketBuy: number, marketSell: number, customPrice: number];

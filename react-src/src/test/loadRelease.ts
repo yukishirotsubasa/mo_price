@@ -16,12 +16,17 @@ export const RELEASE_7649 = 'releaseJs/release_2026_1025.js';
  * 不啟用 SkillQuest 計算。
  */
 export function loadReleaseForTest(releasePath = RELEASE_7649): ReleaseData {
+  return buildReleaseData(releasePath, releasePath, {}, loadReleaseWindowForTest(releasePath) as unknown as Partial<Window>);
+}
+
+/** 執行過 release 檔的 jsdom window，給要呼叫遊戲函式做對照的測試用 */
+export function loadReleaseWindowForTest(releasePath = RELEASE_7649) {
   const code = fs.readFileSync(path.join(projectRoot, releasePath), 'utf-8');
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     runScripts: 'outside-only',
   });
   dom.window.eval(code);
-  return buildReleaseData(releasePath, releasePath, {}, dom.window as unknown as Partial<Window>);
+  return dom.window;
 }
 
 export function loadSharedListsForTest() {
