@@ -30,7 +30,7 @@ describe('ancestorGroupIds', () => {
     expect(ancestorGroupIds(NAV_TREE, 'craft-fungiculture')).toEqual(['price', 'price-craft']);
   });
   it('gather 頁在 gather 群組內', () => {
-    for (const path of ['gather-woodcutting', 'gather-mining', 'gather-fishing', 'gather-farming', 'gather-mushroom']) {
+    for (const path of ['gather-woodcutting', 'gather-mining', 'gather-fishing', 'gather-farming', 'gather-fungiculture']) {
       expect(ancestorGroupIds(NAV_TREE, path)).toEqual(['price', 'price-gather']);
     }
   });

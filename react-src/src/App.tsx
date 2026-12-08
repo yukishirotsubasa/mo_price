@@ -24,7 +24,7 @@ const WoodcuttingPage = lazy(() => import('./pages/WoodcuttingPage').then((m) =>
 const MiningPage = lazy(() => import('./pages/MiningPage').then((m) => ({ default: m.MiningPage })));
 const FishingPage = lazy(() => import('./pages/FishingPage').then((m) => ({ default: m.FishingPage })));
 const FarmingPage = lazy(() => import('./pages/FarmingPage').then((m) => ({ default: m.FarmingPage })));
-const MushroomPage = lazy(() => import('./pages/MushroomPage').then((m) => ({ default: m.MushroomPage })));
+const GatherFungiculturePage = lazy(() => import('./pages/GatherFungiculturePage').then((m) => ({ default: m.GatherFungiculturePage })));
 const KeyPage = lazy(() => import('./pages/KeyPage').then((m) => ({ default: m.KeyPage })));
 const MarketPricePage = lazy(() => import('./pages/MarketPricePage').then((m) => ({ default: m.MarketPricePage })));
 const MonsterBookDebuffPage = lazy(() => import('./pages/MonsterBookDebuffPage').then((m) => ({ default: m.MonsterBookDebuffPage })));
@@ -74,7 +74,7 @@ const pageElements: Record<string, JSX.Element> = {
   'gather-mining': <MiningPage />,
   'gather-fishing': <FishingPage />,
   'gather-farming': <FarmingPage />,
-  'gather-mushroom': <MushroomPage />,
+  'gather-fungiculture': <GatherFungiculturePage />,
   breeding: <BreedingPage />,
   'mos-market': <MosMarketPage />,
   item: <WikiItemPage />,

@@ -61,7 +61,7 @@ export const NAV_TREE: NavGroup[] = [
       page('gather-mining', 'Mining'),
       page('gather-fishing', 'Fishing'),
       page('gather-farming', 'Farming'),
-      page('gather-mushroom', 'Mushroom'),
+      page('gather-fungiculture', 'Fungiculture'),
     ]),
     page('breeding', 'Breeding'),
     page('mos-market', 'MOS Market'),
@@ -86,7 +86,7 @@ export const NAV_TREE: NavGroup[] = [
 ];
 
 /** 改過路徑的頁面：舊路徑 → 新路徑，已分享的連結不失效 */
-export const ROUTE_ALIASES: Record<string, string> = { 'forging-cost': 'anvil' };
+export const ROUTE_ALIASES: Record<string, string> = { 'forging-cost': 'anvil', 'gather-mushroom': 'gather-fungiculture' };
 
 /** 樹中所有頁面，依選單順序攤平 */
 export function flattenPages(nodes: NavNode[]): NavPage[] {

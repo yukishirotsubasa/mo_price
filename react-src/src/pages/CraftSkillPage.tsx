@@ -10,8 +10,6 @@ import { formatNumber } from '../lib/format';
 import type { SkillName } from '../lib/playerProfile';
 import { profitFilters } from '../lib/profitFilters';
 import { buildRecipes, type Recipe } from '../lib/recipes';
-import type { TableFilter } from '../lib/tableFilters';
-import type { ReleaseData } from '../types';
 import { Page, itemCell, materialList } from './common';
 
 // 欄位都是預設顯示；使用者可從欄位選單關掉
@@ -25,21 +23,19 @@ const DEFAULT_HIDDEN: number[] = [];
 export function CraftSkillPage({
   skill,
   title,
-  getRecipes,
-  filters = profitFilters,
+  include,
 }: {
   skill: SkillName;
   title: string;
-  /** 自訂這一頁的配方列（例如 Fungiculture 的製作加種植），沒有時為 object_base 的全部配方；傳入的函式請保持穩定（模組常數） */
-  getRecipes?: (data: ReleaseData) => Recipe[];
-  /** 工具列開關；沒有時為利潤頁共用的兩個。傳入的陣列請保持穩定（模組常數） */
-  filters?: TableFilter<CraftRow>[];
+  /** 只收符合條件的配方（例如 Fungiculture 只收有 consumes 的製作配方）；傳入的函式請保持穩定（模組常數） */
+  include?: (recipe: Recipe) => boolean;
 }) {
   const { data, priceRows, activePlayer, t } = useAppContext();
   const recipes = useMemo(() => {
     if (!data) return [];
-    return getRecipes ? getRecipes(data) : buildRecipes(data.objectBase);
-  }, [data, getRecipes]);
+    const all = buildRecipes(data.objectBase);
+    return include ? all.filter(include) : all;
+  }, [data, include]);
   const skillLevel = activePlayer.skills[skill];
   const rows = useMemo(
     () => (data ? craftRows(recipes, skill, data, priceRows, skillLevel) : []),
@@ -64,7 +60,7 @@ export function CraftSkillPage({
         rows={rows}
         storageKey={`tableHiddenColumns:craft-${skill}`}
         toolbar
-        filters={filters}
+        filters={profitFilters}
         defaultHidden={DEFAULT_HIDDEN}
         rowKey={(row) => row.key}
         renderRow={(row: CraftRow) => {

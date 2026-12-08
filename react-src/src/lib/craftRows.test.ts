@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ReleaseData } from '../types';
 import { loadReleaseForTest } from '../test/loadRelease';
 import { costPerXp, craftRows, hasConsumes } from './craftRows';
-import { plantingRecipes } from './plantingRecipes';
 import { buildRecipes, type Recipe, type RecipeReturn } from './recipes';
 
 const ret = (partial: Partial<RecipeReturn>): RecipeReturn => ({ id: 1, level: 10, xp: 0, count: 1, ...partial });
@@ -158,26 +157,5 @@ describe('7649 資料的 Fungiculture 列', () => {
     expect(priced[0].profitPerXp).toBeCloseTo(4 / 1.8);
     // 玩家 fungiculture 11：成功率 100%
     expect(craftRows([row.recipe], 'fungiculture', raw, [], 11)[0].chanceTexts).toEqual(['100%']);
-  });
-});
-
-describe('7649 資料的 Fungiculture 種植列', () => {
-  it('24 種孢子各一列：消耗 1 個孢子、得 1 朵蘑菇，需求等級與蘑菇物件一致', () => {
-    const raw = loadReleaseForTest();
-    const all = buildRecipes(raw.objectBase);
-    const planting = plantingRecipes(all, raw.itemBase);
-    expect(planting).toHaveLength(24);
-    expect(planting.every((r) => r.planting && r.consumes.length === 1 && r.consumes[0].count === 1)).toBe(true);
-    // 孢子的 min_fungiculture 與蘑菇物件 return 的 level 相同
-    for (const r of planting) {
-      const mushroom = all.find((a) => a.objectIndex === r.objectIndex)!;
-      expect(r.returns.map((e) => e.level)).toEqual(mushroom.returns.map((e) => e.level));
-    }
-    const first = planting.find((r) => r.consumes[0].id === 4239)!;
-    expect(first.returns).toMatchObject([{ id: 4215, level: 1, count: 1, xp: 5 }]);
-    // 孢子買價 20、蘑菇售價 30：淨利 10，每經驗花費 10 ÷ 5
-    const [row] = craftRows([first], 'fungiculture', raw, [[4239, 20, 0, 20], [4215, 0, 30, 30]]);
-    expect(row.profit).toBeCloseTo(10);
-    expect(row.profitPerXp).toBeCloseTo(2);
   });
 });

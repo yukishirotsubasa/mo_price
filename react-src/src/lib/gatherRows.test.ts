@@ -110,7 +110,7 @@ describe('7649 資料的 gather 列', () => {
     expect(gatherRows(recipes, 'farming', raw, [])).toHaveLength(54);
   });
 
-  it('mushroom：fungiculture 沒有 consumes 的 24 列，需求等級 1 至 115', () => {
+  it('fungiculture 採集： 沒有 consumes 的 24 列，需求等級 1 至 115', () => {
     const rows = gatherRows(recipes, 'fungiculture', raw, []);
     expect(rows).toHaveLength(24);
     expect(Math.max(...rows.map((row) => row.levelRange?.max ?? 0))).toBe(115);

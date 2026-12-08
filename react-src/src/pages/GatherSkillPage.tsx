@@ -17,7 +17,7 @@ const DEFAULT_HIDDEN: number[] = [];
 /**
  * gather 技能頁：列出 object_base 內該技能的採集物件，以目前玩家的技能等級算各產出的成功率，
  * 每次採集的期望產值與期望經驗。沒有材料成本與利潤。
- * Woodcutting、Mining、Fishing、Farming、Mushroom 各自一頁，共用這個元件。
+ * Woodcutting、Mining、Fishing、Farming、Fungiculture 各自一頁，共用這個元件。
  */
 export function GatherSkillPage({ skill, title }: { skill: SkillName; title: string }) {
   const { data, priceRows, activePlayer, t } = useAppContext();

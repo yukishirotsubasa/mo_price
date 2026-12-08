@@ -28,7 +28,7 @@ updated: 2026-12-08
 | monster worth | `monster-worth` |
 | lottery（子群組） | Open Item `open-item`、Key `key`、Rare Key `rare-key`、Present `present` |
 | craft（子群組） | Anvil `anvil`、forging Furnace `forging-furnace`、Jewelry `craft-jewelry`、Fletching `craft-fletching`、Carpentry `carpentry-cost`、Alchemy `craft-alchemy`、Cooking `craft-cooking`、Wizardry `craft-wizardry`、Fungiculture `craft-fungiculture`、Enchanting `enchanting-cost`、Recycle `recycle`、Firelord Set `firelord-set` |
-| gather（子群組） | woodcutting `gather-woodcutting`、mining `gather-mining`、fishing `gather-fishing`、farming `gather-farming`、mushroom `gather-mushroom` |
+| gather（子群組） | woodcutting `gather-woodcutting`、mining `gather-mining`、fishing `gather-fishing`、farming `gather-farming`、fungiculture `gather-fungiculture` |
 | Breeding | `breeding` |
 | MOS Market | `mos-market` |
 
@@ -74,3 +74,4 @@ Wiki 群組內容不變。Emulator 群組：Player Vision `player-vision`、Equi
 - `2026-12-08` 選用 Price Calculator 底下建立「價格設定」子群組，放說明與設定、社群價格、我的價格（使用者指定）
 - `2026-12-08` 選用 craft 群組的 Forging 改名 Anvil，其下加 forging Furnace（使用者指定）
 - `2026-12-08` 推翻「既有 hash 路徑不變」於 Anvil 一頁：改為 `anvil`（使用者指定），舊路徑 `forging-cost` 轉址
+- `2026-12-08` 推翻「gather 項目 mushroom」，改為 fungiculture（依技能名稱，使用者指定）；路徑 `gather-fungiculture`，舊路徑轉址

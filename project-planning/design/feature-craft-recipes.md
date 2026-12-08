@@ -20,8 +20,7 @@ Jewelry、Alchemy、Cooking、Wizardry 等製作，以及 woodcutting、mining�
 ## 範圍
 
 - 做：把 `object_base[i].params.results[]` 轉成統一的配方格式（含成功率、依序抽、期望值、期望經驗）
-- 做：craft 頁 Jewelry、Fletching、Alchemy、Cooking、Wizardry、Fungiculture；gather 頁 woodcutting、mining、fishing、farming、mushroom
-- 做：Fungiculture 頁含孢子種植（24 種孢子長成蘑菇），可用開關分開看製作與種植
+- 做：craft 頁 Jewelry、Fletching、Alchemy、Cooking、Wizardry、Fungiculture；gather 頁 woodcutting、mining、fishing、farming、fungiculture
 - 做：forging Furnace 頁放 Furnace、Magma Furnace 的冶煉表（23 筆）；Anvil 頁（`FORGE_FORMULAS`）提供技能種類過濾
 - 不做：Breeding 祭壇配方（使用者指示本輪不做）
 - 不做：`health` 技能的寶箱掉落表（與製作無關）
@@ -47,7 +46,7 @@ Jewelry、Alchemy、Cooking、Wizardry 等製作，以及 woodcutting、mining�
 | mining | 57 個礦物物件 | 57 | gather/mining |
 | fishing | 26 個釣具物件 | 26 | gather/fishing |
 | farming | 54 個物件 | 54 | gather/farming |
-| fungiculture（採集） | 24 個蘑菇物件 | 24 | gather/mushroom |
+| fungiculture（採集） | 24 個蘑菇物件 | 24 | gather/Fungiculture |
 
 Alchemy Table 與 Kettle 的筆數與 `ALCHEMY_TABLE_FORMULAS`（173）、`KETTLE_FORMULAS`（54 = 11 + 43）一致，所以這兩張表不另外讀，一律以 `object_base` 為單一來源。
 Fletching 例外：沒有 `fletching` 技能出現在 `object_base`，它用 `FLETCHING_FORMULAS`（155 筆，欄位 `item_id`、`level`、`chance`、`pattern`），成功率固定。
@@ -86,11 +85,6 @@ Fletching 與 Anvil 同屬公式型：期望成本是「成功一件」的材料
 （資料來源：releaseJs 內，2026-12-08 於 dev server 讀 `window.FORGE_FORMULAS`）。`chance` 為 0 的 6 筆（皆 forging、`only_smelt`）不列，表上 1247 列。
 Anvil 與 Recycle（同樣來自 `FORGE_FORMULAS`）的工具列都有鍛造、製箭、巫術三個技能開關，可複選（彼此為或），再與利潤開關為且。箭矢在另一張 `FLETCHING_FORMULAS`（Fletching 頁），兩表成品不重複。
 
-**孢子種植**（Fungiculture 頁，`plantingRecipes`）：孢子物品的 `params.fungiculture_id` 指向蘑菇物件（908–931），`min_fungiculture` 為需求等級
-（資料來源：releaseJs 內，2026-12-08 於 dev server 讀 `window.item_base`、`window.object_base`，版本 7649，共 24 種）。
-遊戲流程是 Sawdust（`item_base[4243]`）蓋成木屑田、澆水、撒孢子。每列消耗 1 個孢子、收 1 朵蘑菇（使用者確認），產出、成功率與經驗取自蘑菇物件，其餘欄位算法同製作類；木屑田可重複使用，不計成本。
-工具列的「製作」`Make`、「添加孢子」`Add spore` 兩個開關彼此為或，再與利潤開關為且。
-
 **採集頁**：沒有材料成本，所以沒有淨利與每經驗花費。每個 result 一列，期望產值與期望經驗同上；欄位含物件名稱、需求等級、產出（物品圖加各項自身的成功率）、期望產值、期望經驗。
 需求等級欄顯示該列所有 return 的 `最低~最高`（相同則只顯示一個數字），玩家該技能等級低於最低需求才變色。
 `requires_one_from` 的工具不顯示。排序為 `object_base` 索引再 results 順序。
@@ -121,5 +115,5 @@ Anvil 與 Recycle（同樣來自 `FORGE_FORMULAS`）的工具列都有鍛造、�
 - `2026-12-08` 選用 Anvil 頁加技能種類過濾器（使用者指定）
 - `2026-12-08` 選用 Recycle 頁加同一組技能種類過濾器（使用者指定）
 - `2026-12-08` 推翻「Anvil 沿用 `forging-cost` 路徑」，改為新路徑 `anvil`（使用者指定）
-- `2026-12-08` 選用 Fungiculture 頁加孢子種植列：只算孢子成本、收 1 朵（使用者確認）；未選 Sawdust 每次計入成本
-- `2026-12-08` 選用 種植列與製作列同一張表加過濾開關；未選 同頁兩張表、同表不加開關
+- `2026-12-08` 否決 craft/Fungiculture 頁加孢子種植列，因為採集頁已有同樣內容（使用者指出）
+- `2026-12-08` 推翻「蘑菇採集頁叫 mushroom」，改為依技能名稱叫 Fungiculture（使用者指定）；路徑改為 `gather-fungiculture`，舊路徑 `gather-mushroom` 轉址
