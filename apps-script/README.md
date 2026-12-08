@@ -108,6 +108,8 @@ Invoke-RestMethod -Method Post -Uri 'https://script.google.com/macros/s/XXXX/exe
 | `adminListSavers` | 列出每個讀取代碼的道具數、最後更新時間、可疑價格；可疑多的排前面 |
 | `adminPreviewDelete` | 列出 `adminDelete` 會刪哪些列，不改資料 |
 | `adminDelete` | 刪除符合目標的列 |
+| `adminPreviewPurge` | 列出 `adminPurge` 會清掉什麼，不改資料 |
+| `adminPurge` | 清除過舊資料 |
 | `adminBackup` | 把 `prices` 複製到雲端硬碟的新試算表 |
 
 刪除前先在 `Admin` 檔開頭填目標並儲存：
@@ -120,6 +122,18 @@ const TARGET_ITEM_ID = null; // 或道具 id
 - 只填代碼：刪那個人的全部資料。只填道具 id：刪**所有人**這個道具的資料。兩個都填：刪那個人的這個道具。
 - 刪完把目標改回 `''` 和 `null`，避免下次誤執行。
 - 刪錯用試算表的 **檔案 → 版本記錄** 還原，或先跑 `adminBackup`。
+
+清除過舊資料前，在 `Admin` 檔開頭填天數並儲存（可以一直留著）：
+
+```js
+const PURGE_OLDER_THAN_DAYS = 90;
+```
+
+- 買價和賣價各看自己的更新時間：過舊的那一邊清空，兩邊都沒有值才移除整列。
+- 價格沒變但還有效的，回報者重新上傳一次就會更新時間。
+- 沒有更新時間的列（手動填的）不會被清。
+- 清錯用 **檔案 → 版本記錄** 還原，或先跑 `adminBackup`。
+- 沒有排程：只有你手動執行才清。
 
 ### 要知道的
 

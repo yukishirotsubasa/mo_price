@@ -199,5 +199,7 @@
     "Uploaded prices cannot be withdrawn": "上傳到社群的價格無法撤回",
     "Custom prices are not uploaded": "自訂價格不會上傳",
     "Create a write name in Guide and settings first": "請先到「說明與設定」頁建立寫入名稱",
-    "Reporter identity": "回報身分"
+    "Reporter identity": "回報身分",
+    "Upload selected": "上傳選取",
+    "and {count} items in total": "等 {count} 項"
 }

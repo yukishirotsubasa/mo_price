@@ -1,7 +1,7 @@
 // apps-script/Admin.js 與 Code.js 同一個全域範圍，在假的 Apps Script 服務上跑
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const read = (file: string) => readFileSync(path.resolve(__dirname, '../../../apps-script', file), 'utf-8');
 const code = read('Code.js');
@@ -12,7 +12,7 @@ const B = `s_${'b'.repeat(32)}`;
 const C = `s_${'c'.repeat(32)}`;
 const HEADER = ['item_id', 'saver_id', 'buy', 'buy_at', 'sell', 'sell_at'];
 
-function load(rows: unknown[][], target: { code?: string; itemId?: string } = {}) {
+function load(rows: unknown[][], target: { code?: string; itemId?: string; days?: string } = {}) {
   const table: unknown[][] = [[...HEADER], ...rows.map((row) => [...row])];
   const backup: unknown[][] = [];
   const log: string[] = [];
@@ -66,12 +66,13 @@ function load(rows: unknown[][], target: { code?: string; itemId?: string } = {}
   let source = admin;
   if (target.code !== undefined) source = source.replace("const TARGET_CODE = '';", `const TARGET_CODE = ${JSON.stringify(target.code)};`);
   if (target.itemId !== undefined) source = source.replace('const TARGET_ITEM_ID = null;', `const TARGET_ITEM_ID = ${target.itemId};`);
+  if (target.days !== undefined) source = source.replace('const PURGE_OLDER_THAN_DAYS = null;', `const PURGE_OLDER_THAN_DAYS = ${target.days};`);
   const names = Object.keys(globals);
   const script = new Function(
     ...names,
-    `${code}\n${source}\nreturn { adminListSavers, adminPreviewDelete, adminDelete, adminBackup };`,
+    `${code}\n${source}\nreturn { adminListSavers, adminPreviewDelete, adminDelete, adminBackup, adminPreviewPurge, adminPurge };`,
   )(...names.map((name) => globals[name as keyof typeof globals])) as Record<
-    'adminListSavers' | 'adminPreviewDelete' | 'adminDelete' | 'adminBackup',
+    'adminListSavers' | 'adminPreviewDelete' | 'adminDelete' | 'adminBackup' | 'adminPreviewPurge' | 'adminPurge',
     () => void
   >;
   const data = () => table.slice(1).filter((row) => row[0] !== '').map((row) => [row[0], row[1]]);
@@ -156,5 +157,64 @@ describe('apps-script/Admin.js', () => {
     expect(env.backup).toHaveLength(6);
     expect(env.backup[0]).toEqual(HEADER);
     expect(env.log[0]).toContain('已備份 5 列');
+  });
+});
+
+describe('apps-script/Admin.js 清除過舊資料', () => {
+  const DAY = 86_400_000;
+  const NOW = 1_800_000_000_000;
+  const old = NOW - 100 * DAY;
+  const fresh = NOW - DAY;
+  const rows = [
+    [1, A, 100, old, 200, old], // 兩邊都舊
+    [2, A, 100, old, 200, fresh], // 只有買價舊
+    [3, B, 100, fresh, '', ''], // 還新
+    [4, B, '', '', 200, old], // 唯一有值的那邊舊
+    [5, C, 100, '', '', ''], // 沒有時間
+  ];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('預覽只報數量，不改資料', () => {
+    const env = load(rows, { days: '90' });
+    env.script.adminPreviewPurge();
+    expect(env.log[0]).toContain('整列移除 2 列，另清空 1 個單邊價格');
+    expect(env.table.slice(1)).toEqual(rows);
+  });
+
+  it('清除：舊的那一邊清空，兩邊都沒了才移除列', () => {
+    const env = load(rows, { days: '90' });
+    env.script.adminPurge();
+    expect(env.table.slice(1, 4)).toEqual([
+      [2, A, '', '', 200, fresh],
+      [3, B, 100, fresh, '', ''],
+      [5, C, 100, '', '', ''],
+    ]);
+    expect(env.data()).toHaveLength(3);
+    expect(env.lock.held).toBe(false);
+  });
+
+  it('只有單邊過舊、沒有整列要移除時也會寫回', () => {
+    const env = load([rows[1]], { days: '90' });
+    env.script.adminPurge();
+    expect(env.table[1]).toEqual([2, A, '', '', 200, fresh]);
+  });
+
+  it('天數內的資料不動', () => {
+    const env = load(rows, { days: '101' });
+    env.script.adminPurge();
+    expect(env.table.slice(1)).toEqual(rows);
+  });
+
+  it('天數沒填或不是正整數就拒絕', () => {
+    for (const days of [undefined, '0', '1.5', "'90'"]) {
+      const env = load(rows, { days });
+      expect(() => env.script.adminPurge()).toThrow('PURGE_OLDER_THAN_DAYS');
+      expect(env.table.slice(1)).toEqual(rows);
+    }
   });
 });

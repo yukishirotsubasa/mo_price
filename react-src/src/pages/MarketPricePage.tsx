@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DataTable } from '../components/DataTable';
+import { itemName } from '../components/ItemDisplay';
 import { Modal } from '../components/Modal';
 import { PriceCell } from '../components/PriceCell';
 import { useAppContext } from '../context/AppContext';
@@ -24,6 +25,18 @@ import { type PriceRow } from '../types';
 import { type UploadItem } from '../lib/uploadQueue';
 import { Page, itemCell } from './common';
 
+const UPLOAD_LOG_LIMIT = 5;
+const NAMES_SHOWN = 3;
+
+/** 一次上傳在畫面上的紀錄；全部上傳不列名稱，只記數量 */
+interface UploadJob {
+  key: number;
+  ids: number[];
+  all: boolean;
+  state: 'uploading' | 'done' | 'failed';
+  message?: string;
+}
+
 async function loadGoogleSheetRows(urlOrId: string): Promise<PriceRow[]> {
   const spreadsheetId = urlOrId.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)?.[1] ?? urlOrId;
   if (!spreadsheetId) throw new Error('無效 Google Sheet URL 或 ID');
@@ -31,34 +44,52 @@ async function loadGoogleSheetRows(urlOrId: string): Promise<PriceRow[]> {
 }
 
 export function MarketPricePage() {
-  const { data, t, ownPriceRows: priceRows, setPriceRows, community } = useAppContext();
+  const { data, t, language, ownPriceRows: priceRows, setPriceRows, community } = useAppContext();
   const [url, setUrl] = useState(readLastSheetUrl);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   // 載入或匯入的列與本機有衝突時暫存在這裡，等使用者逐筆選擇
   const [pending, setPending] = useState<{ rows: PriceRow[]; conflicts: PriceConflict[]; choices: Record<number, 'old' | 'new'> } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [confirmUpload, setConfirmUpload] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState('');
+  // 等待確認的上傳：全部或勾選的
+  const [confirmUpload, setConfirmUpload] = useState<'all' | 'selected' | null>(null);
+  const [jobs, setJobs] = useState<UploadJob[]>([]);
+  const jobKey = useRef(0);
+  const [selected, setSelected] = useState<Set<string | number>>(() => new Set());
   const [needName, setNeedName] = useState(false);
   if (!data) return null;
 
   const hasCommunity = Boolean(community.config);
   const hasName = normalizeWriteName(community.settings.writeName) !== null;
   const allUploads = uploadItems(priceRows);
-  const upload = async (items: UploadItem[]) => {
+  const selectedUploads = uploadItems(priceRows.filter((row) => selected.has(row[0])));
+  /** picked：按「上傳選取」當下勾的列，含沒有東西可傳的（只有自訂價） */
+  const upload = async (items: UploadItem[], all = false, picked: Set<string | number> = new Set()) => {
     if (!hasName) {
       setNeedName(true);
       return;
     }
-    setUploadStatus('');
+    const key = (jobKey.current += 1);
+    const ids = items.map(([itemId]) => itemId);
+    setJobs((current) => [...current, { key, ids, all, state: 'uploading' as const }].slice(-UPLOAD_LOG_LIMIT));
+    const finish = (patch: Partial<UploadJob>) =>
+      setJobs((current) => current.map((job) => (job.key === key ? { ...job, ...patch } : job)));
     try {
-      const result = await community.submit(items);
-      setUploadStatus(`${t('Submitted')}: ${result.saved}`);
+      await community.submit(items);
+      finish({ state: 'done' });
+      // 只取消這次勾的；等待期間新勾的保留
+      if (picked.size) setSelected((current) => new Set([...current].filter((id) => !picked.has(id))));
     } catch (err) {
-      setUploadStatus(communityErrorText(t, err));
+      finish({ state: 'failed', message: communityErrorText(t, err) });
     }
   };
+  const askUpload = (kind: 'all' | 'selected') => (hasName ? setConfirmUpload(kind) : setNeedName(true));
+  const nameList = (ids: number[], limit = NAMES_SHOWN) => {
+    const names = ids.slice(0, limit).map((id) => itemName(id, data, t)).join(language.startsWith('zh') ? '、' : ', ');
+    return ids.length > limit ? `${names} ${t('and {count} items in total').replace('{count}', String(ids.length))}` : names;
+  };
+  const jobStatus = (job: UploadJob) =>
+    job.state === 'uploading' ? t('Uploading') : job.state === 'done' ? t('Submitted') : job.message;
 
   const applyRows = (rows: PriceRow[], choices: Record<number, 'old' | 'new'>) => {
     setPriceRows(mergePriceRowsByChoice(rows, priceRows, choices));
@@ -222,23 +253,43 @@ export function MarketPricePage() {
                 className="button primary"
                 type="button"
                 disabled={!allUploads.length}
-                onClick={() => (hasName ? setConfirmUpload(true) : setNeedName(true))}
+                onClick={() => askUpload('all')}
               >
                 {t('Upload all')} ({allUploads.length})
+              </button>
+              <button className="button" type="button" disabled={!selectedUploads.length} onClick={() => askUpload('selected')}>
+                {t('Upload selected')} ({selectedUploads.length})
               </button>
               {hasName ? (
                 <span>
                   {t('Name prefix')}: <strong>{writeNamePrefix(community.settings.writeName)}</strong>
                 </span>
               ) : null}
-              {community.uploading ? <span className="muted">{t('Uploading')}: {community.uploading}</span> : null}
-              {uploadStatus ? <span className="muted" role="status">{uploadStatus}</span> : null}
+              {/* 離開本頁再回來時紀錄已清掉，仍要看得出還有東西在排隊 */}
+              {community.uploading && !jobs.some((job) => job.state === 'uploading') ? (
+                <span className="muted">
+                  {t('Uploading')}: {community.uploading}
+                </span>
+              ) : null}
             </div>
+            {jobs.length ? (
+              <ul className="upload-log" role="status">
+                {jobs.map((job) => (
+                  <li key={job.key}>
+                    <span>{job.all ? `${t('All')} (${job.ids.length})` : nameList(job.ids)}</span>
+                    <span className={job.state === 'failed' ? 'upload-failed' : 'muted'}>{jobStatus(job)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
         <DataTable
           toolbar
           storageKey="tableHiddenColumns:market:price-list"
+          selection={
+            hasCommunity ? { selected, onChange: setSelected, label: (row) => itemName(row[0], data, t) } : undefined
+          }
           headers={[t('Id'), t('Image'), t('Value'), t('market buy'), t('market sell'), t('custom price'), ...(hasCommunity ? [''] : [])]}
           rows={priceRows}
           rowKey={(row) => row[0]}
@@ -352,28 +403,31 @@ export function MarketPricePage() {
       ) : null}
       {confirmUpload ? (
         <Modal
-          title={t('Upload all')}
-          onClose={() => setConfirmUpload(false)}
+          title={t(confirmUpload === 'all' ? 'Upload all' : 'Upload selected')}
+          onClose={() => setConfirmUpload(null)}
           actions={
             <>
               <button
                 className="button primary"
                 type="button"
                 onClick={() => {
-                  setConfirmUpload(false);
-                  void upload(allUploads);
+                  const all = confirmUpload === 'all';
+                  setConfirmUpload(null);
+                  void upload(all ? allUploads : selectedUploads, all, all ? undefined : selected);
                 }}
               >
                 {t('Confirm')}
               </button>
-              <button className="button" type="button" onClick={() => setConfirmUpload(false)}>
+              <button className="button" type="button" onClick={() => setConfirmUpload(null)}>
                 {t('Cancel')}
               </button>
             </>
           }
         >
           <p>
-            {t('Upload all')}: {allUploads.length}
+            {confirmUpload === 'all'
+              ? `${t('All')} (${allUploads.length})`
+              : nameList(selectedUploads.map(([itemId]) => itemId), selectedUploads.length)}
           </p>
           <p>{t('Uploaded prices cannot be withdrawn')}</p>
           <p className="muted">{t('Custom prices are not uploaded')}</p>

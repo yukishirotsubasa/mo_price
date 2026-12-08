@@ -199,5 +199,7 @@
     "Uploaded prices cannot be withdrawn": "上传到社群的价格无法撤回",
     "Custom prices are not uploaded": "自定义价格不会上传",
     "Create a write name in Guide and settings first": "请先到“说明与设置”页创建写入名称",
-    "Reporter identity": "回报身份"
+    "Reporter identity": "回报身份",
+    "Upload selected": "上传所选",
+    "and {count} items in total": "等 {count} 项"
 }

@@ -41,6 +41,16 @@ interface DataTableProps<T> {
   /** 點列的回呼；index 是 rows 的原始索引 */
   onRowClick?: (row: T, index: number) => void;
   rowClassName?: (row: T, index: number) => string | undefined;
+  /**
+   * 最左邊多一欄勾選框（不算在 headers 內，欄位隱藏的索引不受影響）。以 rowKey 辨識列；
+   * 表頭勾選框作用在目前搜尋／篩選出的列，被濾掉的已勾列維持勾選。
+   */
+  selection?: {
+    selected: Set<string | number>;
+    onChange: (next: Set<string | number>) => void;
+    /** 勾選框的無障礙名稱 */
+    label: (row: T) => string;
+  };
 }
 
 type SortState = { col: number; dir: 'asc' | 'desc' } | null;
@@ -126,6 +136,7 @@ export function DataTable<T>({
   defaultSort = null,
   onRowClick,
   rowClassName,
+  selection,
 }: DataTableProps<T>) {
   const { t } = useAppContext();
   // hasToolbar 代表可排序／篩選；showToolbar 才是畫面上有沒有那一列控制項
@@ -269,7 +280,17 @@ export function DataTable<T>({
     end = Math.min(order.length, Math.ceil((scrollTop + viewHeight) / rowHeight) + OVERSCAN);
   }
   const slice = order.slice(start, end);
-  const colSpan = Math.max(visibleCols.length, 1);
+  const colSpan = Math.max(visibleCols.length, 1) + (selection ? 1 : 0);
+
+  const keyOf = (rowIndex: number) => (rowKey ? rowKey(rows[rowIndex], rowIndex) : rowIndex);
+  const shownKeys = selection ? order.map(keyOf) : [];
+  const checkedCount = selection ? shownKeys.filter((key) => selection.selected.has(key)).length : 0;
+  const setChecked = (keys: Array<string | number>, checked: boolean) => {
+    if (!selection) return;
+    const next = new Set(selection.selected);
+    keys.forEach((key) => (checked ? next.add(key) : next.delete(key)));
+    selection.onChange(next);
+  };
 
   return (
     <div className="data-table-block">
@@ -321,6 +342,20 @@ export function DataTable<T>({
         <table className={useVirtual ? 'is-virtual' : undefined} aria-rowcount={order.length + 1}>
           <thead>
             <tr>
+              {selection ? (
+                <th className="select-col">
+                  <input
+                    type="checkbox"
+                    aria-label={t('Select All')}
+                    title={t('Select All')}
+                    ref={(input) => {
+                      if (input) input.indeterminate = checkedCount > 0 && checkedCount < shownKeys.length;
+                    }}
+                    checked={shownKeys.length > 0 && checkedCount === shownKeys.length}
+                    onChange={(event) => setChecked(shownKeys, event.target.checked)}
+                  />
+                </th>
+              ) : null}
               {visibleCols.map((col, position) => {
                 const active = sort?.col === col ? sort.dir : null;
                 const sortable = hasToolbar && headers[col] !== '';
@@ -362,6 +397,16 @@ export function DataTable<T>({
                   className={[onRowClick ? 'clickable' : '', rowClassName?.(row, rowIndex) ?? ''].join(' ').trim() || undefined}
                   onClick={onRowClick ? () => onRowClick(row, rowIndex) : undefined}
                 >
+                  {selection ? (
+                    <td className="select-col">
+                      <input
+                        type="checkbox"
+                        aria-label={selection.label(row)}
+                        checked={selection.selected.has(keyOf(rowIndex))}
+                        onChange={(event) => setChecked([keyOf(rowIndex)], event.target.checked)}
+                      />
+                    </td>
+                  ) : null}
                   {visibleCols.map((col, position) => (
                     <td key={col} className={frozen && position === 0 ? 'freeze' : undefined}>
                       {cells[col]}

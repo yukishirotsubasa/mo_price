@@ -6,6 +6,9 @@
 const TARGET_CODE = ''; // 讀取代碼 s_...，貼整段分享字串 名稱#s_... 也可以
 const TARGET_ITEM_ID = null; // 道具 id，例如 37
 
+// ---- 清除過舊資料：超過幾天沒更新就清掉；null 代表還沒設定 ----
+const PURGE_OLDER_THAN_DAYS = null; // 例如 90
+
 /** 價格和比較基準差到幾倍算可疑 */
 const OUTLIER_FACTOR = 5;
 const OUTLIER_EXAMPLES = 5;
@@ -47,13 +50,31 @@ function adminDelete() {
     const kept = data.filter(function (row) {
       return !target.matches(row);
     });
-    if (kept.length) sheet.getRange(2, 1, kept.length, HEADERS.length).setValues(kept);
-    // 用清空而不是刪列：試算表不允許刪掉所有非凍結列
-    sheet.getRange(2 + kept.length, 1, rows.length - kept.length, HEADERS.length).clearContent();
-    SpreadsheetApp.flush();
+    writeRows_(sheet, rows.length, kept);
     return matched;
   });
   logRows_('已刪除：' + target.label + '，共 ' + removed.length + ' 列', removed);
+}
+
+/** 只列出 adminPurge 會清掉什麼，不改資料 */
+function adminPreviewPurge() {
+  const cutoff = readCutoff_();
+  const plan = withLock_(function (sheet) {
+    return planPurge_(readRows_(sheet).filter(isDataRow_), cutoff);
+  });
+  logPurge_('預覽（沒有清除任何資料）', plan, cutoff);
+}
+
+/** 清掉超過 PURGE_OLDER_THAN_DAYS 沒更新的價格。清錯可以用「檔案 → 版本記錄」還原 */
+function adminPurge() {
+  const cutoff = readCutoff_();
+  const plan = withLock_(function (sheet) {
+    const rows = readRows_(sheet);
+    const result = planPurge_(rows.filter(isDataRow_), cutoff);
+    if (result.removed.length || result.clearedSides) writeRows_(sheet, rows.length, result.kept);
+    return result;
+  });
+  logPurge_('已清除', plan, cutoff);
 }
 
 /** 把 prices 複製到雲端硬碟裡一份新的試算表（預設只有你看得到） */
@@ -84,6 +105,66 @@ function withLock_(task) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** 用 kept 取代原本的 oldCount 列資料 */
+function writeRows_(sheet, oldCount, kept) {
+  if (kept.length) sheet.getRange(2, 1, kept.length, HEADERS.length).setValues(kept);
+  // 用清空而不是刪列：試算表不允許刪掉所有非凍結列
+  if (oldCount > kept.length) sheet.getRange(2 + kept.length, 1, oldCount - kept.length, HEADERS.length).clearContent();
+  SpreadsheetApp.flush();
+}
+
+function readCutoff_() {
+  const days = PURGE_OLDER_THAN_DAYS;
+  if (!(Number.isInteger(days) && days >= 1)) throw new Error('請先在檔案開頭把 PURGE_OLDER_THAN_DAYS 填成 1 以上的整數');
+  return Date.now() - days * 86400000;
+}
+
+/**
+ * 買價和賣價各自依更新時間判斷：過舊的那一邊清空，兩邊都沒了才移除整列。
+ * 沒有更新時間的（手動填的資料）無法判斷，保留。
+ */
+function planPurge_(rows, cutoff) {
+  const kept = [];
+  const removed = [];
+  let clearedSides = 0;
+  rows.forEach(function (row) {
+    const next = row.slice();
+    let stale = 0;
+    [
+      [2, 3],
+      [4, 5],
+    ].forEach(function (side) {
+      const at = Number(next[side[1]]);
+      if (at > 0 && at < cutoff) {
+        next[side[0]] = '';
+        next[side[1]] = '';
+        stale += 1;
+      }
+    });
+    if (stale && next[2] === '' && next[4] === '') {
+      removed.push(row);
+    } else {
+      kept.push(next);
+      clearedSides += stale;
+    }
+  });
+  return { kept: kept, removed: removed, clearedSides: clearedSides };
+}
+
+function logPurge_(action, plan, cutoff) {
+  logRows_(
+    action +
+      '：' +
+      formatTime_(cutoff) +
+      ' 之前沒更新的資料。整列移除 ' +
+      plan.removed.length +
+      ' 列，另清空 ' +
+      plan.clearedSides +
+      ' 個單邊價格',
+    plan.removed,
+  );
 }
 
 function readRows_(sheet) {
