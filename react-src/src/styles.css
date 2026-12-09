@@ -326,6 +326,7 @@ button.source-badge.is-clickable:hover { border-color: var(--accent); }
 .material-breakdown tr.is-top-cost td { background: var(--warn-bg); font-weight: 600; }
 .material-breakdown tr.is-top-cost td:last-child::after { content: ' ★'; }
 .price-editor-field { display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; gap: 8px; }
+.price-editor-preview { margin: 4px 0 12px; padding: 10px; background: var(--panel-2); border: 1px dashed var(--line); border-radius: 6px; }
 .price-cell { width: 120px; min-width: 80px; text-align: right; }
 .input.is-invalid { border-color: var(--danger); color: var(--danger); }
 .material-detail-cell { display: grid; gap: 6px; }

@@ -41,8 +41,8 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
   );
   const inUse = data
     ? ([
-        [t('buy price'), resolveMaterialPrice(itemId, data.itemBase, draftRows)],
-        [t('sell price'), resolveSellPrice(itemId, data, draftRows)],
+        [t('market buy'), resolveMaterialPrice(itemId, data.itemBase, draftRows)],
+        [t('market sell'), resolveSellPrice(itemId, data, draftRows)],
       ] as const)
     : [];
 
@@ -104,9 +104,9 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
             />
           </label>
         ))}
+        {/* 唯讀的預覽區，用底色框和上面的輸入欄分開 */}
         {inUse.length ? (
-          <div className="stack">
-            <strong>{t('Price in use')}</strong>
+          <div className="stack price-editor-preview">
             {inUse.map(([label, { price, source }]) => (
               <div key={label} className="price-editor-field">
                 <span>{label}</span>
