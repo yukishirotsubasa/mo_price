@@ -17,7 +17,7 @@
 - [design/feature-player-profile.md](design/feature-player-profile.md) — 玩家技能設定：從排行榜更新技能等級（新增玩家時自動一次，之後手動）、多玩家切換、等級不足變色，供成功率與 Equipment 使用
   keywords: 玩家設定, 玩家技能, playerskills, 技能等級匯入, 玩家切換, 更新失敗, 等級不足變色, player.profiles
 - [design/feature-profit-calculation.md](design/feature-profit-calculation.md) — 成本頁損益：利潤、每經驗花費、價格來源徽章、缺價格處理、就地調價、期望經驗、價格層與 Recycle 排除規則
-  keywords: 損益計算, 利潤, 每經驗花費, 價格來源, 期望成本, 期望經驗, getMaterialPrice, 就地調價, Recycle
+  keywords: 損益計算, 利潤, 每經驗花費, 價格來源, 期望成本, 期望經驗, getMaterialPrice, 右鍵改價, 就地調價, Recycle
 - [design/feature-craft-recipes.md](design/feature-craft-recipes.md) — 製作與採集配方：object_base results 轉統一格式，成功率隨技能、依序抽、期望產值與期望經驗，craft 與 gather 各技能頁
   keywords: 配方轉換層, object_base, results, craft, gather, 成功率, next, we_only, Jewelry, Alchemy, Kettle
 - [design/feature-combat-level.md](design/feature-combat-level.md) — 戰鬥等級試算：wiki 公式、帶入目前玩家的戰鬥技能、手動調整比較

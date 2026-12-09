@@ -119,7 +119,7 @@ thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); fon
 tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent); }
 /* 物品圖片：對齊舊版 components.css（圖片 + 原生 title tooltip，名稱僅供搜尋） */
 .item-container { display: inline-block; position: relative; vertical-align: middle; }
-.item-image { display: inline-block; vertical-align: middle; margin: 1px; border: 1px solid #ddd; background-repeat: no-repeat; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.item-image { display: inline-block; vertical-align: middle; margin: 1px; border: 1px solid #ddd; background-repeat: no-repeat; transition: border-color 0.2s, box-shadow 0.2s; }
 .item-image:hover { border-color: #007bff; box-shadow: 0 0 3px rgba(0, 123, 255, 0.5); }
 /* 寬高限 1px：只靠 clip 時，隱藏文字仍會撐大捲動區（表格最右欄會出現多餘留白與橫向捲軸） */
 .item-search-text { position: absolute; left: 1px; top: 1px; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -142,6 +142,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--panel-2) 65%, transparent)
 .editable { min-width: 80px; background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
 .modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.42); z-index: 20; }
 .modal.modal-wide { width: min(760px, calc(100vw - 32px)); }
+/* 彈窗本身取得焦點只是讓鍵盤操作有起點，不畫框 */
+.modal:focus { outline: none; }
 .modal { max-height: calc(100vh - 32px); overflow: auto; width: min(520px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-shadow: var(--shadow); }
 .modified-details { display: grid; gap: 6px; font-size: 13px; }
 .modified-details .old-value { color: var(--danger); }

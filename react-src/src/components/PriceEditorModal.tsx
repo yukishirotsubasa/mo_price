@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { parsePriceInput, priceRowFromInputs, savePriceEdit } from '../data/priceStore';
+import { parsePriceInput, priceRowFromInputs, resolveMaterialPrice, resolveSellPrice, savePriceEdit } from '../data/priceStore';
+import { effectivePriceRows } from '../lib/communityPrice';
 import { formatNumber } from '../lib/format';
 import { itemName } from './ItemDisplay';
 import { Modal } from './Modal';
+import { SourceBadge } from './SourceBadge';
 
 /**
  * 就地調價彈窗：修改單一物品的市場買價、市場賣價、自訂價。
@@ -11,7 +13,7 @@ import { Modal } from './Modal';
  * 所以全站用 priceRows 的計算會立即重算。讀寫的都是本機價格，社群價只列出供參考。
  */
 export function PriceEditorModal({ itemId }: { itemId: number }) {
-  const { data, t, ownPriceRows, setPriceRows, communityPrices, closePriceEditor } = useAppContext();
+  const { data, t, ownPriceRows, setPriceRows, community, communityPrices, closePriceEditor } = useAppContext();
   const existing = ownPriceRows.find((row) => Number(row[0]) === itemId);
   const shared = communityPrices.get(itemId);
   const [marketBuy, setMarketBuy] = useState(String(existing?.[1] ?? 0));
@@ -24,6 +26,25 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
     customPrice: parsePriceInput(customPrice),
   };
   const valid = parsed.marketBuy !== null && parsed.marketSell !== null && parsed.customPrice !== null;
+
+  // 依目前輸入值與取價順序算出計算頁會採用的價格，改了不會生效時看得出來；輸入無效的欄位沿用原值
+  const draftRows = effectivePriceRows(
+    [
+      priceRowFromInputs(itemId, {
+        marketBuy: parsed.marketBuy ?? existing?.[1] ?? 0,
+        marketSell: parsed.marketSell ?? existing?.[2] ?? 0,
+        customPrice: parsed.customPrice ?? existing?.[3] ?? 0,
+      }),
+    ],
+    new Map(shared ? [[itemId, shared]] : []),
+    community.settings,
+  );
+  const inUse = data
+    ? ([
+        [t('buy price'), resolveMaterialPrice(itemId, data.itemBase, draftRows)],
+        [t('sell price'), resolveSellPrice(itemId, data, draftRows)],
+      ] as const)
+    : [];
 
   const save = () => {
     const { marketBuy: buy, marketSell: sell, customPrice: custom } = parsed;
@@ -42,6 +63,8 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
     <Modal
       title={`${t('Edit price')}: ${data ? itemName(itemId, data, t) : `Item ${itemId}`} (#${itemId})`}
       onClose={closePriceEditor}
+      // 不預設要改哪一欄
+      autoFocusFirst={false}
       actions={
         <>
           <button className="button primary" type="button" disabled={!valid} onClick={save}>
@@ -76,10 +99,24 @@ export function PriceEditorModal({ itemId }: { itemId: number }) {
               type="text"
               inputMode="decimal"
               value={value}
+              onFocus={(event) => event.target.select()}
               onChange={(event) => setValue(event.target.value)}
             />
           </label>
         ))}
+        {inUse.length ? (
+          <div className="stack">
+            <strong>{t('Price in use')}</strong>
+            {inUse.map(([label, { price, source }]) => (
+              <div key={label} className="price-editor-field">
+                <span>{label}</span>
+                <span>
+                  {formatNumber(price, 2)} <SourceBadge source={source} translate={t} />
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
     </Modal>
   );

@@ -186,7 +186,7 @@ function Sidebar({ route }: { route: string }) {
 
 function AppContent() {
   const route = useHashRoute(DEFAULT_ROUTE);
-  const { loading, error, t, priceEditorItemId } = useAppContext();
+  const { loading, error, t, priceEditorItemId, openPriceEditor } = useAppContext();
   const current = allRoutes.find((item) => item.path === route) ?? rootRoute;
   const mainRef = useRef<HTMLElement>(null);
   const firstRoute = useRef(true);
@@ -203,6 +203,19 @@ function AppContent() {
     }
     mainRef.current?.focus({ preventScroll: true });
   }, [current.path]);
+
+  // 道具圖右鍵開調價彈窗。全站只掛一個監聽，其他地方與 Shift+右鍵保留瀏覽器原生選單
+  useEffect(() => {
+    const onContextMenu = (event: MouseEvent) => {
+      if (event.shiftKey) return;
+      const target = (event.target as Element).closest<HTMLElement>('[data-item-id]');
+      if (!target) return;
+      event.preventDefault();
+      openPriceEditor(Number(target.dataset.itemId));
+    };
+    document.addEventListener('contextmenu', onContextMenu);
+    return () => document.removeEventListener('contextmenu', onContextMenu);
+  }, [openPriceEditor]);
 
   return (
     <div className="app-shell">

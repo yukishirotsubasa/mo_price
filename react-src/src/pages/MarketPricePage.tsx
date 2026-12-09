@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { DataTable } from '../components/DataTable';
-import { itemName } from '../components/ItemDisplay';
+import { ItemDisplay, itemName } from '../components/ItemDisplay';
 import { Modal } from '../components/Modal';
 import { PriceCell } from '../components/PriceCell';
 import { useAppContext } from '../context/AppContext';
@@ -377,7 +377,10 @@ export function MarketPricePage() {
               <tbody>
                 {pending.conflicts.map((conflict) => (
                   <tr key={conflict.itemId}>
-                    <td>{itemCell(data, t, conflict.itemId)}</td>
+                    {/* 衝突視窗列的是匯入當下的舊值，這裡不給右鍵改價 */}
+                    <td>
+                      <ItemDisplay itemId={conflict.itemId} data={data} translate={t} priceEdit={false} />
+                    </td>
                     <td>{conflictValues(conflict.oldRow)}</td>
                     <td>{conflictValues(conflict.newRow)}</td>
                     <td>

@@ -77,11 +77,14 @@ export function ItemDisplay({
   data,
   translate,
   showId = false,
+  priceEdit = true,
 }: {
   itemId: number;
   data: Pick<ReleaseData, 'itemBase' | 'imageSheet' | 'fletchingFormulas' | 'arrowMaterialImg'>;
   translate: (key: string) => string;
   showId?: boolean;
+  /** 右鍵改價入口：`data-item-id` 供全站的 contextmenu 監聽辨識 */
+  priceEdit?: boolean;
 }) {
   const item = findItem(data.itemBase, itemId);
   if (!item) return <span className="item-fallback" title={translate('unknown_item')}>[{itemId}]</span>;
@@ -101,12 +104,15 @@ export function ItemDisplay({
     style = arrowStyle(itemId, data);
   }
 
+  const title = priceEdit ? `${name}\n${translate('Right click')}: ${translate('Edit price')}` : name;
+  const priceEditId = priceEdit ? itemId : undefined;
+
   // 與舊版一致：有圖時只顯示圖片，名稱走原生 title tooltip；
   // 名稱文字以視覺隱藏的 item-search-text 保留（供瀏覽器 Ctrl+F 搜尋）。
   // 無圖時退回顯示名稱的 fallback 小標籤。
   if (!style) {
     return (
-      <span className="item-fallback" title={name}>
+      <span className="item-fallback" title={title} data-item-id={priceEditId}>
         {name}
         {showId ? ` #${itemId}` : ''}
       </span>
@@ -114,7 +120,7 @@ export function ItemDisplay({
   }
   return (
     <span className="item-container">
-      <span className="item-image" title={name} data-item-id={itemId} style={style} />
+      <span className="item-image" title={title} data-item-id={priceEditId} style={style} />
       <span className="item-search-text">{`${name} ${item.name}${showId ? ` #${itemId}` : ''}`}</span>
     </span>
   );
