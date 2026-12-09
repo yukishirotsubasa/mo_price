@@ -221,6 +221,14 @@ export interface TrainingSettings {
   locks?: Readonly<Record<number, readonly string[]>>;
   /** 限量材料的持有數量；不在表中的材料不限 */
   stock?: Readonly<Record<number, number>>;
+  /** 收藏的配方與等級區間（練 from 級到 to 級，涵蓋 from ≤ 等級 < to）；該級有可用的收藏時只在收藏之間挑 */
+  preferred?: readonly PreferredRange[];
+}
+
+export interface PreferredRange {
+  key: string;
+  from: number;
+  to: number;
 }
 
 export interface TrainingSegment {
@@ -271,7 +279,7 @@ function pickOption(
   remaining: ReadonlyMap<number, number>,
   used: ReadonlyMap<string, number>,
 ): Picked | null {
-  const { metric, excluded, locks } = settings;
+  const { metric, excluded, locks, preferred } = settings;
   const attempt = (option: TrainingOption | undefined): Picked | null => {
     if (!option || option.level > level || excluded?.has(option.key)) return null;
     const action = option.evaluate(level);
@@ -283,13 +291,18 @@ function pickOption(
     const picked = attempt(options.find((entry) => entry.key === key));
     if (picked) return picked;
   }
-  let best: Picked | null = null;
-  for (const option of options) {
-    const picked = attempt(option);
-    if (!picked || metricScore(picked.action, metric) === null) continue;
-    if (!best || isBetter(picked.action, best.action, metric)) best = picked;
-  }
-  return best;
+  const best = (pool: readonly TrainingOption[]) => {
+    let top: Picked | null = null;
+    for (const option of pool) {
+      const picked = attempt(option);
+      if (!picked || metricScore(picked.action, metric) === null) continue;
+      if (!top || isBetter(picked.action, top.action, metric)) top = picked;
+    }
+    return top;
+  };
+  // 收藏涵蓋這一級的配方先挑；都用不了（未解鎖、被排除、材料用完）才回到全部配方
+  const favoriteKeys = new Set(preferred?.filter((range) => range.from <= level && level < range.to).map((range) => range.key));
+  return (favoriteKeys.size ? best(options.filter((option) => favoriteKeys.has(option.key))) : null) ?? best(options);
 }
 
 /** 逐級挑配方（限量材料用完時同一級中途換手），連續同一配方併成一段 */

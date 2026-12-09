@@ -69,6 +69,16 @@ button, input, select { font: inherit; }
 .training button.training-stock { padding: 2px 8px 2px 4px; font-variant-numeric: tabular-nums; }
 .training-stock .input { width: 110px; }
 .training .training-hint { margin: 0 0 6px; font-size: 12px; }
+.training-coverage { display: flex; height: 8px; margin: 8px 0 4px; border-radius: 4px; overflow: hidden; background: var(--line); gap: 1px; }
+.training-coverage span { flex: 1; background: var(--line); }
+.training-coverage span.covered { background: var(--accent); }
+.training-favorite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 6px 0; border-top: 1px solid var(--line); }
+.training-favorite-name { flex: 1 1 260px; }
+.training-favorite-range { display: inline-flex; align-items: center; gap: 6px; }
+.training .training-favorite-range .input { width: 72px; }
+/* 區間上限已不高於目前等級：淡化但保留；涵蓋目前等級：強調 */
+.training-favorite.expired .training-favorite-name { color: var(--muted); text-decoration: line-through; opacity: 0.8; }
+.training-favorite.active .training-favorite-name { color: var(--accent); font-weight: 700; }
 .recipe-search { width: 100%; margin-bottom: 8px; }
 .recipe-list.table-wrap { max-height: 55vh; margin-bottom: 8px; }
 .recipe-pick { display: flex; align-items: center; gap: 6px; text-align: left; }

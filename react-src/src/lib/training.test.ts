@@ -66,6 +66,38 @@ describe('planTraining', () => {
     ]);
   });
 
+  it('收藏涵蓋的等級只在收藏之間挑；區間外與用不了時回到自動', () => {
+    // 不收藏時等級 3 起自動換 strong；收藏 cheap 涵蓋 1–4 級就一直用 cheap，第 4 級起沒涵蓋才換回 strong
+    const preferred = [{ key: 'cheap', from: 1, to: 4 }];
+    expect(planTraining(options, settings({ preferred })).map((s) => [s.from, s.to, s.option?.key])).toEqual([
+      [1, 4, 'cheap'],
+      [4, 5, 'strong'],
+    ]);
+    // 收藏被排除或還沒解鎖：回到全部配方
+    expect(planTraining(options, settings({ preferred, excluded: new Set(['cheap']) })).map((s) => s.option?.key ?? null)).toEqual([null, 'strong']);
+    expect(planTraining(options, settings({ preferred: [{ key: 'strong', from: 1, to: 5 }] })).map((s) => [s.from, s.to, s.option?.key])).toEqual([
+      [1, 3, 'cheap'],
+      [3, 5, 'strong'],
+    ]);
+  });
+
+  it('收藏區間重疊時用目前指標挑；手動指定優先於收藏', () => {
+    const preferred = [
+      { key: 'cheap', from: 1, to: 5 },
+      { key: 'strong', from: 1, to: 5 },
+    ];
+    expect(planTraining(options, settings({ preferred })).map((s) => [s.from, s.to, s.option?.key])).toEqual([
+      [1, 3, 'cheap'],
+      [3, 5, 'strong'],
+    ]);
+    expect(planTraining(options, settings({ preferred, metric: 'money' })).map((s) => s.option?.key)).toEqual(['cheap']);
+    expect(planTraining(options, settings({ preferred, locks: { 4: ['cheap'] } })).map((s) => [s.from, s.to, s.option?.key])).toEqual([
+      [1, 3, 'cheap'],
+      [3, 4, 'strong'],
+      [4, 5, 'cheap'],
+    ]);
+  });
+
   it('沒有可用配方的等級自成一段並標記', () => {
     const segments = planTraining([strong], settings());
     expect(segments[0]).toMatchObject({ from: 1, to: 3, option: null, actions: 0, netCost: null });

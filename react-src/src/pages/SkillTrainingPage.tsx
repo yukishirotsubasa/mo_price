@@ -4,10 +4,12 @@ import { profitCell } from '../components/ProfitCell';
 import { RecipePickerModal, type RecipeChoice } from '../components/RecipePickerModal';
 import { StockChip } from '../components/StockChip';
 import { useAppContext } from '../context/AppContext';
+import { useTrainingFavorites } from '../hooks/useTrainingFavorites';
 import { MAX_TRAINING_LEVEL } from '../data/releaseData';
 import { levelValue, parseLevelInput } from '../lib/equipment';
 import { formatNumber, percent } from '../lib/format';
 import { savedXp } from '../lib/playerProfile';
+import { favoriteStatus, findFavorite, toggleFavorite, uncoveredRanges, updateRange } from '../lib/trainingFavorites';
 import {
   TRAINING_SKILLS,
   affordableActions,
@@ -56,6 +58,7 @@ function SkillTrainingSimulator() {
   const [adjustments, setAdjustments] = useState<Adjustments>(NO_ADJUSTMENTS);
   const patch = (change: Partial<Adjustments>) => setAdjustments((prev) => ({ ...prev, ...change }));
   // 開窗當下的路徑、那一段與配方清單；視窗裡排除配方會讓路徑重算，這份不跟著變，視窗才不會關掉或跳動
+  const [favorites, updateFavorites] = useTrainingFavorites();
   const [picking, setPicking] = useState<{ segments: TrainingSegment[]; segment: TrainingSegment; choices: RecipeChoice[] } | null>(null);
 
   const levelXp = data?.levelXp ?? [];
@@ -69,6 +72,15 @@ function SkillTrainingSimulator() {
   const metric = adjustments.metric ?? defaultMetric(skill);
 
   const options = useMemo(() => (data ? trainingOptions(skill, data, priceRows) : []), [data, priceRows, skill]);
+  // 目前技能的收藏；配方已不在這個版本的不參與計算（面板仍列出，標示已失效）
+  const skillFavorites = useMemo(
+    () => favorites.items.filter((entry) => entry.skill === skill).sort((a, b) => a.from - b.from || a.to - b.to),
+    [favorites.items, skill],
+  );
+  const preferred = useMemo(() => {
+    const keys = new Set(options.map((option) => option.key));
+    return skillFavorites.filter((entry) => keys.has(entry.key));
+  }, [skillFavorites, options]);
   const segments = useMemo(
     () =>
       planTraining(options, {
@@ -81,8 +93,9 @@ function SkillTrainingSimulator() {
         excluded: new Set(adjustments.excluded),
         locks: adjustments.locks,
         stock: adjustments.stock,
+        preferred: favorites.prefer ? preferred : undefined,
       }),
-    [options, data, from, startXp, to, metric, doubleXp, adjustments.excluded, adjustments.locks, adjustments.stock],
+    [options, data, from, startXp, to, metric, doubleXp, adjustments.excluded, adjustments.locks, adjustments.stock, favorites.prefer, preferred],
   );
   // labels 給按鈕與已排除清單：同名的配方（同一成品、不同材料）補上材料才分得出來
   const { names, labels } = useMemo(() => {
@@ -186,6 +199,99 @@ function SkillTrainingSimulator() {
       '—'
     );
 
+  /** 收藏這一段的配方：區間取這段的整數等級（練 from 級到 to 級）；已收藏就取消 */
+  const toggleSegmentFavorite = (segment: TrainingSegment) => {
+    if (!segment.option) return;
+    const key = segment.option.key;
+    updateFavorites((prev) => ({ ...prev, items: toggleFavorite(prev.items, skill, key, segment.from, segment.to) }));
+  };
+
+  const favoritePanel = () => {
+    const gaps = to > from && favorites.prefer ? uncoveredRanges(preferred, from, to) : [];
+    return (
+      <div className="panel panel-pad training-favorites">
+        <div className="control-row">
+          <strong>{t('Favorite recipes')}</strong>
+          <label className="table-filter">
+            <input
+              type="checkbox"
+              checked={favorites.prefer}
+              onChange={(event) => updateFavorites((prev) => ({ ...prev, prefer: event.target.checked }))}
+            />
+            {t('Use saved recipes')}
+          </label>
+        </div>
+        {skillFavorites.length === 0 ? <p className="muted">{t('No favorite recipes yet')}</p> : null}
+        {skillFavorites.length > 0 && to > from && favorites.prefer ? (
+          <>
+            <div className="training-coverage" aria-hidden="true">
+              {Array.from({ length: to - from }, (_, index) => (
+                <span key={index} className={preferred.some((entry) => entry.from <= from + index && from + index < entry.to) ? 'covered' : ''} />
+              ))}
+            </div>
+            {gaps.length ? (
+              <p className="muted training-hint">
+                {t('Uncovered levels')}：{gaps.map(([start, end]) => `${start} → ${end}`).join('、')}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+        {skillFavorites.map((entry) => {
+          const valid = options.some((option) => option.key === entry.key);
+          const status = favoriteStatus(entry, from);
+          return (
+            <div key={entry.key} className={`training-favorite ${status}`} data-status={status}>
+              <span className="training-favorite-name">
+                {labels.get(entry.key) ?? entry.key}
+                {valid ? null : <span className="significant"> · {t('No longer available')}</span>}
+              </span>
+              <span className="training-favorite-range">
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  max={MAX_TRAINING_LEVEL - 1}
+                  step={1}
+                  aria-label={t('Range start')}
+                  value={entry.from}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (event.target.value !== '' && Number.isInteger(value)) {
+                      updateFavorites((prev) => ({ ...prev, items: updateRange(prev.items, skill, entry.key, { from: value }) }));
+                    }
+                  }}
+                />
+                →
+                <input
+                  className="input"
+                  type="number"
+                  min={2}
+                  max={MAX_TRAINING_LEVEL}
+                  step={1}
+                  aria-label={t('Range end')}
+                  value={entry.to}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (event.target.value !== '' && Number.isInteger(value)) {
+                      updateFavorites((prev) => ({ ...prev, items: updateRange(prev.items, skill, entry.key, { to: value }) }));
+                    }
+                  }}
+                />
+              </span>
+              <button
+                className="button"
+                type="button"
+                onClick={() => updateFavorites((prev) => ({ ...prev, items: toggleFavorite(prev.items, skill, entry.key, entry.from, entry.to) }))}
+              >
+                {t('Delete')}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   const levelInput = (label: string, value: string, onChange: (value: string) => void) => (
     <label className="field">
       <span className="muted">{label}</span>
@@ -225,11 +331,15 @@ function SkillTrainingSimulator() {
                 setPicking(null);
               }}
             >
-              {TRAINING_SKILLS.map((name) => (
-                <option key={name} value={name}>
-                  {t(name)}
-                </option>
-              ))}
+              {TRAINING_SKILLS.map((name) => {
+                const count = favorites.items.filter((entry) => entry.skill === name).length;
+                return (
+                  <option key={name} value={name}>
+                    {t(name)}
+                    {count ? ` ★${count}` : ''}
+                  </option>
+                );
+              })}
             </select>
           </label>
           {levelInput(t('current level'), currentText, (current) => {
@@ -334,9 +444,21 @@ function SkillTrainingSimulator() {
                         <td>{profitCell(segment.netCost === null ? null : 0 - segment.netCost)}</td>
                         <td>
                           {option ? (
-                            <button className="button" type="button" onClick={() => toggleExcluded(option.key)}>
-                              {t('Exclude')}
-                            </button>
+                            <div className="training-recipe">
+                              <button
+                                className="button"
+                                type="button"
+                                aria-pressed={!!findFavorite(favorites.items, skill, option.key)}
+                                title={t(findFavorite(favorites.items, skill, option.key) ? 'Unfavorite' : 'Favorite')}
+                                aria-label={t(findFavorite(favorites.items, skill, option.key) ? 'Unfavorite' : 'Favorite')}
+                                onClick={() => toggleSegmentFavorite(segment)}
+                              >
+                                {findFavorite(favorites.items, skill, option.key) ? '★' : '☆'}
+                              </button>
+                              <button className="button" type="button" onClick={() => toggleExcluded(option.key)}>
+                                {t('Exclude')}
+                              </button>
+                            </div>
                           ) : null}
                         </td>
                       </tr>
@@ -347,6 +469,8 @@ function SkillTrainingSimulator() {
             </div>
           </>
         )}
+
+        {favoritePanel()}
 
         {picking ? (
           <RecipePickerModal

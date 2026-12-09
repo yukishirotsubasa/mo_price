@@ -221,5 +221,12 @@
     "Excluded": "已排除",
     "Restore": "恢复",
     "Current experience": "当前经验",
-    "Click a material to enter how many you own": "点材料可填持有数量"
+    "Click a material to enter how many you own": "点材料可填持有数量",
+    "Favorite recipes": "最爱配方",
+    "Use saved recipes": "使用储存配方",
+    "No favorite recipes yet": "还没有最爱配方，在分段表按 ☆ 加入",
+    "No longer available": "已失效",
+    "Uncovered levels": "未涵盖的等级",
+    "Range start": "区间起点",
+    "Range end": "区间终点"
 }
