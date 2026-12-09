@@ -314,6 +314,8 @@ table.is-virtual thead th { white-space: nowrap; }
 .divider { width: 100%; border: 0; border-top: 1px solid var(--line); }
 .explanation-content table { margin: 8px 0; }
 .explanation-content li { margin: 4px 0; }
+/* 說明頁的重點紅字（views/explanation_v2*.html） */
+.explanation-content .key-point { color: var(--danger); }
 .source-badge.source-community { border-style: dashed; border-color: var(--accent); }
 .source-badge.source-none { border-color: var(--danger); color: var(--danger); }
 button.source-badge.is-clickable { cursor: pointer; font: inherit; font-size: 0.75em; line-height: 1.6; }
