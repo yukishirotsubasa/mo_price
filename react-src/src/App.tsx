@@ -100,13 +100,13 @@ interface RouteItem {
   element: JSX.Element;
 }
 
-const DEFAULT_ROUTE = TOP_PAGES[0].path;
+const DEFAULT_ROUTE = 'explanation';
 const allRoutes: RouteItem[] = [...TOP_PAGES, ...flattenPages(NAV_TREE)].map((item) => ({
   path: item.path,
   label: item.label,
   element: pageElements[item.path],
 }));
-const rootRoute = allRoutes[0];
+const rootRoute = allRoutes.find((item) => item.path === DEFAULT_ROUTE) ?? allRoutes[0];
 
 function Sidebar({ route }: { route: string }) {
   const { t, languages, language, setLanguage, theme, setTheme, data } = useAppContext();
