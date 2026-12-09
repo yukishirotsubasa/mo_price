@@ -84,3 +84,44 @@ export function uncoveredRanges(favorites: readonly PreferredRange[], from: numb
   }
   return ranges;
 }
+
+// ---------------------------------------------------------------------------
+// 分享碼：SK1/<技能>/<配方 key（URI 編碼）>:<from>-<to>,…（沒有收藏為 `SK1/<技能>/`）
+// 只含配方與整數等級區間；不含等級、經驗與玩家資料
+// ---------------------------------------------------------------------------
+
+const SHARE_PREFIX = 'SK1/';
+
+export function encodeFavorites(skill: TrainingSkill, items: readonly TrainingFavorite[]): string {
+  const entries = items.filter((entry) => entry.skill === skill).map((entry) => `${encodeURIComponent(entry.key)}:${entry.from}-${entry.to}`);
+  return `${SHARE_PREFIX}${skill}/${entries.join(',')}`;
+}
+
+/** 解析分享碼；格式不符回 null，不拋出。區間不合法（不在等級範圍、起點不小於終點）的項目會被丟棄；版本裡不存在的配方保留，之後標為已失效 */
+export function decodeFavorites(text: string): { skill: TrainingSkill; items: TrainingFavorite[] } | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith(SHARE_PREFIX)) return null;
+  const [skill, body, ...extra] = trimmed.slice(SHARE_PREFIX.length).split('/');
+  if (extra.length > 0 || body === undefined || !TRAINING_SKILLS.includes(skill as TrainingSkill)) return null;
+  const raw: unknown[] = [];
+  if (body !== '') {
+    for (const entry of body.split(',')) {
+      const match = /^([^:]+):(\d{1,3})-(\d{1,3})$/.exec(entry);
+      if (!match) return null;
+      let key: string;
+      try {
+        key = decodeURIComponent(match[1]);
+      } catch {
+        return null;
+      }
+      raw.push({ skill, key, from: Number(match[2]), to: Number(match[3]) });
+    }
+  }
+  return { skill: skill as TrainingSkill, items: parseFavorites({ items: raw }).items };
+}
+
+/** 匯入合併：同技能同配方以匯入的區間為準，其餘收藏不動 */
+export function mergeFavorites(existing: readonly TrainingFavorite[], imported: readonly TrainingFavorite[]): TrainingFavorite[] {
+  const incoming = new Set(imported.map((entry) => `${entry.skill}:${entry.key}`));
+  return [...existing.filter((entry) => !incoming.has(`${entry.skill}:${entry.key}`)), ...imported];
+}

@@ -26,8 +26,8 @@
   keywords: 塔, Tower, towerMonsters, towerExp, Bonus Exp, next_cathedral_npc_id, 戰鬥經驗, 魔法經驗
 - [design/feature-community-price.md](design/feature-community-price.md) — 社群價格：Google Sheet 加 Apps Script、寫入名稱與讀取代碼分開、白名單、多人取價、快取與進入計算的優先序
   keywords: 社群價格, communityPrice, Apps Script, 白名單, 讀取代碼, community.settings, saver_id, 管理腳本
-- [design/feature-skill-training.md](design/feature-skill-training.md) — 生活技能練功模擬：目前到目標等級的推薦配方路徑、次數與材料合計、2 倍經驗、最愛配方（手動收藏與等級區間），藥水規則備查
-  keywords: 技能練功, 練功模擬, 推薦路徑, 目前經驗, 配方搜尋, 材料持有量, 最愛配方, trainingFavorites
+- [design/feature-skill-training.md](design/feature-skill-training.md) — 生活技能練功模擬：目前到目標等級的推薦配方路徑、次數與材料合計、2 倍經驗、最愛配方（手動收藏與等級區間）與分享碼，藥水規則備查
+  keywords: 技能練功, 練功模擬, 推薦路徑, 目前經驗, 配方搜尋, 最愛配方, 分享配方, trainingFavorites
 
 ## 畫面
 
@@ -47,7 +47,7 @@
   keywords: 社群價格頁, CommunityPricePage, community-price, 重新抓取, 採用價格
 - [design/ui-price-settings.md](design/ui-price-settings.md) — 說明與設定頁：回報身分、白名單與取價設定並排、新版操作說明
   keywords: 說明與設定, 價格設定, PriceSettings, ExplanationPage, ReporterIdentity, 優先序, 白名單, 讀取代碼
-- [design/ui-skill-training.md](design/ui-skill-training.md) — 側欄 Emulator 分類下的技能練功頁：輸入、合計、分段表、已排除、最愛配方面板
-  keywords: 技能練功頁, SkillTrainingPage, skill-training, Emulator, 分段表, 最愛配方
+- [design/ui-skill-training.md](design/ui-skill-training.md) — 側欄 Emulator 分類下的技能練功頁：輸入、合計、分段表、已排除、最愛配方面板、分享配方
+  keywords: 技能練功頁, SkillTrainingPage, skill-training, Emulator, 分段表, 最愛配方, 分享配方
 
 ## 其他規劃文件

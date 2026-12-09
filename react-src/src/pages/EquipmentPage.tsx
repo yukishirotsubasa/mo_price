@@ -38,6 +38,7 @@ import {
   type RequirementKey,
   type StatKey,
 } from '../lib/equipment';
+import { copyText } from '../lib/clipboard';
 import { formatNumber } from '../lib/format';
 import { readStorage, writeStorage } from '../lib/storage';
 import type { ItemBaseItem, ReleaseData } from '../types';
@@ -59,14 +60,6 @@ function readJson(key: string): unknown {
   } catch {
     return null;
   }
-}
-
-function copyText(text: string): Promise<boolean> {
-  if (!navigator.clipboard) return Promise.resolve(false);
-  return navigator.clipboard.writeText(text).then(
-    () => true,
-    () => false,
-  );
 }
 
 /** 部位下拉中代表「整箱套裝」的值 */

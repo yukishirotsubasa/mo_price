@@ -6,10 +6,20 @@ import { StockChip } from '../components/StockChip';
 import { useAppContext } from '../context/AppContext';
 import { useTrainingFavorites } from '../hooks/useTrainingFavorites';
 import { MAX_TRAINING_LEVEL } from '../data/releaseData';
+import { copyText } from '../lib/clipboard';
 import { levelValue, parseLevelInput } from '../lib/equipment';
 import { formatNumber, percent } from '../lib/format';
 import { savedXp } from '../lib/playerProfile';
-import { favoriteStatus, findFavorite, toggleFavorite, uncoveredRanges, updateRange } from '../lib/trainingFavorites';
+import {
+  decodeFavorites,
+  encodeFavorites,
+  favoriteStatus,
+  findFavorite,
+  mergeFavorites,
+  toggleFavorite,
+  uncoveredRanges,
+  updateRange,
+} from '../lib/trainingFavorites';
 import {
   TRAINING_SKILLS,
   affordableActions,
@@ -59,6 +69,8 @@ function SkillTrainingSimulator() {
   const patch = (change: Partial<Adjustments>) => setAdjustments((prev) => ({ ...prev, ...change }));
   // 開窗當下的路徑、那一段與配方清單；視窗裡排除配方會讓路徑重算，這份不跟著變，視窗才不會關掉或跳動
   const [favorites, updateFavorites] = useTrainingFavorites();
+  const [importText, setImportText] = useState('');
+  const [shareStatus, setShareStatus] = useState('');
   const [picking, setPicking] = useState<{ segments: TrainingSegment[]; segment: TrainingSegment; choices: RecipeChoice[] } | null>(null);
 
   const levelXp = data?.levelXp ?? [];
@@ -292,6 +304,61 @@ function SkillTrainingSimulator() {
     );
   };
 
+  const shareCode = encodeFavorites(skill, favorites.items);
+
+  /** 貼上分享碼匯入：只合併進該代碼的技能，同配方以匯入的區間為準；不是目前技能就切過去 */
+  const importCode = () => {
+    const decoded = decodeFavorites(importText);
+    if (!decoded) {
+      setShareStatus(t('Invalid code!'));
+      return;
+    }
+    updateFavorites((prev) => ({ ...prev, items: mergeFavorites(prev.items, decoded.items) }));
+    if (decoded.skill !== skill) {
+      setSkill(decoded.skill);
+      setAdjustments(NO_ADJUSTMENTS);
+      setPicking(null);
+    }
+    setShareStatus(`${t('Imported')} ${t(decoded.skill)} × ${decoded.items.length}`);
+    setImportText('');
+  };
+
+  const sharePanel = () => (
+    <section className="panel panel-pad stack training-share">
+      <strong>{t('Share recipes')}</strong>
+      <div className="field">
+        <label htmlFor="training-share-code">{t('Share code')}</label>
+        <input id="training-share-code" className="input" readOnly value={shareCode} onFocus={(event) => event.target.select()} />
+      </div>
+      <div className="button-list">
+        <button
+          className="button"
+          type="button"
+          disabled={skillFavorites.length === 0}
+          onClick={async () => setShareStatus((await copyText(shareCode)) ? t('Copied') : t('Copy failed'))}
+        >
+          {t('Copy code')}
+        </button>
+      </div>
+      <div className="control-row">
+        <input
+          className="input pv-grow"
+          placeholder={t('Paste code')}
+          aria-label={t('Paste code')}
+          value={importText}
+          onChange={(event) => setImportText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && importText.trim()) importCode();
+          }}
+        />
+        <button className="button" type="button" disabled={!importText.trim()} onClick={importCode}>
+          {t('Apply')}
+        </button>
+      </div>
+      {shareStatus ? <div className="muted" role="status">{shareStatus}</div> : null}
+    </section>
+  );
+
   const levelInput = (label: string, value: string, onChange: (value: string) => void) => (
     <label className="field">
       <span className="muted">{label}</span>
@@ -507,6 +574,8 @@ function SkillTrainingSimulator() {
             </div>
           </div>
         ) : null}
+
+        {sharePanel()}
       </div>
     </Page>
   );
