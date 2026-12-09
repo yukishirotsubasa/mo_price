@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { itemName } from '../components/ItemDisplay';
 import { profitCell } from '../components/ProfitCell';
-import { RecipePickerModal } from '../components/RecipePickerModal';
+import { RecipePickerModal, type RecipeChoice } from '../components/RecipePickerModal';
 import { StockChip } from '../components/StockChip';
 import { useAppContext } from '../context/AppContext';
 import { MAX_TRAINING_LEVEL } from '../data/releaseData';
@@ -55,8 +55,8 @@ function SkillTrainingSimulator() {
   const [doubleXp, setDoubleXp] = useState(false);
   const [adjustments, setAdjustments] = useState<Adjustments>(NO_ADJUSTMENTS);
   const patch = (change: Partial<Adjustments>) => setAdjustments((prev) => ({ ...prev, ...change }));
-  /** 開著配方視窗的那一段（以起始經驗識別） */
-  const [picking, setPicking] = useState<number | null>(null);
+  // 開窗當下的路徑、那一段與配方清單；視窗裡排除配方會讓路徑重算，這份不跟著變，視窗才不會關掉或跳動
+  const [picking, setPicking] = useState<{ segments: TrainingSegment[]; segment: TrainingSegment; choices: RecipeChoice[] } | null>(null);
 
   const levelXp = data?.levelXp ?? [];
   // 有保存的目前經驗時，目前等級由經驗反推
@@ -115,11 +115,11 @@ function SkillTrainingSimulator() {
   /** 從這段的哪一級開始能用這個配方 */
   const startLevel = (segment: TrainingSegment, option: TrainingOption) => Math.max(segment.from, Math.ceil(option.level));
 
-  /** 某段可換的配方（含段內途中才解鎖、限量材料還夠的），依目前指標由好到差；不能自動挑的排在後面 */
+  /** 某段可換的配方（含段內途中才解鎖、限量材料還夠的，以及已排除的），依目前指標由好到差；不能自動挑的排在後面 */
   const choices = (segment: TrainingSegment) => {
     const { remaining, used } = stateBefore(segments, segment, adjustments.stock);
     return options
-      .filter((option) => startLevel(segment, option) < segment.to && !excluded.has(option.key))
+      .filter((option) => startLevel(segment, option) < segment.to)
       .map((option) => ({ option, action: option.evaluate(startLevel(segment, option)) }))
       .filter(({ option, action }) => action.xp > 0 && affordableActions(action.materials, remaining, used.get(option.key)) > 0)
       .map((entry) => ({ ...entry, score: metricScore(entry.action, metric) ?? -Infinity }))
@@ -127,12 +127,13 @@ function SkillTrainingSimulator() {
   };
 
   // 選到途中才解鎖的配方時，解鎖前的等級維持原樣
-  const lockSegment = (segment: TrainingSegment, key: string) => {
+  const lockSegment = (plan: TrainingSegment[], segment: TrainingSegment, key: string) => {
     const option = options.find((entry) => entry.key === key);
-    if (option) patch({ locks: lockRecipe(adjustments.locks, segments, segment, key, startLevel(segment, option)) });
+    if (option) patch({ locks: lockRecipe(adjustments.locks, plan, segment, key, startLevel(segment, option)) });
   };
 
-  const pickingSegment = segments.find((segment) => segment.fromXp === picking);
+  const toggleExcluded = (key: string) =>
+    patch({ excluded: excluded.has(key) ? adjustments.excluded.filter((entry) => entry !== key) : [...adjustments.excluded, key] });
 
   /** 累積經驗換成「等級」或「等級 百分比」 */
   const position = (xp: number) => {
@@ -321,7 +322,7 @@ function SkillTrainingSimulator() {
                               type="button"
                               aria-haspopup="dialog"
                               aria-label={`${t('Recipe')} ${range(segment)}`}
-                              onClick={() => setPicking(segment.fromXp)}
+                              onClick={() => setPicking({ segments, segment, choices: choices(segment) })}
                             >
                               {option ? labels.get(option.key) : t('No usable recipe')} ▼
                             </button>
@@ -333,7 +334,7 @@ function SkillTrainingSimulator() {
                         <td>{profitCell(segment.netCost === null ? null : 0 - segment.netCost)}</td>
                         <td>
                           {option ? (
-                            <button className="button" type="button" onClick={() => patch({ excluded: [...adjustments.excluded, option.key] })}>
+                            <button className="button" type="button" onClick={() => toggleExcluded(option.key)}>
                               {t('Exclude')}
                             </button>
                           ) : null}
@@ -347,17 +348,19 @@ function SkillTrainingSimulator() {
           </>
         )}
 
-        {pickingSegment ? (
+        {picking ? (
           <RecipePickerModal
-            title={`${t('Recipe')} ${range(pickingSegment)}`}
-            choices={choices(pickingSegment)}
+            title={`${t('Recipe')} ${range(picking.segment)}`}
+            choices={picking.choices}
             names={names}
-            selectedKey={pickingSegment.option?.key}
+            selectedKey={picking.segment.option?.key}
+            excluded={excluded}
             multiplier={doubleXp ? 2 : 1}
             onPick={(key) => {
-              lockSegment(pickingSegment, key);
+              lockSegment(picking.segments, picking.segment, key);
               setPicking(null);
             }}
+            onToggleExclude={toggleExcluded}
             onClose={() => setPicking(null)}
           />
         ) : null}
@@ -372,7 +375,7 @@ function SkillTrainingSimulator() {
                   className="button"
                   type="button"
                   title={t('Restore')}
-                  onClick={() => patch({ excluded: adjustments.excluded.filter((entry) => entry !== key) })}
+                  onClick={() => toggleExcluded(key)}
                 >
                   {labels.get(key)} ✕
                 </button>

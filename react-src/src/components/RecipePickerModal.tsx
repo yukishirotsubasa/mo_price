@@ -19,8 +19,10 @@ export function RecipePickerModal({
   choices,
   names,
   selectedKey,
+  excluded,
   multiplier,
   onPick,
+  onToggleExclude,
   onClose,
 }: {
   title: string;
@@ -29,8 +31,11 @@ export function RecipePickerModal({
   /** 配方 key → 顯示名稱 */
   names: Map<string, string>;
   selectedKey: string | undefined;
+  /** 被排除的配方留在原位變淡，不能選 */
+  excluded: ReadonlySet<string>;
   multiplier: number;
   onPick: (key: string) => void;
+  onToggleExclude: (key: string) => void;
   onClose: () => void;
 }) {
   const { data, t } = useAppContext();
@@ -72,15 +77,24 @@ export function RecipePickerModal({
                 <th>{t('XP per action')}</th>
                 <th>{t('Cost per XP')}</th>
                 <th>{t('Material')}</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {matched.slice(0, MAX_ROWS).map(({ option, action }) => {
                 const xp = action.xp * multiplier;
+                const isExcluded = excluded.has(option.key);
+                const className = [option.key === selectedKey && 'selected', isExcluded && 'recipe-excluded'].filter(Boolean).join(' ');
                 return (
-                  <tr key={option.key} className={option.key === selectedKey ? 'selected' : undefined}>
+                  <tr key={option.key} className={className || undefined}>
                     <td>
-                      <button className="button recipe-pick" type="button" aria-current={option.key === selectedKey} onClick={() => onPick(option.key)}>
+                      <button
+                        className="button recipe-pick"
+                        type="button"
+                        aria-current={option.key === selectedKey}
+                        disabled={isExcluded}
+                        onClick={() => onPick(option.key)}
+                      >
                         {option.itemIds.map((itemId, index) => (
                           <span key={index}>{itemCell(data, t, itemId)}</span>
                         ))}
@@ -100,6 +114,11 @@ export function RecipePickerModal({
                             ))
                           : '—'}
                       </div>
+                    </td>
+                    <td className="nowrap">
+                      <button className="button" type="button" onClick={() => onToggleExclude(option.key)}>
+                        {t(isExcluded ? 'Restore' : 'Exclude')}
+                      </button>
                     </td>
                   </tr>
                 );
