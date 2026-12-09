@@ -8,9 +8,12 @@ download_sheets.py
 """
 import re
 import sys
+import time
 from pathlib import Path
 
 import requests
+
+RETRIES = 3  # 單張下載失敗的重試次數，間隔 1、2、4 秒
 
 
 def parse_image_urls(text: str) -> list[str]:
@@ -45,15 +48,20 @@ def download(urls: list[str], root: Path):
         if dst.exists():
             print(f"✓ 已存在 {fname}，跳過")
             continue
-        try:
-            print(f"↓ 下載 {fname}...", end=" ")
-            r = s.get(full, timeout=30)
-            r.raise_for_status()
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_bytes(r.content)
-            print("完成")
-        except Exception as e:
-            print(f"失敗 ({e})")
+        print(f"↓ 下載 {fname}...", end=" ")
+        for attempt in range(RETRIES + 1):
+            try:
+                r = s.get(full, timeout=30)
+                r.raise_for_status()
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(r.content)
+                print("完成")
+                break
+            except Exception as e:
+                if attempt == RETRIES:
+                    print(f"失敗 ({e})")
+                else:
+                    time.sleep(2**attempt)
 
 
 def main():

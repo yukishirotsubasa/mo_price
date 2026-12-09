@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      refresh_images:
+        description: "強制重新下載圖片"
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -11,26 +16,47 @@ permissions:
   pages: write
   id-token: write
 
+# 不中斷進行中的部署；排隊中的只保留最新一個
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
+      # 指定分支名稱抓最新版：預設抓觸發當下的 commit，被 update-release 呼叫時會漏掉剛 commit 的資料
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - run: pip install requests
+      # 圖片只在版本清單或下載腳本變動時重抓；遊戲沒改版卻換圖時，手動執行並勾選 refresh_images
+      # key 帶 run_id：快取不可覆寫，強制重抓的結果要能另存一份
+      - id: sheet
+        uses: actions/cache/restore@v6
+        with:
+          path: sheet
+          key: sheet-${{ hashFiles('config/versions.json', 'fetch_sheet.py', 'image_downloader.py') }}-${{ github.run_id }}
+          restore-keys: sheet-${{ hashFiles('config/versions.json', 'fetch_sheet.py', 'image_downloader.py') }}-
 
-      - run: python fetch_sheet.py
+      - if: inputs.refresh_images || steps.sheet.outputs.cache-matched-key == ''
+        run: |
+          pip install requests
+          python fetch_sheet.py
+
+      # 下載完立刻存，後面步驟失敗時重跑不必再抓
+      - if: inputs.refresh_images || steps.sheet.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v6
+        with:
+          path: sheet
+          key: ${{ steps.sheet.outputs.cache-primary-key }}
 
       - uses: actions/setup-node@v4
         with:
@@ -49,6 +75,9 @@ jobs:
         run: |
           node -e 'require("fs").writeFileSync("config/community_price.json", JSON.stringify({ sheetId: process.env.SHEET_ID || "", webAppUrl: process.env.WEB_APP_URL || "" }))'
 
+      # 以下目錄只在建置期或開發用，不放進部署包
+      - run: rm -rf node_modules react-src project-planning
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
@@ -56,4 +85,13 @@ jobs:
           path: .
 
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      # 發佈偶發失敗時等一下再試一次
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
