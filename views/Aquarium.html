@@ -83,7 +83,7 @@ a mark[data-bg-deep]{text-decoration:underline}
 <p><strong>Shiny 效果表：</strong> 閃光會提高售價並改變外觀。</p>
 <table><thead><tr><th>種類</th><th>外觀效果</th><th>售價倍率</th><th>抽中比例</th></tr></thead><tbody><tr><td>Shiny（天藍）</td><td>閃爍</td><td>2 倍</td><td>55%</td></tr><tr><td>Golden（金）</td><td>金色反光</td><td>3 倍</td><td>22%</td></tr><tr><td>Ember（餘燼）</td><td>火星</td><td>4 倍</td><td>13%</td></tr><tr><td>Spectral（幽靈）</td><td>幽靈半透明</td><td>6 倍</td><td>7%</td></tr><tr><td>Prismatic（稜彩）</td><td>彩虹變色</td><td>10 倍</td><td>3%</td></tr></tbody></table>
 <p><strong>繁殖的 Shiny 機率公式</strong>（3 條魚苗各自判定）：</p>
-<pre><code class="language-latex">P = \min\left(90\%,\ B \times \frac{M_1 + M_2}{2}\right)</code></pre>
+<div style="overflow-x:auto;padding:1rem;background:#f5f4ed;font-size:1.15em"><math display="block"><mrow><mi>P</mi><mo>=</mo><mi>min</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mn>90</mn><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mspace width="0.4em"/><mi>B</mi><mo>×</mo><mfrac><mrow><msub><mi>M</mi><mn>1</mn></msub><mo>+</mo><msub><mi>M</mi><mn>2</mn></msub></mrow><mn>2</mn></mfrac><mo>)</mo></mrow></mrow></math></div>
 <ul><li><p>B 是基礎機率：閃光親魚 0 條為 5%，1 條為 25%，2 條為 50%。</p></li><li><p>M1、M2 是兩條親魚的評級倍率：Poor 0.5、Good 1、Perfect 2。</p></li><li><p>例：1 條閃光親魚，一條 Good、一條 Perfect，則 P = 25% × 1.5 = 37.5%。</p></li><li><p>用生魚孵化固定為 2.5%，不受評級影響。</p></li></ul>
 <p>----------------------------------------------------------------</p>
 <h2 id="系統概覽">系統概覽</h2>
