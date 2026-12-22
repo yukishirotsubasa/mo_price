@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="viewport" content="width=device-width">
+<title>Aquarium 水族箱系統完全教學</title>
+<style>
+body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif;color:#1f1e1d;background:#fff;overflow-wrap:break-word}
+p,h1,h2,h3,h4,h5,h6,li,td,th,figcaption{unicode-bidi:plaintext}
+h1,h2,h3,h4,h5,h6{line-height:1.3}
+img{max-width:100%;height:auto}
+.crop{display:inline-block;position:relative;overflow:hidden;max-width:100%}
+.crop img{position:absolute;max-width:none}
+figure{margin:1.5rem 0}
+figcaption{color:#5e5d59;font-size:.875rem}
+[data-align=center]{display:block;margin-inline:auto;text-align:center}
+[data-align=right]{display:block;margin-left:auto;text-align:right}
+table{border-collapse:collapse;margin:1rem 0}
+th,td{border:1px solid #d1cfc5;padding:.4rem .6rem;vertical-align:top}
+th{background:#f5f4ed;text-align:start}
+table[data-door-borders] :is(th,td){border-width:0}
+table[data-door-borders=horizontal] :is(th,td){border-block-width:1px}
+pre,code{font-family:ui-monospace,monospace;font-size:.875em;background:#f5f4ed}
+pre{padding:1rem;white-space:pre-wrap}
+pre code{font-size:inherit}
+blockquote{margin-inline:0;padding-inline-start:1rem;border-inline-start:3px solid #d1cfc5}
+blockquote[data-callout]{position:relative;padding:10px 16px 10px 44px;border:0;border-radius:12px;background:14px 13px/20px no-repeat;color:#1f1e1d;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+blockquote[data-callout=info]{background-color:#e5effb;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231757ac' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.376'/%3E%3Ccircle cx='10' cy='6.5' r='.375' fill='%231757ac'/%3E%3Cpath d='M10 9.63V13.38'/%3E%3C/svg%3E")}
+blockquote[data-callout=success]{background-color:#def2e0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23006c10' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.375'/%3E%3Cpath d='M6.75 10.375L9.25 13.125L13.25 7.375'/%3E%3C/svg%3E")}
+blockquote[data-callout=warning]{background-color:#fef6e3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23794c02' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.958 11.5L12.727 6.24C11.824 4.77 11.373 4.04 10.794 3.79C10.287 3.57 9.713 3.57 9.206 3.79C8.627 4.04 8.176 4.77 7.273 6.24L4.042 11.5C3.063 13.09 2.574 13.89 2.63 14.55C2.679 15.12 2.972 15.64 3.434 15.98C3.964 16.38 4.899 16.38 6.769 16.38L13.231 16.38C15.101 16.38 16.036 16.38 16.566 15.98C17.028 15.64 17.321 15.12 17.37 14.55C17.426 13.89 16.937 13.09 15.958 11.5ZM10 7.62V10.38'/%3E%3Ccircle cx='10' cy='13' r='.375' fill='%23794c02'/%3E%3C/svg%3E")}
+.callout-lead{position:absolute;left:14px;opacity:0}
+blockquote[data-callout]>:first-child{margin-top:0}
+blockquote[data-callout]>:last-child{margin-bottom:0}
+li>p{margin:.25rem 0}
+li[data-checked]{list-style:none}
+li[data-checked]>:is(p,h1,h2,h3,h4,h5,h6):first-child{display:inline}
+mark{background:#fde5b4}
+mark[data-color=green]{background:#c7eac5}
+mark[data-color=blue]{background:#cfe2f9}
+mark[data-color=pink]{background:#f7d3e0}
+mark[data-color=purple]{background:#e0dcf8}
+mark[data-color=grey]{background:#e1e1de}
+mark[data-color=red]{background:#f9bebe}
+mark[data-color=orange]{background:#f7d9ca}
+mark[data-color=teal]{background:#bfeee5}
+[data-bg-deep]{color-scheme:dark;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+[data-bg-deep] a[href]{color:light-dark(#00e,#9dc8f7)}
+[data-bg-deep] code{background:#fff3;background:light-dark(#f5f4ed,#fff3)}
+a mark[data-bg-deep]{text-decoration:underline}
+[data-bg-deep] figcaption{color:inherit}
+[data-bg-deep] :is(pre,:is(mark,th,[data-bg]):not([data-bg-deep])){color-scheme:light;color:#1f1e1d}
+[data-text-color=red]{color:#a42528;color:light-dark(#a42528,#f17778)}
+[data-text-color=yellow]{color:#895902;color:light-dark(#895902,#e49c06)}
+[data-text-color=green]{color:#006c10;color:light-dark(#006c10,#53c556)}
+[data-text-color=teal]{color:#006674;color:light-dark(#006674,#00c2c9)}
+[data-text-color=purple]{color:#5437b8;color:light-dark(#5437b8,#a89af0)}
+[data-text-color=grey]{color:#5e5e5e;color:light-dark(#5e5e5e,#a4a4a4)}
+[data-text-color=orange]{color:#90370f;color:light-dark(#90370f,#f18a59)}
+[data-text-color=pink]{color:#902552;color:light-dark(#902552,#ee7fac)}
+@supports not (color:light-dark(#000,#fff)){[data-bg-deep] [data-text-color]{color:inherit}}
+[data-door-font=sans]{font-family:system-ui}
+[data-door-font=serif]{font-family:Georgia}
+[data-door-font=mono]{font-family:ui-monospace}
+[data-door-font=arial]{font-family:Arial}
+[data-door-font=courier]{font-family:Courier New}
+[data-door-font=georgia]{font-family:Georgia}
+[data-door-font=helvetica]{font-family:Helvetica}
+[data-door-font=times]{font-family:Times New Roman}
+[data-door-font=verdana]{font-family:Verdana}
+</style>
+</head>
+<body>
+<h2 id="資料說明">資料說明</h2>
+<p>本文依release.js程式整理，實際結果以遊戲伺服器為準，價格與商店內容可能隨版本調整。</p>
+<h1 id="aquarium-水族箱系統完全教學">Aquarium 水族箱系統完全教學</h1>
+<h2 id="懶人包">懶人包</h2>
+<p><strong>裝飾品有兩個用途，另有一個代價：</strong></p>
+<table><thead><tr><th>影響</th><th>條件</th><th>效果</th></tr></thead><tbody><tr><td>生長速度</td><td>5 種不同裝飾，且總數 10 個</td><td>成長時間最多縮短 25%</td></tr><tr><td>喜好（likes）</td><td>缸內有該魚喜歡的<strong>全部</strong>裝飾</td><td>可取得 Perfect 評級</td></tr><tr><td>代價</td><td>每放 1 個裝飾</td><td>變髒速度增加 2%</td></tr></tbody></table>
+<p><strong>Perfect 的影響：</strong> 條件是喜好裝飾齊全，且停止成長的累計時間不超過基礎成長時間的 10%。</p>
+<table><thead><tr><th>項目</th><th>Poor</th><th>Good</th><th>Perfect</th></tr></thead><tbody><tr><td>售價</td><td>0.5 倍</td><td>1 倍</td><td>2 倍</td></tr><tr><td>繁殖經驗（兩親同級）</td><td>0.5 倍</td><td>1 倍</td><td>2 倍</td></tr><tr><td>繁殖閃光機率（兩親同級）</td><td>0.5 倍</td><td>1 倍</td><td>2 倍（上限 90%）</td></tr></tbody></table>
+<p><strong>Shiny 效果表：</strong> 閃光會提高售價並改變外觀。</p>
+<table><thead><tr><th>種類</th><th>外觀效果</th><th>售價倍率</th><th>抽中比例</th></tr></thead><tbody><tr><td>Shiny（天藍）</td><td>閃爍</td><td>2 倍</td><td>55%</td></tr><tr><td>Golden（金）</td><td>金色反光</td><td>3 倍</td><td>22%</td></tr><tr><td>Ember（餘燼）</td><td>火星</td><td>4 倍</td><td>13%</td></tr><tr><td>Spectral（幽靈）</td><td>幽靈半透明</td><td>6 倍</td><td>7%</td></tr><tr><td>Prismatic（稜彩）</td><td>彩虹變色</td><td>10 倍</td><td>3%</td></tr></tbody></table>
+<p><strong>繁殖的 Shiny 機率公式</strong>（3 條魚苗各自判定）：</p>
+<pre><code class="language-latex">P = \min\left(90\%,\ B \times \frac{M_1 + M_2}{2}\right)</code></pre>
+<ul><li><p>B 是基礎機率：閃光親魚 0 條為 5%，1 條為 25%，2 條為 50%。</p></li><li><p>M1、M2 是兩條親魚的評級倍率：Poor 0.5、Good 1、Perfect 2。</p></li><li><p>例：1 條閃光親魚，一條 Good、一條 Perfect，則 P = 25% × 1.5 = 37.5%。</p></li><li><p>用生魚孵化固定為 2.5%，不受評級影響。</p></li></ul>
+<p>----------------------------------------------------------------</p>
+<h2 id="系統概覽">系統概覽</h2>
+<p>水族箱是育種（Breeding）系統的養魚玩法。你用生魚孵出魚苗，維持食物與水質，把牠養成成魚，再選擇<strong>販售換金幣</strong>或<strong>繁殖出更多魚苗</strong>。</p>
+<p>基本循環：放置水族箱 → 投入生魚孵化 → 餵食與清潔 → 佈置裝飾 → 成魚販售或繁殖。</p>
+<table><thead><tr><th>項目</th><th>上限</th></tr></thead><tbody><tr><td>每缸魚數</td><td>8 條</td></tr><tr><td>每缸裝飾</td><td>20 個</td></tr><tr><td>可養魚種</td><td>57 種</td></tr></tbody></table>
+<h2 id="取得與放置">取得與放置</h2>
+<ul><li><p><strong>取得</strong>：Aquarium 可在付費商店購得（500 MOS 或 US$4.99）。</p></li><li><p><strong>放置地點</strong>：自己的島嶼或地城（Dungeon）。</p></li><li><p><strong>開啟方式</strong>：站在水族箱旁使用它。在別人的地圖上只能觀賞，不能操作。</p></li><li><p><strong>數量上限</strong>：依育種等級而定，每提升 10 級可多放 1 個。</p></li><li><p><strong>移動與拆除</strong>：水族箱必須先清空（魚、裝飾、孵化中的生魚，以及仍在生效的餵食器或清潔器）。</p></li></ul>
+<h2 id="介面工具">介面工具</h2>
+<table><thead><tr><th>工具</th><th>用途</th></tr></thead><tbody><tr><td>Feed（餵食）</td><td>點水面投下飼料；點魚可查看狀態、販售、繁殖或放生</td></tr><tr><td>Sponge（海綿）</td><td>跟著游標移動，刷掉碰到的藻類</td></tr><tr><td>Net（魚網）</td><td>點死魚將其撈出</td></tr><tr><td>Decorate（佈置）</td><td>把背包中的裝飾放入缸中、拖曳移動或收回</td></tr><tr><td>Hatchery（孵化場）</td><td>投入生魚、添加餵食器與清潔器</td></tr><tr><td>Log（紀錄）</td><td>查看各魚種的成魚、閃光、完美數量與死亡總數</td></tr></tbody></table>
+<h2 id="第一步孵化魚苗">第一步：孵化魚苗</h2>
+<ol><li><p>打開 Hatchery。</p></li><li><p>投入生魚（例如 Raw Perch）。<strong>每 100 條同種生魚孵出 1 條魚苗</strong>。</p></li><li><p>數量湊滿、缸內有空位且髒污不超過 50% 時，自動孵化。</p></li></ol>
+<p>注意事項：</p>
+<ul><li><p>每種魚有育種等級需求，見文末圖鑑。</p></li><li><p>可以分批投入；尚未孵化的生魚可按 Take out 取回。</p></li><li><p>髒污超過 50% 時無法投入生魚。</p></li><li><p>新生魚苗的食物值為 50%。</p></li></ul>
+<h2 id="餵食">餵食</h2>
+<p>每次點水面會投下 2 顆飼料，魚每吃 1 顆回復 12% 食物值。食物值 90% 以上的魚不吃；髒污達 70% 時所有魚都拒吃。</p>
+<p>沒被吃掉的飼料會腐爛，<strong>每顆增加 0.25% 髒污</strong>，所以少量多次比一次灑滿好。</p>
+<p>食物值會隨時間下降，各魚種的耗盡時間（飽食時間）不同：</p>
+<table><thead><tr><th>飽食時間</th><th>滿食後停止成長</th><th>滿食後死亡</th><th>新生魚苗停止成長</th><th>新生魚苗死亡</th></tr></thead><tbody><tr><td>24 小時</td><td>19.2 小時</td><td>48 小時</td><td>7.2 小時</td><td>36 小時</td></tr><tr><td>30 小時</td><td>24 小時</td><td>54 小時</td><td>9 小時</td><td>39 小時</td></tr><tr><td>36 小時</td><td>28.8 小時</td><td>60 小時</td><td>10.8 小時</td><td>42 小時</td></tr></tbody></table>
+<ul><li><p>食物值降到 20% 以下，成長暫停。</p></li><li><p>食物值歸零後再過 24 小時，魚會死亡（成魚也一樣）。死魚要用魚網撈出。</p></li></ul>
+<h2 id="水質清潔">水質清潔</h2>
+<p>空缸約 72 小時從乾淨變成 100% 髒污。每條魚讓變髒速度增加 15%，每個裝飾增加 2%。</p>
+<table><thead><tr><th>缸內狀況</th><th>達 50%（不能孵化、繁殖）</th><th>達 70%（停食、停長）</th></tr></thead><tbody><tr><td>1 條魚、0 裝飾</td><td>約 31 小時</td><td>約 44 小時</td></tr><tr><td>8 條魚、10 裝飾</td><td>15 小時</td><td>21 小時</td></tr><tr><td>8 條魚、20 裝飾</td><td>約 14 小時</td><td>約 19 小時</td></tr></tbody></table>
+<p>時間從完全乾淨起算。用海綿刷洗即可降低髒污。</p>
+<h2 id="自動照護道具">自動照護道具</h2>
+<table><thead><tr><th>道具</th><th>效果</th><th>取得參考</th></tr></thead><tbody><tr><td>Fish Feeder</td><td>全缸保持飽食 24 小時</td><td>Breeding Master 商人（物品基準價 250,000）</td></tr><tr><td>Premium Fish Feeder</td><td>全缸保持飽食 7 天</td><td>付費商店 25 MOS 或 US$0.25</td></tr><tr><td>Tank Cleaner</td><td>立即清潔並維持 24 小時</td><td>Breeding Master 商人（物品基準價 250,000）</td></tr><tr><td>Premium Tank Cleaner</td><td>立即清潔並維持 7 天</td><td>付費商店 25 MOS 或 US$0.25</td></tr></tbody></table>
+<ul><li><p>重複使用時，時間會累加。</p></li><li><p>加進缸裡後<strong>無法取回</strong>。</p></li><li><p>餵食器無法復活死魚。</p></li></ul>
+<h2 id="成長與裝飾">成長與裝飾</h2>
+<p>成長分三階段：Fry（魚苗，低於 33%）→ Juvenile（幼魚）→ Adult（成魚，100%）。</p>
+<p>裝飾分數會縮短成長時間，最多 <strong>25%</strong>：</p>
+<ul><li><p>種類分（佔 60%）：放滿 5 種不同裝飾。</p></li><li><p>數量分（佔 40%）：放滿 10 個裝飾。</p></li></ul>
+<p>所以「5 種、共 10 個」就能拿滿加成。超過 10 個不會更快，只會髒得更快，但可能有助於湊齊魚的喜好。</p>
+<h2 id="照護評級決定收益">照護評級（決定收益）</h2>
+<p>遊戲會累計每條魚「停止成長」的總時間（太餓或水太髒），再與該魚種的基礎成長時間比較。</p>
+<table><thead><tr><th>評級</th><th>條件</th><th>售價與繁殖倍率</th></tr></thead><tbody><tr><td>Perfect</td><td>停滯不超過成長時間的 10%，<strong>且</strong>缸內有該魚喜歡的全部裝飾</td><td>2 倍</td></tr><tr><td>Good</td><td>停滯不超過 50%</td><td>1 倍</td></tr><tr><td>Poor</td><td>停滯超過 50%</td><td>0.5 倍</td></tr></tbody></table>
+<p>喜好裝飾是看販售或繁殖當下缸內有什麼，因此可以在出手前再補齊。停滯時間則會一直累計，無法抹除。點選魚即可看到牠喜歡什麼、哪些已在缸中。</p>
+<h2 id="販售放生與繁殖">販售、放生與繁殖</h2>
+<p><strong>販售</strong>：只限活著的成魚。售價 = 基礎售價 × 評級倍率 × 閃光倍率。</p>
+<p><strong>放生</strong>：只限活著但未成年的魚，用來騰出空位，魚會永久消失。</p>
+<p><strong>繁殖</strong>：兩條同種成魚換三條魚苗。條件如下：</p>
+<ul><li><p>兩條都活著且已成年。</p></li><li><p>缸內魚數在 7 條以下。</p></li><li><p>髒污不超過 50%。</p></li><li><p>育種等級達到該魚種需求。</p></li></ul>
+<p>兩條親魚會消失。系統自動挑選配對對象，優先選閃光狀態相同的魚。繁殖可得育種經驗 = 基礎經驗 × 兩親評級倍率的平均。</p>
+<h2 id="閃光魚shiny">閃光魚（Shiny）</h2>
+<p>用生魚孵化時，閃光機率為 <strong>2.5%</strong>。繁殖時，每條魚苗分別判定，機率如下：</p>
+<table><thead><tr><th>親魚中的閃光數</th><th>兩條 Poor</th><th>兩條 Good</th><th>兩條 Perfect</th></tr></thead><tbody><tr><td>0 條</td><td>2.5%</td><td>5%</td><td>10%</td></tr><tr><td>1 條</td><td>12.5%</td><td>25%</td><td>50%</td></tr><tr><td>2 條</td><td>25%</td><td>50%</td><td>90%（上限）</td></tr></tbody></table>
+<p>親魚有閃光且魚苗判定為閃光時，有 80% 機率繼承親代的顏色，否則重新抽選。</p>
+<table><thead><tr><th>顏色</th><th>抽中比例</th><th>售價倍率</th></tr></thead><tbody><tr><td>Shiny（天藍）</td><td>55%</td><td>2 倍</td></tr><tr><td>Golden（金）</td><td>22%</td><td>3 倍</td></tr><tr><td>Ember（餘燼）</td><td>13%</td><td>4 倍</td></tr><tr><td>Spectral（幽靈）</td><td>7%</td><td>6 倍</td></tr><tr><td>Prismatic（稜彩）</td><td>3%</td><td>10 倍</td></tr></tbody></table>
+<p>例如 Perfect 評級的 Prismatic 魚，售價是基礎售價的 20 倍。</p>
+<h2 id="新手與進階建議">新手與進階建議</h2>
+<ul><li><p><strong>新手</strong>：從 Perch 開始。成長只需 4.75 小時，短於魚苗停止成長的 7.2 小時，水質良好時不餵也能長大。</p></li><li><p><strong>每天上線兩次</strong>：高等魚成長需十幾到二十多小時，記得途中餵食與清潔。</p></li><li><p><strong>追求 Perfect</strong>：先備齊喜好裝飾，再挑喜好相近的魚種混養。</p></li><li><p><strong>刷閃光</strong>：保留閃光成魚當親魚，並維持 Perfect 評級。</p></li><li><p><strong>長時間離線</strong>：先加餵食器和清潔器。</p></li></ul>
+<h2 id="魚種圖鑑">魚種圖鑑</h2>
+<p>售價為 Good 評級、非閃光的基礎值。成長時間未計裝飾加成。XP 為基礎繁殖經驗。</p>
+<p>裝飾中文名為本文自譯，對照如下：生珍珠蚌 Raw Pearl Clam、海苔 Nori Seaweed、昆布 Kombu Seaweed、紅藻 Dulse Seaweed、骷髏 Skull、幸運寶珠 Orb Of Luck、沉沒寶藏 Sunken Treasure、月石 Moon Stone、惡魔水晶 Demonic Crystal、冰封寶藏 Frozen Sunken Treasure、金／粉／紅／紫／青珊瑚 Golden／Pink／Red／Purple／Cyan Coral、寶箱 Treasure Chest、水下燈籠 Underwater Lantern、珍珠 Pearl、漂流木 Driftwood。</p>
+<p><strong>月石組5</strong>：Lunar Shiny、Coarse、Moss、Sand、Aqua Stone 五種全部。</p>
+<table><thead><tr><th>魚種</th><th>等級</th><th>成長(時)</th><th>飽食(時)</th><th>售價</th><th>XP</th><th>喜好裝飾</th></tr></thead><tbody><tr><td>Perch</td><td>1</td><td>4.75</td><td>24</td><td>4,490</td><td>120</td><td>海苔、紅藻、骷髏、水下燈籠、漂流木</td></tr><tr><td>Baby Squid</td><td>1</td><td>5.25</td><td>24</td><td>4,960</td><td>120</td><td>生珍珠蚌、海苔、昆布、紅藻、金珊瑚、水下燈籠</td></tr><tr><td>Trout</td><td>1</td><td>5.75</td><td>24</td><td>5,320</td><td>120</td><td>海苔、紅藻、骷髏、金珊瑚、漂流木</td></tr><tr><td>Sardine</td><td>3</td><td>6.5</td><td>24</td><td>7,330</td><td>170</td><td>生珍珠蚌、海苔、昆布、紅藻、水下燈籠、漂流木</td></tr><tr><td>Pike</td><td>4</td><td>6.75</td><td>24</td><td>7,800</td><td>180</td><td>海苔、紅藻、骷髏、金珊瑚、水下燈籠</td></tr><tr><td>Blue Marine Fish</td><td>10</td><td>7.5</td><td>24</td><td>8,730</td><td>210</td><td>生珍珠蚌、海苔、昆布、紅藻、水下燈籠、珍珠</td></tr><tr><td>Jellyfish</td><td>11</td><td>7.75</td><td>24</td><td>9,190</td><td>220</td><td>生珍珠蚌、海苔、昆布、紅藻、金珊瑚、珍珠</td></tr><tr><td>Salmon</td><td>16</td><td>8.25</td><td>24</td><td>9,930</td><td>240</td><td>海苔、紅藻、骷髏、金珊瑚、水下燈籠</td></tr><tr><td>Lion Fish</td><td>20</td><td>9</td><td>24</td><td>11,000</td><td>270</td><td>骷髏、月石、金珊瑚、珍珠</td></tr><tr><td>Sand Crab</td><td>21</td><td>9</td><td>24</td><td>11,300</td><td>280</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、金珊瑚、粉珊瑚</td></tr><tr><td>Bass</td><td>24</td><td>9.5</td><td>24</td><td>12,000</td><td>300</td><td>海苔、紅藻、骷髏、金珊瑚、粉珊瑚</td></tr><tr><td>Seahorse</td><td>25</td><td>9.75</td><td>24</td><td>14,200</td><td>320</td><td>生珍珠蚌、海苔、昆布、紅藻、粉珊瑚、珍珠</td></tr><tr><td>Mud Crab</td><td>27</td><td>10</td><td>24</td><td>14,800</td><td>340</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、金珊瑚、珍珠</td></tr><tr><td>Eel</td><td>27</td><td>10</td><td>24</td><td>14,900</td><td>340</td><td>海苔、紅藻、骷髏、粉珊瑚、珍珠</td></tr><tr><td>Common Starfish</td><td>27</td><td>10</td><td>24</td><td>15,000</td><td>340</td><td>生珍珠蚌、海苔、昆布、紅藻、粉珊瑚、珍珠</td></tr><tr><td>Angelfish</td><td>28</td><td>10.25</td><td>24</td><td>15,300</td><td>360</td><td>生珍珠蚌、海苔、昆布、紅藻、金珊瑚、粉珊瑚</td></tr><tr><td>Red Star</td><td>31</td><td>10.5</td><td>24</td><td>16,000</td><td>380</td><td>生珍珠蚌、海苔、昆布、紅藻、粉珊瑚、珍珠</td></tr><tr><td>Lobster</td><td>31</td><td>10.5</td><td>24</td><td>16,300</td><td>380</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、寶箱、珍珠</td></tr><tr><td>Swordfish</td><td>33</td><td>10.75</td><td>24</td><td>16,900</td><td>400</td><td>昆布、骷髏、沉沒寶藏、粉珊瑚、寶箱</td></tr><tr><td>Squalidae</td><td>37</td><td>11.5</td><td>24</td><td>18,400</td><td>440</td><td>昆布、骷髏、沉沒寶藏、粉珊瑚、珍珠</td></tr><tr><td>Manta Ray</td><td>39</td><td>11.75</td><td>24</td><td>19,000</td><td>510</td><td>昆布、骷髏、沉沒寶藏、寶箱、珍珠</td></tr><tr><td>White Shark</td><td>41</td><td>12</td><td>30</td><td>19,700</td><td>530</td><td>昆布、骷髏、沉沒寶藏、紅珊瑚、寶箱</td></tr><tr><td>Dolphin</td><td>44</td><td>12.5</td><td>30</td><td>20,700</td><td>560</td><td>昆布、骷髏、沉沒寶藏、粉珊瑚、寶箱</td></tr><tr><td>Cowfish</td><td>44</td><td>12.5</td><td>30</td><td>20,800</td><td>560</td><td>生珍珠蚌、海苔、昆布、紅藻、粉珊瑚、寶箱</td></tr><tr><td>King Crab</td><td>44</td><td>12.5</td><td>30</td><td>22,200</td><td>560</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、紅珊瑚、寶箱</td></tr><tr><td>Rock Squid</td><td>45</td><td>12.75</td><td>30</td><td>21,300</td><td>580</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、粉珊瑚、紅珊瑚</td></tr><tr><td>Giant Squid</td><td>48</td><td>13</td><td>30</td><td>21,900</td><td>600</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、粉珊瑚、寶箱</td></tr><tr><td>Hammer Shark</td><td>50</td><td>13.25</td><td>30</td><td>25,300</td><td>620</td><td>昆布、骷髏、沉沒寶藏、寶箱</td></tr><tr><td>Reef Manta Ray</td><td>52</td><td>13.75</td><td>30</td><td>26,500</td><td>650</td><td>昆布、骷髏、沉沒寶藏、紅珊瑚</td></tr><tr><td>Gray Shark</td><td>54</td><td>14</td><td>30</td><td>38,600</td><td>980</td><td>昆布、骷髏、沉沒寶藏、紅珊瑚、寶箱</td></tr><tr><td>Deep Sea Octopus</td><td>58</td><td>14.5</td><td>30</td><td>40,500</td><td>1030</td><td>生珍珠蚌、骷髏、沉沒寶藏、月石、寶箱</td></tr><tr><td>Spiny Sea Star</td><td>60</td><td>14.75</td><td>30</td><td>42,100</td><td>1060</td><td>生珍珠蚌、海苔、昆布、紅藻、幸運寶珠、紫珊瑚</td></tr><tr><td>King Seahorse</td><td>62</td><td>15.25</td><td>30</td><td>44,700</td><td>1110</td><td>生珍珠蚌、海苔、昆布、紅藻、紫珊瑚</td></tr><tr><td>Baby Whale</td><td>71</td><td>16.5</td><td>30</td><td>49,400</td><td>1220</td><td>昆布、骷髏、沉沒寶藏、紫珊瑚</td></tr><tr><td>Giant Catfish</td><td>71</td><td>16.5</td><td>30</td><td>49,500</td><td>1220</td><td>海苔、紅藻、骷髏、紫珊瑚</td></tr><tr><td>Whale Shark</td><td>74</td><td>17</td><td>30</td><td>51,700</td><td>1270</td><td>昆布、骷髏、幸運寶珠、沉沒寶藏</td></tr><tr><td>Coelacanth</td><td>78</td><td>17.5</td><td>30</td><td>53,800</td><td>1330</td><td>幸運寶珠、月石、紫珊瑚、月石組5</td></tr><tr><td>Sturgeon</td><td>81</td><td>18</td><td>30</td><td>94,100</td><td>1390</td><td>海苔、紅藻、骷髏、幸運寶珠、惡魔水晶</td></tr><tr><td>Blue Marlin</td><td>82</td><td>18</td><td>30</td><td>95,200</td><td>1410</td><td>昆布、骷髏、沉沒寶藏、惡魔水晶、青珊瑚</td></tr><tr><td>Stonefish</td><td>85</td><td>18.5</td><td>36</td><td>144,000</td><td>1960</td><td>生珍珠蚌、骷髏、幸運寶珠、沉沒寶藏、月石、青珊瑚</td></tr><tr><td>Sunfish</td><td>89</td><td>19</td><td>36</td><td>196,000</td><td>2640</td><td>幸運寶珠、月石、惡魔水晶、月石組5</td></tr><tr><td>Oarfish</td><td>89</td><td>19</td><td>36</td><td>199,000</td><td>2640</td><td>月石、惡魔水晶、青珊瑚、月石組5</td></tr><tr><td>Lizardfish</td><td>94</td><td>19.75</td><td>36</td><td>221,000</td><td>2940</td><td>幸運寶珠、月石、青珊瑚、月石組5</td></tr><tr><td>Giant Hatchetfish</td><td>95</td><td>20</td><td>36</td><td>236,000</td><td>4170</td><td>幸運寶珠、月石、惡魔水晶、月石組5</td></tr><tr><td>Black Chimaera</td><td>97</td><td>20.25</td><td>36</td><td>242,000</td><td>4270</td><td>月石、惡魔水晶、青珊瑚、月石組5</td></tr><tr><td>Glass Squid</td><td>99</td><td>20.5</td><td>36</td><td>249,000</td><td>4370</td><td>幸運寶珠、月石、青珊瑚、月石組5</td></tr><tr><td>Stargazer</td><td>101</td><td>20.75</td><td>36</td><td>255,000</td><td>4470</td><td>幸運寶珠、月石、青珊瑚、月石組5</td></tr><tr><td>Leafy Sea Dragon</td><td>102</td><td>21</td><td>36</td><td>262,000</td><td>4570</td><td>生珍珠蚌、海苔、昆布、紅藻、幸運寶珠、惡魔水晶</td></tr><tr><td>Dumbo Octopus</td><td>104</td><td>21.25</td><td>36</td><td>269,000</td><td>4680</td><td>月石、惡魔水晶、青珊瑚、月石組5</td></tr><tr><td>Fangtooth</td><td>106</td><td>21.5</td><td>36</td><td>276,000</td><td>4790</td><td>幸運寶珠、月石、惡魔水晶、月石組5</td></tr><tr><td>Devils Hole Pupfish</td><td>107</td><td>21.75</td><td>36</td><td>283,000</td><td>4900</td><td>幸運寶珠、月石、月石組5</td></tr><tr><td>Humpback Anglerfish</td><td>109</td><td>22</td><td>36</td><td>290,000</td><td>5010</td><td>幸運寶珠、月石、惡魔水晶、月石組5</td></tr><tr><td>Ironblood Fish</td><td>111</td><td>22.25</td><td>36</td><td>299,000</td><td>5120</td><td>幸運寶珠、月石、冰封寶藏、月石組5</td></tr><tr><td>Vent Eelpout</td><td>112</td><td>22.5</td><td>36</td><td>308,000</td><td>5230</td><td>幸運寶珠、月石、月石組5</td></tr><tr><td>Mariana Snailfish</td><td>114</td><td>22.75</td><td>36</td><td>320,000</td><td>5350</td><td>幸運寶珠、月石、冰封寶藏、月石組5</td></tr><tr><td>Cusk Eel</td><td>116</td><td>23</td><td>36</td><td>331,000</td><td>5470</td><td>幸運寶珠、月石、月石組5</td></tr><tr><td>Magmastone Fish</td><td>118</td><td>23.25</td><td>36</td><td>345,000</td><td>5590</td><td>幸運寶珠、月石、冰封寶藏、月石組5</td></tr></tbody></table>
+</body>
+</html>
